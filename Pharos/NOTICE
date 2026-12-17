@@ -1,0 +1,17 @@
+Pharos 1.0
+Copyright (C) 2026 David Robinson.
+Original project code: GPL-2.0-or-later; see ../COPYRIGHT and ../LICENSE.
+
+PharosExport.java is this project's Ghidra integration script. It is not an
+upstream Ghidra component and its output is not recovered original source.
+When combined with Apache-2.0 Ghidra APIs, it is distributed using the GPLv3
+option of the original project's GPL-2.0-or-later grant.
+
+The bundled Ghidra engine is a separate upstream distribution, primarily
+Apache-2.0 with separately licensed components. Eclipse Temurin is separately
+licensed, principally GPLv2 with the Classpath Exception. Preserve all bundled
+engine notices, module licences and Java legal files.
+
+See ../THIRD-PARTY-NOTICES.md and ../CORRESPONDING-SOURCE.md. Built apps carry
+these documents in Contents/Resources/Legal; upstream legal files also remain
+with their engine components.

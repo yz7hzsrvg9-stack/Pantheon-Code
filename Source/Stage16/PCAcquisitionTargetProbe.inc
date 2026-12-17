@@ -1,0 +1,20 @@
+/* Rev6.5 I2: one canonical target-side Python 2.5-compatible probe. No shell parsing of user paths. */
+static const char pc_acq_target_probe_python[] =
+    "import sys, os, stat, errno, binascii\n"
+    "p=sys.argv[1]\n"
+    "def hexp(s):\n"
+    "    raw=s if sys.version_info[0]<3 else s.encode('utf-8')\n"
+    "    h=binascii.hexlify(raw)\n"
+    "    return h if isinstance(h,str) else h.decode('ascii')\n"
+    "def out(k,e,m,z):\n"
+    "    sys.stdout.write('PROBE_VERSION=PANTHEON_PATH_PROBE_V1\\nTARGET_PATH_HEX='+hexp(p)+'\\nRESULT='+k+'\\nERRNO='+str(e)+'\\nMODE_OCTAL='+m+'\\nSIZE_BYTES='+z+'\\n')\n"
+    "try:\n"
+    "    x=os.lstat(p)\n"
+    "except OSError:\n"
+    "    e=sys.exc_info()[1].errno\n"
+    "    k='ABSENT_PROVEN' if e in (errno.ENOENT,errno.ENOTDIR) else ('UNREADABLE' if e in (errno.EACCES,errno.EPERM) else 'PROBE_FAILED')\n"
+    "    out(k,e if e is not None else '-', '-', '-')\n"
+    "else:\n"
+    "    k='PRESENT_REGULAR' if stat.S_ISREG(x.st_mode) else ('PRESENT_DIRECTORY' if stat.S_ISDIR(x.st_mode) else 'PRESENT_OTHER')\n"
+    "    out(k,0,'%o'%stat.S_IMODE(x.st_mode),str(x.st_size))\n"
+;

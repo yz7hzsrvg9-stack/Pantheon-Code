@@ -1,0 +1,2112 @@
+// Pantheon Code Help. Edit this text; Help > Pantheon Code Help shows it. Format: see PCHelpWindowController.h.
+
+=== Getting Started
+
+@topic start-welcome
+@title Welcome to Pantheon Code
+@keywords help, introduction, overview, about, search help
+@covers menu:Help/Pantheon Code Help
+
+Pantheon Code is a Mac OS X 10.5 Leopard application with two jobs. It runs AI-assisted [[g-investigation|investigations]] into bugs in classic Mac OS X (Leopard and Snow Leopard, PowerPC and Intel), and it is an IDE for working on Xcode projects with an AI assistant. The AI is called Pantheon in the conversation; it works through Pantheon Code's own [[g-tool|tools]], and Pantheon Code keeps a record of everything it does.
+
+Everything happens in one window. You open a [[g-workspace|workspace]] folder, choose the view for the job (Development or Investigation), and describe what you want in the message box on the right.
+
+## Where to start
+1. [[start-two-jobs]] explains the two views and why the view you are in matters.
+2. [[start-workspace]] explains what to open.
+3. [[start-first-message]] takes you through your first message and what happens next.
+4. [[inv-conversation]] and [[inv-waiting-bar]] explain what you see while Pantheon works.
+
+## Using this Help
+Choose Help > Pantheon Code Help (Command-?) to open this window. Topics are listed by section on the left; click one to read it. Words shown as links take you to another topic or to a glossary entry. Use the search field to find topics by word, and the Back and Forward buttons to return to topics you have already read.
+
+> Note: Pantheon is an AI model. Like a person, it can make mistakes. Pantheon Code records what it did so that you can check its work, and nothing it prepares for another Mac runs until you run it yourself.
+
+@topic start-two-jobs
+@title Investigation and Development
+@keywords layout, view, mode, task kind, switch view, development task, investigation task
+@covers toolbar:Layout menu:View/Investigation Layout menu:View/Development Layout
+
+Pantheon Code does two different jobs, and the window has a view for each. Choose the view with the **Layout** control in the toolbar (Development or Investigation), or with View > Investigation Layout and View > Development Layout.
+
+## Investigation
+An [[g-investigation|Investigation]] looks into a problem: what you see, when it happens and why. Pantheon reads files, examines binaries in its [[g-binary-lab|Binary Lab]], forms [[g-hypothesis|hypotheses]], records [[g-evidence|evidence]] and [[g-finding|findings]], and may ask you to run a test or collect evidence on the affected Mac. The Investigation view shows no source editor. On the left it lists INVESTIGATION (Overview, Hypotheses, Findings, Evidence, Conclusion) and HISTORY (Tasks). See [[inv-overview]] and [[inv-conclusion]].
+
+## Development
+[[g-development|Development]] works on a project: changing source, building with Xcode, running and debugging. The Development view shows the file navigator, the source editor and the tool panes. See [[dev-editor]] and [[dev-xcode]].
+
+## The view you are in is the task you get
+When you send a message, the view you are in decides what kind of [[g-task|task]] it starts. A message sent from the Investigation view starts (or carries on) an Investigation; a message sent from the Development view starts (or carries on) a Development task. There are no hidden switches.
+
+A task carries on only in its own view. If the workspace's task is of the other kind, Send does nothing and the line under the message box says, for example:
+- "This workspace's task is a Development task. Switch to the Development view to continue it."
+- "This workspace's task is an Investigation. Switch to the Investigation view to continue it."
+
+Switch view with the Layout control and send again.
+
+When you open a workspace, Pantheon Code picks the view for you until you choose one yourself: the view of the task the workspace already has, otherwise Development if the folder contains an Xcode project, otherwise Investigation. The window title shows the workspace, the view and what Pantheon is doing, for example "Pantheon Code — MyBug — Investigation — Waiting for you".
+
+Each view remembers its own panes and sizes, so switching back and forth leaves each as you left it.
+
+> Note: in the Investigation view, Build is not available. Development tasks are not given the Binary Lab tools, and Investigations are not given the Development-only tools.
+
+@topic start-workspace
+@title Opening a workspace
+@keywords workspace folder, open folder, 99-Working, project folder, history, Start New History
+@covers menu:File/Open Workspace Folder… toolbar:Open
+
+A [[g-workspace|workspace]] is an ordinary folder on your Mac that holds what you are working on. For an investigation it is the folder with the material you want Pantheon to look at; for development it is the folder containing your Xcode project. Pantheon reads files there and, when it needs to, writes inside it.
+
+## To open a workspace
+1. Choose File > Open Workspace Folder… (Command-O), or click **Open** in the toolbar.
+2. Select the folder and click Open.
+
+Open is not available while a task is running.
+
+If Pantheon Code already has a history for that folder from earlier work, it may ask you to **Choose Workspace History**: pick an entry and click **Open Selected History** to carry on, **Start New History** to begin a clean history while keeping the old ones, or **Cancel**. Each entry shows its date, the state of its latest task, the number of tasks and the start of the latest request. See [[inv-reopening]].
+
+## The 99-Working folder
+Pantheon keeps the things it makes for you inside the workspace in a folder called `99-Working`. You will mostly meet:
+- `99-Working/BinaryLab-User-Test` — [[g-user-test|user test]] folders (TEST-…) for you to run on a Mac. See [[inv-user-tests]].
+- `99-Working/AcquisitionPackets` — [[g-acquisition-packet|acquisition packets]] (ACQ-…) for collecting evidence on another Mac. See [[inv-acquisition-packets]].
+- `99-Working/PantheonExternalEvidence` — copies of outside material (such as files taken from a disk image) that Pantheon has brought in to examine.
+
+Leave these folders where Pantheon put them. When you return results, they go back into the same folder they came from.
+
+## Where Pantheon keeps its records
+Pantheon's own records of tasks, conversations and evidence are not kept in the workspace. They are in your home folder under `Library/Application Support/Pantheon Code/Workspaces`, one history per workspace. You do not need to look there; the Tasks pane and the investigation panes show what they contain.
+
+@topic start-first-message
+@title Your first message
+@keywords send, message box, Return, Option-Return, Command-full stop, stop, prompt, composer, run, working
+@covers menu:Task/Send menu:Task/Stop toolbar:Stop
+
+Type into the message box at the bottom right of the window. In an empty Investigation the conversation suggests: "Describe the problem you want Pantheon to investigate: what you see, when it happens and what you have already tried."
+
+## Keys
+- **Return** sends the message (the same as the **Send** button or Task > Send).
+- **Option-Return** starts a new line in the message.
+- **Command-full stop** (Task > Stop, or **Stop** in the toolbar) stops the active task or build.
+
+The line under the message box reminds you: "Return sends · Option-Return new line · ⌘. stops". If a message cannot be sent, the reason appears on that line instead and the Mac beeps.
+
+## What happens next
+1. Your message appears in the conversation under "You" with the time.
+2. Pantheon starts a [[g-run|run]]. A line such as "▸ Run 1 · working · 4 steps · 0 min 35 s" shows what it is doing, with its latest steps underneath (for example which files it read). Click the line to see every step; click again to fold it.
+3. The status bar at the bottom of the window shows "Working", the current step and the time taken. On the right it summarises the task, for example "Investigation · 2 runs · … · started …".
+4. When Pantheon has something to say, its reply appears under "Pantheon" with the time.
+5. If Pantheon needs something from you (a test to run, a check, a decision), the run stops and a grey bar appears above the conversation. See [[inv-waiting-bar]]. When you have run a test, click **Record Result…** in that bar and say how it went (see [[inv-user-tests#Recording the result|Recording the result]]).
+
+## Sending a message while Pantheon is working
+You can type and send while a run is in progress. The message goes to the running task and Pantheon reads it at its next step; nothing new is started. The line under the box says "Sent now, read at Pantheon's next step · ⌘. stops the task", and your message is labelled "sent" or "queued", then "read" once Pantheon has taken it in.
+
+## Stopping
+Stop asks Pantheon to stop at its next safe point; a network call or a record being written finishes first, so it may take a moment. Stopping does not lose anything: send another message (or an empty one) to carry on. See [[inv-reopening]].
+
+Before you send, you can also list explicit requirements for a new investigation with Task > Requirements…. See [[inv-scope-ending]].
+
+=== Investigations
+
+@topic inv-conversation
+@title The conversation
+@keywords chat, transcript, You, Pantheon, Show full request, Show full message, Show less, links, folder links, text size, New message, Reopened
+@covers menu:View/Bigger Text menu:View/Smaller Text
+
+The conversation on the right of the window is where you talk to Pantheon and follow its work.
+
+## What you see
+- **You · 14:02** — your messages. A long message (such as a detailed brief) shows its opening lines followed by **Show full message**; click it to read the rest and **Show less** to fold it again.
+- **Pantheon · 14:05** — Pantheon's replies. Code is shown in a fixed-width font on a grey background; lines that begin ERROR, WARNING or SUGGESTION are coloured.
+- **▸ Run 2 · 7 steps · 3 min 10 s** — one [[g-run|run]] of work. Click it to show or hide every step.
+- Lines beginning **›** — status notes from Pantheon Code itself, such as "Reopened. Send a message to carry on." or "Selected investigation … Send a message to continue."
+
+When you reopen a workspace, the earlier conversation is shown again and Pantheon Code adds a line such as "Reopened. Send a message to carry on.", followed by "Request:" and the start of the original request with **Show full request**. If you ended the investigation yourself it says "Reopened. You ended this investigation; send a message to reopen it."
+
+## Folder and test names are links
+Where Pantheon mentions a test folder (TEST-…), a user test (UTEST-…), an acquisition folder (ACQ-…) or a path under `99-Working`, the name becomes a link. Click it to show that folder in the Finder. Only folders that really exist inside the workspace's `99-Working/BinaryLab-User-Test` or `99-Working/AcquisitionPackets` are linked.
+
+## Keeping up
+If new text arrives while you are reading further up, a **New message ↓** button appears above the message box. Click it, or scroll to the bottom yourself, to jump to the newest text.
+
+## Text size
+View > Bigger Text (Command-+) and View > Smaller Text (Command--) change the size of the conversation text. When the source editor has the focus they change the editor instead; the two sizes are remembered separately.
+
+@topic inv-waiting-bar
+@title The bar above the conversation
+@keywords action needed, waiting for, paused, ended by you, Show Folder, Record Result, Resume, Select Investigation, Dock badge, banner
+@covers tool:request_user_check
+
+When Pantheon needs you, or a task has stopped for a reason you should know about, a grey bar appears at the top of the conversation. Its first words, in bold, tell you what kind of message it is. Hold the pointer over the bar to read a long message in full.
+
+## The messages
+- **Action needed.** Pantheon cannot carry on until you do something. The rest of the line says what.
+- **Waiting for your test results.** A [[g-user-test|user test]] is outstanding: "Put the Results folder back in TEST-…, then click Record Result… and choose how the test went." See [[inv-user-tests]].
+- **Waiting for you. An acquisition is outstanding.** An [[g-acquisition-packet|acquisition packet]] is waiting to be run and returned. See [[inv-acquisition-packets]].
+- **Waiting for your check.** Pantheon has asked you to try something and tell it what happened (see request_user_check below).
+- **Paused.** The task stopped part-way, for example after a provider problem, or because Pantheon Code needs you to review it: "Paused. Review the task before continuing." After reopening a workspace you may see "Paused. Send a message to carry on, or choose Task > End Investigation."
+- **Ended by you.** You ended this investigation with Task > End Investigation…. "Send a message to reopen this investigation."
+- "Choose an investigation in Investigations using Select Investigation, then Send." The workspace has more than one investigation and Pantheon Code needs you to say which one to carry on.
+
+The same message is shown at the top of the Overview pane with the reminder "The buttons are in the bar above the conversation."
+
+## The buttons
+- **Show Folder** — shows the folder involved (the test folder or acquisition folder) in the Finder.
+- **Record Result…** — appears while a user test is outstanding. Click it once the Results folder is back, and answer the question "How did TEST-… go?" (see [[inv-user-tests#Recording the result|Recording the result]]). If you could not run the test at all, click it straight away and choose **Could not run**; no Results folder is needed. Sending an empty message does the same. If something else is waiting too, Record Result… stays in the bar beside **Resume**.
+- **Resume** — carries the task on. For a paused task that can simply continue, Resume (or sending an empty message) restarts it where it stopped. Otherwise type what you want and send it.
+- **Select Investigation** — opens Investigations so you can choose the investigation to carry on. See [[inv-tasks]].
+- **Stop** — appears while the task is running.
+
+When something new needs you, the Pantheon Code icon in the Dock bounces once and shows a badge with the number of things waiting.
+
+### request_user_check
+Pantheon uses this tool to ask you to try the current product (or a behaviour on your Mac) and tell it what you observed. It changes nothing. The task waits with "Waiting for your check."; type what you saw in the message box and send it. Your reply is treated as your observation, not as a machine-verified result.
+
+@topic inv-overview
+@title The Overview pane
+@keywords overview, summary, hypotheses, findings, evidence, open questions, focus, cautions, Show All
+
+
+The Overview is the first thing the Investigation view shows. It summarises what Pantheon has recorded for the investigation that is open. Choose it under INVESTIGATION on the left.
+
+The heading line gives the investigation's title, the workspace and what Pantheon is doing (Working, Waiting for you, Paused or Ended). If something is waiting for you, that message comes next.
+
+## The boxes
+- **Hypotheses** — how many [[g-hypothesis|hypotheses]] are recorded, with counts by recorded maturity, and how many working notes are in Pantheon's [[g-notebook|notebook]]. See [[inv-hypotheses]].
+- **Findings** — how many recorded claims, with counts by recorded status. See [[inv-findings]].
+- **Evidence** — how many evidence items, and how many have been invalidated. See [[inv-evidence]].
+- **Open questions** — the [[g-open-question|open questions]]: those recorded with each current hypothesis and those in the notebook. The summary says how many come from each.
+- **Focus** — the [[g-focus|focus]] recorded in the notebook: the question Pantheon is trying to settle, "Why it matters" and "What would rule it out". "No focus recorded." if there is none.
+- **Cautions** — shown only when there are any: invalidated evidence, and recorded claims that depend on something that has since changed or cites evidence that is no longer valid. Every [[g-caution|caution]] is listed; none is hidden behind a button.
+
+Each of the first three boxes lists the latest three items. Click an item to open it in its own pane, or click **Show All** to open the pane. Open questions lists the first three and, when there are more, a **Show All** button with the number (and **Show Less** to fold them again).
+
+The Overview fills in as the investigation runs; there is no Refresh button. If nothing is open yet it says so, for example "No investigation started yet. Describe the problem on the right to begin."
+
+> Note: "This shows what Pantheon has recorded. It checks nothing itself." The Overview is a view of Pantheon's records, not a fresh check of your files.
+
+@topic inv-hypotheses
+@title The Hypotheses pane
+@keywords hypothesis, maturity, predictions, ruled out, working note, reconciliation
+
+A [[g-hypothesis|hypothesis]] is a possible explanation that Pantheon has recorded and is testing. Choose Hypotheses under INVESTIGATION on the left.
+
+The heading gives the number recorded, plus any working notes from the [[g-notebook|notebook]], and "click one to see more". The list is above, the details below. Click a column heading to sort by it.
+
+## The list
+- **Recorded maturity** — how far the hypothesis has got: Provisional, Testable, Active, Disfavoured, Replaced, Disproved or Reopened. Notebook entries show "Working note".
+- **Last revision** — when it was last revised.
+- **Hypothesis** — the claim itself.
+
+## The details
+Select a hypothesis to see:
+- its recorded maturity, when it was last revised and the reason recorded;
+- **EVIDENCE** — each piece of evidence and how Pantheon interpreted it: For, Against, Neutral, Unexplained, or Referenced. Click an item to open it in the Evidence pane;
+- **PREDICTIONS** — what should be true if the hypothesis is right;
+- **WOULD BE RULED OUT BY** — what would disprove it;
+- **OPEN QUESTIONS**, when there are any;
+- **ASSESSMENTS IN RECONCILIATIONS** — dated judgements made when Pantheon weighed its hypotheses against each other (Strengthened, Weakened, Unchanged, Reopened, Replaced, Disproved), with the reason.
+
+A working note has no maturity, evidence or history: "A working note in Pantheon's notebook."
+
+@topic inv-findings
+@title The Findings pane
+@keywords findings, claims, status, verified, supported, cited evidence, cautions
+
+The Findings pane lists the claims Pantheon has recorded in its [[g-ledger|ledger]] (hypotheses are listed separately, under Hypotheses). Choose Findings under INVESTIGATION on the left.
+
+## The list
+- **Recorded status** — Verified, Supported, Hypothesis, Unknown, Disproved, Replaced or Reopened.
+- **Kind** — the kind of claim.
+- **Claim** — what is claimed.
+
+## The details
+Select a claim to see its recorded status, kind and date, and:
+- **CAUTIONS** — for example "This claim depends on a claim that has since changed." or "This claim cites evidence that is no longer valid.";
+- **CITED EVIDENCE** — the evidence it rests on; click an item to open it in the Evidence pane;
+- **REFERENCED BY RECORDED CLAIMS** — other claims that depend on this one.
+
+Statuses are what Pantheon recorded. A [[g-finding|finding]] marked Verified was verified by Pantheon's own checks at the time; the pane does not check it again.
+
+@topic inv-evidence
+@title The Evidence pane
+@keywords evidence, validity, invalidated, source, retained copy, cited by
+
+[[g-evidence|Evidence]] is what Pantheon has observed and kept: results of its analyses, files it examined, test and acquisition results. Choose Evidence under INVESTIGATION on the left.
+
+## The list
+- **Recorded validity** — Valid, or Invalidated if Pantheon later found the evidence could not be relied on.
+- **Kind** — the kind of evidence.
+- **Recorded** — when it was recorded.
+- **Evidence** — its summary.
+
+## The details
+Select an item to see its kind, date and recorded validity (with the reason, if it was invalidated), and:
+- **SOURCE** — "Examined:" the file it came from and "Retained copy:" where Pantheon keeps its own copy;
+- **CITED BY INDEXED RECORDS** — the current claims, latest hypothesis revisions and interpretations that cite it.
+
+> Note: "This is the saved state, not a fresh check of the source." If the original file has changed since, the evidence still describes what Pantheon saw at the time.
+
+@topic inv-conclusion
+@title The Conclusion pane and the investigation report
+@keywords conclusion, outcome, result, report, investigation report, markdown, export report, summary, share, archive, restored, cannot be done, not at this time
+
+The Conclusion pane gives the answer at a glance once an investigation has reached its [[g-conclusion|conclusion]]. Choose Conclusion under INVESTIGATION on the left. It is always there; until Pantheon records the conclusion that ends the investigation it says "No conclusion yet." If you ended the investigation yourself, it says that it ended without a recorded conclusion.
+
+## What it shows
+- **Objective** — the start of your original request. The whole request is at the end of the exported report.
+- **Outcome** — the outcome recorded with the conclusion: Fixed, Cannot be fixed, or Not settled, and when it was recorded.
+- **Principal findings** — the evidence the conclusion rests on, one line each, as the model described it.
+- **What was achieved** — the model's summary.
+- **Outstanding issues and limitations** — the questions left open, with the reason for each.
+- **Pantheon's notes on this conclusion** — shown only when there are any: what Pantheon itself recorded about the conclusion, for example that it could not check every requirement of your request against its records, or that part of the conclusion rests on a search of a defined scope.
+- **Investigation report** — the report the model wrote with its conclusion, and **Export Report…**.
+
+The pane shows what Pantheon recorded; it checks nothing itself. It stays available after you quit and reopen the workspace.
+
+## The investigation report
+When the model records the conclusion that ends an investigation, it is asked to write an investigation report in Markdown: the whole investigation, all its runs, acquisitions, user tests and resumptions; what was found and how (keeping verified findings, inferred findings and open questions apart); experiments, including approaches that did not work; for every material repair or replacement, where it came from, what was changed, why it was chosen and the evidence that it works; the conclusion; what remains open; and what to do next. It is written so that another AI or a knowledgeable person can understand and continue the work without the task record.
+
+Click **Export Report…** and choose where to save the `.md` file; it is never written over an existing file. The file starts with a short header from Pantheon (the recorded outcome, when it was recorded and Pantheon's notes), then the model's report unchanged, then your original request. Exporting only writes the file you choose; the investigation is not changed.
+
+If the model did not write a report, the pane says "No investigation report was produced by the model." and Export Report… is unavailable. A report over 16 MB is kept but not shown or exported, and the pane says it is too large; if the records holding it cannot be read, the pane says that instead. The report's content never decides or changes the outcome, and it is not part of the scientific record or its checks. Two practical points: the report must be text, and a call that sends it as anything else is refused like any mistyped field, so the model corrects or drops the report and records the conclusion again; and the report travels in the same reply as the conclusion, so a reply cut short by the model's output limit records neither. For the record of every step, use the Tasks pane's Export (see [[inv-exports]]).
+
+@topic inv-tasks
+@title The Tasks pane (Investigations)
+@keywords tasks, investigations, history, runs, Run, journey, Running now, activity, Select Task, Select Investigation, Export, Run Summary, state, started, stopped
+@covers menu:View/Tasks
+
+The pane lists what has been recorded for the workspace. Each view lists its own kind: in the Investigation view it is called **Investigations** (under HISTORY on the left) and lists only [[g-investigation|investigations]]; in the Development view it is called **Tasks** and lists only Development [[g-task|tasks]]. View > Tasks opens it in either view.
+
+An investigation is the whole journey, from your objective to a conclusion. Its [[g-run|runs]] are the legs of that journey: a run usually ends at a natural stopping point, such as an acquisition, a user test or a Pharos request, and the next run starts when you send a message.
+
+The list is at the top and the details of the selected row are underneath.
+
+## The list
+- **State** — RUNNING, WAITING, PAUSED, INTERRUPTED or ENDED, in colour.
+- **Date** and **Time** — when the task started.
+- **Request** — the start of your original message.
+
+An investigation (or task) with runs has a disclosure triangle in its State column. Click the triangle to show or hide its [[g-run|runs]]. Each run is a row of its own, "Run 1", "Run 2" and so on, showing when it started and either "Running now" or, for example, "Until 16:42 · 12 min 05 s · then waiting for you · 3 model decisions (turns 4–6)".
+
+Selecting a row never changes which investigation is current: that is what **Select Investigation** is for.
+
+## The details
+Select the investigation (or task) row to see the whole journey; select a run row to see only that run.
+
+For a run: **RUN 2 OF 4**, its times, and each model decision in that run in order, for example "Turn 5 — “Request the kernel extension from the target Mac.”" with the actions it took underneath ("› request external evidence — done"). A decision is placed in a run by the time Pantheon recorded for it (when the model was asked), and is listed once however many times the request was retried. A decision whose time is missing, or falls on the boundary between two runs, is not placed in any run: the run says so, and the decision is shown in the whole journey under NOT PLACED IN A RUN.
+
+For the whole journey:
+- **REQUEST** — your original message in full.
+- **State** and **Elapsed since started**.
+- Resource usage (tokens and turns) and **Cost**, worked out from the prices you entered in Preferences, when there are any. See [[set-preferences]].
+- **Authority** — the [[g-authority|authority]] level the task ran under.
+- **Task ID**.
+- **LAST RECORDED ACTIVITY** — what Pantheon was doing when the record was last written. The conversation shows live progress.
+- **JOURNEY** — every run in order, each with its model decisions, then any decisions that could not be placed in a run.
+- **ACTIVITY** — the task's history in order: each "Started running" and "Stopped: …" (waiting for you, paused, interrupted, ended) with its date and time, so you can read off the runs, and the recorded steps (lines beginning ›).
+
+## The buttons
+- **Select Investigation** (**Select Task** in Development) — makes the selected investigation the current one. Pantheon Code adds "Selected investigation … Send a message to continue." to the conversation. It is available only when nothing is running.
+- **Export…** — exports the selected investigation or task, or, with a run row selected, also offers that run's **Run Summary**. See [[inv-exports]].
+- **Reveal in Finder** — appears after an export, with a line saying how complete it was.
+
+@topic inv-user-tests
+@title Running a user test
+@keywords user test, UTEST, TEST folder, RUN ME, RUN ME.command, Results, yes/no, administrator password, Record Result, Record Test Result, outcome, passed, failed, inconclusive, blocked, could not run, put back, restart, Finished
+@covers tool:binary_lab_request_user_test tool:binary_lab_user_test_status tool:binary_lab_record_user_test_result menu:Task/Record Test Result…
+
+Some things can only be found out on the Mac that has the problem: whether a [[g-candidate|candidate]] fix works, or what a real system does. For these Pantheon prepares a [[g-user-test|user test]]: a folder you copy to that Mac and run with one double-click.
+
+## What Pantheon gives you
+Pantheon says "User test prepared — UTEST-…" and names the folder, for example `99-Working/BinaryLab-User-Test/TEST-SMBFS-01`. The bar above the conversation says "Waiting for your test results." and **Show Folder** shows the folder in the Finder. (If an acquisition packet is waiting at the same time, the bar describes the packet and Show Folder opens the packet's folder; the test's folder is the TEST-… folder named here.)
+
+The test folder contains:
+- `RUN ME.command` — the test itself. This is the only thing you need to open.
+- `README.txt` — a short description for reference: what the test does, step by step, and its success criteria. RUN ME never depends on it.
+- `Candidate` — the file being tested, when the test installs one.
+- `Scripts` — the scripts RUN ME uses, including `PUT-EVERYTHING-BACK.command` when the test changes anything.
+- `Backup` — copies of anything the test replaces.
+- `Results` — where the test writes what it finds.
+
+## Running the test
+1. Copy the whole test folder to the Mac being tested (if the workspace is on that Mac, you can run it where it is).
+2. Double-click `RUN ME.command`. A Terminal window opens and says what the test will do: for example install the test copy, change system files (copies are saved first), run its checks, ask you some yes/no questions, or restart the Mac. It also warns: "AI models, like humans, can make mistakes. On that basis, use this test script at your own risk."
+3. At "Type yes and press Return to start, or no to stop:" type **yes** and press Return.
+4. When asked for the "Administrator password (the one you log in with)", type it and press Return. Nothing appears while you type it.
+5. Answer each question by typing **yes** or **no** and pressing Return. A screenshot is taken at each question and saved with the results.
+6. If the test needs a restart, it asks "Restart now? (yes/no)" and carries on by itself after you log in again. If it needs you to log out or do something else part-way, it says so before it starts and stops at that point: do what it asks, then double-click RUN ME again to finish.
+7. If the test changed anything, it asks "Keep the changes this test made? Answer no to put everything back." See [[safe-put-back]].
+8. Wait for "Finished." and then "Return the Results folder in this test folder to Pantheon Code."
+
+## Partial results are fine
+If a step does not succeed, RUN ME notes it, says "(did not succeed, status …; recorded, carrying on)" and carries on. At the end it says "Finished, but some parts did not succeed:" with a list, and "The rest of the results are still useful." Return the Results folder anyway; Pantheon would rather have part of the answer than none.
+
+Before it changes anything, RUN ME checks it is on the right kind of Mac. If the Mac's OS version, processor or model does not match what the test was made for, it stops with "Identity check stopped the test." Return the Results folder; it records what was found.
+
+## Returning the results
+1. If you ran the test on another Mac, copy its `Results` folder back into the same test folder in the workspace (`99-Working/BinaryLab-User-Test/TEST-…/Results`). **Show Folder** finds it when the test is the only thing waiting. (If you could not run the test, skip this step and choose **Could not run** below.)
+2. Click **Record Result…** in the bar (or choose **Task > Record Test Result…**, or send an empty message). See [[inv-user-tests#Recording the result|Recording the result]].
+
+## Recording the result
+Pantheon asks "How did TEST-… go?". Choose what you saw:
+- **Passed** — the test did what it was meant to show.
+- **Failed** — it did not.
+- **Inconclusive** — it ran, but what you saw does not settle it.
+- **Blocked** — something stopped the test from running properly.
+- **Could not run** — you could not run it at all. Say why in the note; Pantheon needs the reason.
+
+A **Note** is optional for the others and goes to Pantheon in your own words. For Passed, Failed, Inconclusive and Blocked, **Add Files…** attaches extra files you want kept as evidence (files from outside the workspace are copied into it first), and the Results folder is always included as well. With **Could not run** only your reason is recorded; files added there are not kept as evidence. Click **Record Result**.
+
+Your choice is recorded as the test's result. For Passed, Failed, Inconclusive and Blocked, Pantheon first checks the Results folder against the test. If the results belong to another request or candidate, nothing is recorded and Pantheon says why. If they came from a different kind of Mac than the test was made for, Pantheon says so; only **Blocked** may be recorded then, for a test the target stopped, and the mismatch is kept with it. **Could not run** needs no Results folder: it records your reason, and the questions the test was meant to answer stay open. Either way your answer goes into the investigation's evidence and Pantheon carries on. Only you can give this answer. The model cannot record a pass or fail for you, and a typed message is read as a message, not as a result. If several tests are waiting, Pantheon first asks which one you are answering.
+
+For the four outcomes that come with results, Pantheon then reads the Results folder as well. The Results include `ANSWERS.txt` (your answers with times), `SUMMARY.txt` (anything that did not succeed), the output of each step in `Steps`, screenshots in `Screens` and a record of which Mac the test ran on.
+
+If you run a test again, the earlier Results are kept unchanged in `Results-previous-1` (then -2, and so on) and the new run starts with an empty Results folder.
+
+### binary_lab_request_user_test
+Pantheon uses this to prepare a user test for a candidate it has built and checked. It creates the TEST-… folder in `99-Working/BinaryLab-User-Test` in the workspace, and nothing else; nothing runs on any Mac until you double-click RUN ME.
+
+### binary_lab_user_test_status
+Read-only. Pantheon uses this to look up the outstanding user test, its instructions or its recorded result.
+
+### binary_lab_record_user_test_result
+Pantheon uses this to withdraw a user test it is waiting for and no longer needs, giving its reason. It never records a pass or a fail on your behalf, and it changes only Pantheon's records.
+
+@topic inv-acquisition-packets
+@title Acquisition packets
+@keywords acquisition, ACQ, packet, evidence request, collect evidence, AcquisitionPackets, RUN ME, COLLECTION COMPLETE, Results
+@covers tool:binary_lab_request_external_evidence tool:binary_lab_evidence_status tool:binary_lab_withdraw_evidence_request
+
+When Pantheon needs a fact that can only be observed on another Mac (usually the one with the problem), it asks for it with an [[g-acquisition-packet|acquisition packet]]. Unlike a user test, an acquisition only collects evidence; it does not try a fix.
+
+## What you get
+The packet is a folder in `99-Working/AcquisitionPackets` named ACQ-… (for example `ACQ-SMBFS-KEXT-01`). The bar above the conversation says "Waiting for you. An acquisition is outstanding." and **Show Folder** shows the folder. The conversation may also offer an **Open Acquisition Folder** link.
+
+The folder contains `RUN ME.command`, `README.txt` (instructions), `PACKET.txt` (what the packet collects), `collect-evidence.sh` and `PACKET.plist` (the exact checks it runs) and an empty `Results` folder.
+
+## Running it
+1. Copy the whole folder to the Mac being examined. A USB stick is fine; do not run it from a shared network folder.
+2. Read README.txt. Some packets ask you to review PACKET.plist and collect-evidence.sh before deciding to run them; some ask you to do something yourself while the observation is recorded.
+3. Double-click `RUN ME.command` and follow its prompts. It runs the checks Pantheon compiled; you do not type any commands.
+4. When the window says "=== COLLECTION COMPLETE ===", or "=== ACQUISITION DID NOT COMPLETE CLEANLY ===", press Return to close it.
+5. Copy the whole `Results` folder back into the same ACQ-… folder in the workspace, unchanged. The Results are useful even when a check failed; do not edit, rename or retry unless Pantheon asks you to.
+6. Send Pantheon a message to carry on (for example "The acquisition results are back"). Pantheon checks that the returned results belong to this packet and this Mac before it uses them.
+
+If you run a packet again, the earlier Results are kept in `Results-previous-1` and so on.
+
+### binary_lab_request_external_evidence
+Pantheon uses this to ask you to collect evidence from a Mac it cannot reach. It prepares the ACQ-… packet inside the workspace and waits; nothing runs until you run the packet.
+
+### binary_lab_evidence_status
+Read-only. Pantheon uses this to look at an evidence request and whether its results have come back.
+
+### binary_lab_withdraw_evidence_request
+Pantheon uses this to withdraw an evidence request it no longer needs, with its reason. Anything already returned is still taken in. It changes only Pantheon's records.
+
+@topic inv-pharos
+@title Pharos decompilation
+@keywords Pharos, decompile, decompilation, Ghidra, kext, Apple Silicon, Ready for return
+@covers tool:binary_lab_request_kext_decompilation tool:binary_lab_read_decompilation
+
+[[g-pharos|Pharos]] is a companion application that runs on an Apple Silicon Mac. It produces experimental [[g-decompilation|decompilation]] (reconstructed C) of selected functions in a PPC32, PPC64, i386 or x86-64 kernel extension ([[g-kext|kext]]), which Pantheon can use as evidence. Pantheon Code itself cannot do this on Leopard, so the work is sent to the other Mac as an acquisition packet.
+
+Pharos is off by default. To let Pantheon use it, turn on "Use the Pharos decompiler (runs on another Mac)" in Preferences > Research. See [[set-preferences]]. Turning it off stops new requests; packets already issued and results already returned stay available.
+
+## How a Pharos request works
+1. Pantheon asks for decompilation of particular functions. The request appears as an ACQ-… folder in `99-Working/AcquisitionPackets`, like any [[inv-acquisition-packets|acquisition packet]], and the bar says an acquisition is outstanding.
+2. Copy the folder to the Apple Silicon Mac. Open Pharos and drop the folder on its window, or click **Open Request…** and choose it.
+3. Pharos checks the request and shows how many functions are requested. Click **Analyse**. (**Stop** stops it.)
+4. When Pharos shows "Ready for return", click **Show Return Folder**. Copy the packet, with its Results, back into the same ACQ-… folder in the workspace.
+5. Send Pantheon a message to carry on.
+
+> Note: Pharos's own warning applies: "Analysis is local and experimental. Reconstructed C and inferred boundaries are not verified original source." Pantheon records each function's limitations with it, and a function marked incomplete is evidence, not proof.
+
+### binary_lab_request_kext_decompilation
+Pantheon uses this to ask for Pharos decompilation of exact functions in a kext it has kept. It prepares the packet in the workspace and waits for its return. Available only when Pharos is turned on in Preferences.
+
+### binary_lab_read_decompilation
+Read-only. Pantheon uses this to read a returned Pharos function, page by page, always with its outcome and limitations.
+
+@topic inv-scope-ending
+@title Requirements, scope changes and ending an investigation
+@keywords requirements, deliverables, scope change, EXCLUDED, REDUCED, REPLACED, end investigation, stop investigation
+@covers menu:Task/Requirements… menu:Task/Scope Change… menu:Task/End Investigation…
+
+Three commands in the Task menu let you set the limits of an investigation in your own words.
+
+## Requirements…
+Before you start a new investigation, choose Task > Requirements… to list what you explicitly require from it (your [[g-requirements|requirements]]). "These are your words; Pantheon will not infer requirements from the prompt."
+1. Type one requirement per line. To say what it applies to, add `|` followed by the scope, for example `Explain why the share does not mount | Leopard 10.5.8`.
+2. Click **Save**. Leave the box empty to have none.
+
+Each requirement and scope must be unique and short (at most 95 bytes). The requirements go with your next message that starts a new investigation. Task > Requirements… is not available while a task is running.
+
+## Scope Change…
+If you decide that one of your requirements should be dropped, reduced or replaced, choose Task > Scope Change…. This [[g-scope-change|scope change]] is available when the investigation is waiting, paused or interrupted, not while it is running.
+1. **Deliverable** — the requirement exactly as you entered it.
+2. **Change** — EXCLUDED, REDUCED or REPLACED.
+3. **Your statement** — in your own words, what you are authorising.
+4. Click **Record Scope Change**.
+
+Your statement is kept as your own record and shown to Pantheon unchanged. It does not resume the investigation; send a message when you want Pantheon to carry on. Nothing is recorded unless both the deliverable and your statement are filled in.
+
+## End Investigation…
+Choose Task > End Investigation… to [[g-end-investigation|end the investigation]] yourself. It is available when the investigation is waiting, paused or interrupted. Click **End Investigation** to confirm.
+
+The investigation is recorded as ended by you, not as a [[g-conclusion|conclusion]] by Pantheon. Its records and evidence are kept, and you can reopen it later by sending a new message. When you next open the workspace and Pantheon reopens this investigation, the bar says "Ended by you." (If the workspace holds several investigations, none is reopened automatically: choose one in [[inv-tasks|Tasks]] with Select Task.)
+
+@topic inv-reopening
+@title Reopening and carrying on
+@keywords reopen, resume, carry on, waiting, paused, interrupted, ended, workspace history, Switch Workspace History, Select Investigation
+@covers menu:Task/Switch Workspace History… menu:Task/New Investigation
+
+You can quit Pantheon Code at any time when no task is running. Investigations are kept with the workspace's history and carry on where they left off.
+
+## Reopening a workspace
+Open the workspace again with File > Open Workspace Folder…. Pantheon Code restores the conversation, adds "Reopened. Send a message to carry on." and shows the original request. The bar above the conversation says what state the investigation is in:
+- **Waiting for you.** Pantheon is waiting for something from you, such as test results. "Send a message to carry on, or choose Task > End Investigation."
+- **Paused.** The task stopped part-way. "Send a message to carry on, or choose Task > End Investigation."
+- **Ended by you.** "Send a message to reopen this investigation."
+
+A task carries on only in its own view. If the workspace's task is an Investigation and you are in the Development view (or the other way round), the reopen line says so: "This workspace's task is an Investigation. Switch to the Investigation view to carry it on." The bar says so too, unless something is waiting for you (a check, an acquisition or a test result); then the bar shows that, and you answer it after switching to the task's own view. Switch with the Layout control and the bar changes. A workspace with no earlier task shows no bar at all.
+
+## Carrying on
+- Type a message and send it. Pantheon reads it and carries on the same investigation.
+- For a paused task that can simply continue, click **Resume** or send an empty message.
+- To reopen an investigation you ended, send a message with some text in it; an empty one will not reopen it ("Send a nonempty message to reopen the user-ended investigation.").
+
+## Starting a new investigation
+To look into something else in the same workspace without finishing the current investigation, choose Task > New Investigation, describe the new problem and click Send. The current investigation is kept exactly as it was (still waiting or paused) and stays listed under Investigations; to go back to it later, choose it there and click Select Investigation. Only one investigation runs at a time. Task > New Investigation does nothing else: the new investigation starts when you Send, and nothing is sent to the model before then. It is available in the Investigation view when an investigation is open and nothing is running.
+
+## More than one investigation
+If the workspace history holds more than one investigation, Pantheon Code says so when you open it ("… retained investigations were found in this workspace history. Open Investigations (under HISTORY) to review and select one."). If it cannot tell which one you mean, the bar says "Choose an investigation in Investigations using Select Investigation, then Send." Click **Select Task** (in the bar or in the Tasks pane), choose the investigation in the list and click **Select Task** in the Tasks pane. See [[inv-tasks]].
+
+## Switch Workspace History…
+Each workspace folder has one current history in Pantheon Code. If there are older histories for the same folder (for example from before it was moved), Task > Switch Workspace History… lists them, marked LATEST or CURRENT, with their date, state, number of tasks and latest request. Choose one and click **Use Selected History** to make it current; the existing current history is archived first. If there is only one, Pantheon Code says "Only the current workspace history is retained." It is not available while a task is running.
+
+When you open a workspace that has more than one history, the **Choose Workspace History** dialog offers the same choice. See [[start-workspace]].
+
+@topic inv-exports
+@title Exporting an investigation, a run or a task
+@keywords export, progress report, full task record, full investigation record, run summary, zip, archive, share, report
+@covers menu:Export/Progress Report… menu:Export/Full Task Record…
+
+You can save a copy of an investigation (or a task) to read later or to send to someone. Choose Task > Export > Progress Report… or Task > Export > Full Investigation Record… (Full Task Record… in Development) for the current one, or select a row in the Investigations (Tasks) pane, click **Export…** and choose there.
+
+There are two scopes:
+- **The whole investigation**: Progress Report and Full Investigation Record. They always cover every run, whichever row is selected, the latest run included.
+- **One run**: Run Summary, offered when a run row is selected. A Save dialog lets you choose where; the export is never written over an existing file.
+
+The investigation report of a concluded investigation is exported from the Conclusion pane instead: see [[inv-conclusion]].
+
+## Progress Report
+"A readable summary": a text file, `Progress-Report-<task>.txt`. It gives the task, its objective and kind (Investigation or Development), its state, its recorded runs with start and end times, recorded [[g-finding|findings]], an excerpt of Pantheon's last answer, anything outstanding (an action, an acquisition or a user test), the last build (for Development) and the files changed.
+
+## Full Investigation Record (Full Task Record)
+"The whole history from its start, every run, with each tool call and answer." It is a zip archive, `Full-Investigation-Record-<investigation>.zip` (`Full-Task-Record-<task>.zip` in Development). Raw provider requests are not included; they are only in Help > Diagnostics > Export Developer Diagnostics. See [[set-diagnostics]].
+
+## Run Summary
+A text file, `Run-Summary-Run-<n>.txt`: the investigation's objective and, in order, what the run shows in the pane: its times and each model decision placed in the run, with the actions it took. It reads only what is already recorded and changes nothing.
+
+## After exporting
+The pane shows how it went, for example:
+- "Exported in full."
+- "Exported. Pantheon could not confirm the task had settled; it may still change." (the task was still active)
+- "Exported, but some records could not be confirmed."
+
+Click **Reveal in Finder** to see the exported file.
+
+The Export commands are available only when the current investigation (or task) has a record in the pane.
+
+=== Development
+
+@topic dev-editor
+@title The source editor
+@keywords editor, edit, save, line numbers, go to line, find, replace, syntax colouring, large file, breakpoint, unsaved
+@covers menu:File/Save Source File menu:Edit/Go to Line… menu:Find/Find… menu:Find/Find Next menu:Find/Find Previous
+
+The source editor sits in the centre of the window in the [[g-development|Development]] view. Click a file in the Project navigator and it opens here. The Investigation view has no editor; a file you have open stays open and comes back when you switch to Development.
+
+## What you see
+- The line above the text shows the file's path in the [[g-workspace|workspace]] and how many lines it has, followed by **Modified** (you have unsaved changes), **Disk changed** (something else changed the file) or **Read only** when they apply.
+- Line numbers run down the left. The narrow strip beside them shows markers: problems from the last [[g-build|build]] or from Pantheon's review, breakpoints, and the line the debugger stopped on.
+- The bottom line shows where the cursor is, for example `Ln 12, Col 5  •  Spaces: 4`, and a **Line:** box on the right.
+
+Objective-C, C and C++ files are coloured, and so are Python, shell scripts, XML and property lists, HTML, CSS, JavaScript and JSON. When you select a word, other places where the same name appears are lightly highlighted.
+
+## Typing
+- Typing `(`, `[` or `{` adds the closing bracket for you; typing the closing bracket steps over it. With text selected, a bracket wraps the selection.
+- Return keeps the indent of the line you are on.
+- Tab inserts spaces up to the next 4-column stop.
+- Undo and Redo (⌘Z, ⇧⌘Z) work as usual.
+
+## Saving
+Choose **File > Save Source File** (⌘S). It is greyed out while Pantheon is working on a task, so your save cannot collide with its edits; try again when it settles. If you move to another file with unsaved changes, Pantheon asks **Save changes to … before continuing?** with **Save**, **Don't Save** and **Cancel**.
+
+If the file changes on disk while you have unsaved text (for example Pantheon edited it, or a change was reverted), you are asked what to do: **Reload from Disk** (throws your unsaved text away), **Keep Editing**, or **Save a Copy…** (keeps your text in a new file). With no unsaved text the editor simply reloads.
+
+## Go to Line
+Choose **Edit > Go to Line…** (⌘L). The cursor jumps into the **Line:** box at the bottom right. Type a line number and press Return. If the number is past the end, Pantheon beeps and fills in the last line number.
+
+## Find
+**Edit > Find > Find…** (⌘F) opens the standard Mac OS X Find panel for the editor (it also works in the message box). **Find Next** (⌘G) and **Find Previous** (⇧⌘G) repeat the last search. To search every file in the workspace, use [[dev-search|Find in Project…]] instead.
+
+## Large files
+Files over 2 MB open as a read-only preview of their beginning, marked **Large file … preview only • read only**. Click **Load Entire File** to load all of it for normal editing; Pantheon warns that this can use a lot of memory on older Macs.
+
+## Breakpoints
+Click a line number to set or remove a breakpoint on that line. Click a problem marker in the strip next to the numbers to show that problem in the [[dev-build-problems|Problems pane]]. See [[dev-debug]].
+
+> Note: Text size for the editor follows **View > Bigger Text** and **View > Smaller Text** when the editor has the keyboard focus.
+
+@topic dev-xcode
+@title Working with Xcode projects
+@keywords Xcode, xcodeproj, Xcode 3.1.4, open in Xcode, reveal, Finder, project, xcodebuild
+@covers menu:File/Open Project in Xcode menu:File/Open Selected Item in Xcode menu:File/Reveal Selected Item in Finder toolbar:Xcode Status
+
+Pantheon Code works alongside Xcode 3.1.4 rather than replacing it. Your [[g-xcode-project|Xcode project]] stays an ordinary `.xcodeproj` that Xcode can open at any time; Pantheon reads it, builds it with Xcode's own command-line tool (`xcodebuild`), and can add files to it when it creates them during a Development task.
+
+## Which project Pantheon uses
+When a workspace folder holds more than one `.xcodeproj`, Pantheon uses the one nearest the top of the folder (if two are equally near, the first alphabetically). The Development view's empty conversation shows which build system and project it found.
+
+## Open Project in Xcode
+**File > Open Project in Xcode** opens that project in Xcode. If there is no usable project you see **No Xcode Project Found**. If Mac OS X cannot open it with Xcode you see **Unable to Open in Xcode**: check that Xcode is installed.
+
+## Open Selected Item in Xcode
+Select a file (or a package such as a `.xcodeproj` or `.nib`) in the Project navigator, then choose **File > Open Selected Item in Xcode**. Folders cannot be opened this way.
+
+## Reveal Selected Item in Finder
+**File > Reveal Selected Item in Finder** opens a Finder window with the selected navigator item highlighted. If the item has changed on disk since you selected it, Pantheon asks you to refresh the navigator and select it again.
+
+## Xcode Status in the toolbar
+You can add an **Xcode Status** item to the toolbar (Control-click the toolbar and choose Customize Toolbar…). It shows the Xcode icon and **Xcode Running** while Xcode is open, and is blank otherwise. See [[ref-toolbar]].
+
+> Note: Pantheon builds only in the Development view. See [[dev-build-problems]].
+
+@topic dev-build-problems
+@title Building, and the Build and Problems panes
+@keywords build, compile, xcodebuild, errors, warnings, Problems, Fix, Fix All, report_problems, findings, build log
+@covers menu:Build/Build Xcode Project menu:View/Build menu:View/Problems toolbar:Build
+
+## Building
+Choose **Build > Build Xcode Project** (⌘B) or click **Build** in the toolbar. Pantheon:
+1. Saves the file open in the editor, if it has changes.
+2. Finds the workspace's Xcode project (see [[dev-xcode]]).
+3. Builds it with `xcodebuild` using the Debug configuration, and switches to the Build pane.
+
+Build is only available in the Development view, with a workspace open and no task running (the Investigation view never builds). To stop a build, click **Stop** in the toolbar or press ⌘. (Task > Stop).
+
+## The Build pane
+**View > Build** shows the build history for this workspace (the 50 most recent builds). Each row shows the **Result** (SUCCEEDED, FAILED, STOPPED or UNKNOWN), **Date**, **Time** and the number of errors (**Err**) and warnings (**Warn**). Select a build to see its log on the right; long logs show their final 128 KB. The top of the log says whether the build's record was saved safely and whether its error list was complete, partial or unavailable.
+
+## The Problems pane
+**View > Problems** lists what needs attention, with a summary line at the top such as `2 errors • 1 warning`. It holds two kinds of entry:
+- **Errors and warnings** from the last build (● error, ▲ warning).
+- **Findings Pantheon reported** during a Development task (◆), when it reviewed your code and recorded problems with its report_problems tool. The **Severity** column shows the kind Pantheon gave, such as a bug or a leak. A finding Pantheon later reported as fixed shows ✓ **Reported fixed**.
+
+Columns are the marker, **Severity**, **File**, **Line**, **Fix** and **Message**. A tick in **Fix** means Pantheon's review already wrote a suggested fix: select the row and the fix appears below the list, along with any other places the problem involves. You can select and copy it.
+
+Click a row to jump to that line in the editor. Control-click a row for **Fix This Problem**, **Open in Editor** and **Fix All Problems**.
+
+Pantheon only lists findings from its committed records, not ones merely mentioned in its reply. The summary line says so when a task reported none (**This task reported no findings; any in its answer are not listed here.**).
+
+## Asking Pantheon to fix problems
+Select a problem and click **Fix**, or click **Fix All** for every open one. Pantheon writes the request for you and sends it straight away: it lists each problem with its file and lines, includes any fix its review already suggested, adds the current text of the lines involved, and asks Pantheon to change only what is needed and not to build. When the fix is done Pantheon marks the finding fixed.
+
+Fix works only:
+- in the Development view (in Investigation it is greyed out: **Switch to the Development view to fix problems.**);
+- when the message box is empty (otherwise: **The message box has text in it. Send or clear it, then press Fix.**);
+- when the selection is small enough to send in one message (otherwise select fewer).
+
+Build again afterwards to check the result. See also [[dev-changes]] to review or undo what Pantheon changed.
+
+@topic dev-changes
+@title The Changes pane: reviewing and undoing Pantheon's edits
+@keywords changes, ledger, diff, revert, undo, Revert Last, Revert File, Revert Checkpoint, Revert Task, checkpoint
+@covers menu:View/Changes
+
+Every edit Pantheon makes to your files is recorded in the [[g-ledger|change ledger]], with a copy of the file from before the change. **View > Changes** shows that record and lets you [[g-revert|revert]] it. Your own edits in the editor are not listed here.
+
+## What you see
+- A summary line, for example `Change history — 3 tasks`.
+- A list of changes with two columns: **Change** (the file, or a **Source checkpoint captured after Build** with its time) and **State**. An edit is **Active** while it is still in place and **Inactive** once reverted. Older tasks show **Historical** and are read-only. A checkpoint shows **Restorable**, **Current edit sequence** or **Historical**.
+- Select an edit to see its diff on the right: added lines in green, removed lines in red. Select a checkpoint to see which files it holds.
+
+## Reverting
+Four buttons work on the current (most recent) task. Each asks you to confirm first.
+- **Revert Last** undoes the most recent active edit (**Revert Last Agent Edit**).
+- **Revert File** restores the selected file to how it was when the task started (**Revert Agent Changes to File**).
+- **Revert Checkpoint** reverts later edits back to the selected post-build checkpoint.
+- **Revert Task** restores every file the task touched to its task-start state. Pantheon checks every file before restoring any.
+
+The buttons are greyed out while Pantheon is working, for historical tasks, and when the history could not be read completely. If the reverted file is open in the editor, it reloads (your unsaved text is kept if you have any; see [[dev-editor]]).
+
+See [[safe-revert]] for more on undoing changes safely.
+
+@topic dev-search
+@title Searching the project
+@keywords search, find in project, grep, Match Case, Whole Word
+@covers menu:Find/Find in Project… menu:View/Search
+
+**Edit > Find > Find in Project…** (⇧⌘F) opens the Search pane and puts the cursor in its search field. You can also choose **View > Search**.
+
+Type what you are looking for. Two options sit beside the field: **Match Case** and **Whole Word**. Results list the **File**, **Line** and the **Match**; click one to open the file at that place.
+
+## What is searched
+- Text files in the workspace. Folders named `build`, `DerivedData`, `xcuserdata`, `.git`, `.svn` and `CVS` are skipped, and so are files over 2 MB, binary files and files that cannot be read. The status line says how many files were skipped, so "0 matches" is never mistaken for a complete answer.
+- Unsaved text in the editor is searched as it stands, not the older copy on disk.
+- At most 250 matches are shown; the status line says when the limit was reached.
+
+@topic dev-commands-terminal
+@title The Commands and Terminal panes
+@keywords commands, terminal, shell, run, Ctrl-C, history, command line
+@covers menu:View/Commands menu:View/Terminal
+
+Both panes let you run command-line tools in the workspace folder without leaving Pantheon.
+
+## Commands
+**View > Commands** runs one command at a time and keeps a record of each.
+1. Type a command in the field at the top, for example `otool -L build/Debug/MyApp.app/Contents/MacOS/MyApp`.
+2. Press Return or click **Run**. It runs through `/bin/sh` in the workspace folder.
+3. Click **Stop** to end it early.
+
+The list shows **Date**, **Time**, **Origin** (you or Pantheon), **Command**, **Result**, **Exit** status and **Duration**. Select a row to see its full output below. **Expand** makes the lower pane taller (**Restore** puts it back); you can also drag the divider.
+
+Commands Pantheon runs during a task appear here too. Pantheon is limited to a short list of read-only tools (such as `nm`, `otool`, `lipo`, `file`, `strings`, `grep`, `find`, `diff` and `sw_vers`), and they must run inside the workspace. Your own commands in this pane have no such limit, so take the same care as in Terminal.
+
+## Terminal
+**View > Terminal** is an interactive shell (your login shell, or `bash`) that starts in the workspace folder when you open a workspace. The status line shows which shell and folder it is using.
+- Type in the field at the bottom and press Return or click **Send**.
+- Up and Down arrows step through lines you typed before; the history is kept for each workspace.
+- Control-letter keys (for example Control-C or Control-D) go to the shell. The **Ctrl-C** button interrupts the running program.
+- **Start** (or **Restart**) starts a fresh shell.
+- When a program asks for a password, the input field switches to a hidden field. Password lines, and lines you start with a space, are not saved in the history.
+
+The Terminal pane is yours; Pantheon runs its commands through the Commands record instead.
+
+@topic dev-runtime
+@title Running your program: the Runtime pane
+@keywords run, launch, product, application, stdout, stderr, output, crash log, Runtime
+@covers menu:View/Runtime
+
+**View > Runtime** launches the program you built and records what happened.
+
+## Launching
+Click **Launch**. Pantheon runs the product of the most recent successful build of the workspace. Before launching it checks that the program's architecture can run on this Mac; if it cannot, you are told why. **Launch** is greyed out when there is no successful build to run. Click **Stop** to quit the running program.
+
+## What you see
+- A status line, and a list of runs with **Date**, **Time**, **Application**, **State**, **Exit** and **Duration**.
+- Select a run to see its details: process ID, architecture compatibility, exit status or signal, any crash log found for it, and the program's standard output and error streams (the most recent 128 KB of each is shown; the full logs are kept on disk).
+- **Expand** makes the lower pane taller.
+
+Pantheon can also launch and stop the product itself during a Development task, depending on your [[set-authority|Authority]] setting.
+
+@topic dev-debug
+@title The Debug pane
+@keywords debugger, gdb, breakpoint, stack, Terminate Debugger, Runtime Scenario
+@covers menu:View/Debug
+
+**View > Debug** shows the state of the [[g-debugger|debugger]] (Xcode's `gdb`) when Pantheon uses it during a Development task.
+
+## What you see
+- **Debugger:** followed by its state, for example DISCONNECTED, CONNECTED, RUNNING or STOPPED, and a line naming the program being debugged and its process ID.
+- A list of past debugger sessions and Runtime Scenarios, with **Type**, **Date**, **Time**, **State / Result**, **Target** and **Task**. Select one to see its details, such as why the program stopped.
+- **Terminate Debugger** ends the current debugging session.
+
+## Breakpoints
+Click a line number in the editor to set or remove a breakpoint; it is remembered for the workspace and used the next time the debugger runs. When the program stops, the line it stopped on is marked in the editor.
+
+> Note: Pantheon may only use the debugger when [[set-authority|Authority]] is set to High.
+
+=== Settings and Control
+
+@topic set-preferences
+@title Preferences
+@keywords preferences, settings, provider, API key, model, endpoint, reasoning effort, context limit, price, web search, Pharos, remote
+@covers menu:Pantheon Code/Preferences… pref:AI pref:Research pref:Remote
+
+Choose **Pantheon Code > Preferences…** (⌘,). The window has three tabs in its toolbar: **AI**, **Research** and **Remote**. It reopens on the tab you used last.
+
+## AI
+This tab sets which AI [[g-provider|provider]] and [[g-model|model]] Pantheon uses.
+
+### Connection
+- **Provider:** Anthropic, Google, Locai Labs, OpenAI or Custom. Each named provider fills in its own address.
+- **Endpoint:** the provider's web address. You can only type here when Provider is **Custom**, which accepts any OpenAI-style address on the Internet or on your network.
+- **API Key:** your key for that provider, kept in your Keychain. It may be left blank for a Custom server that needs no key.
+- **API:** **Responses** or **Chat Completions**. Pantheon never switches between them by itself; choose the one your provider supports.
+
+### Model
+- **Filter models** narrows the list; **Refresh Models** asks the provider for its current list.
+- **Model:** choose from the list or type the model's name.
+- **Reasoning effort:** Provider Default, None, Minimal, Low, Medium, High, Extra High or Max.
+- **Context limit:** how much of the conversation Pantheon keeps in view, from **Pantheon default (no token limit)** up to 1,000,000 tokens. Larger limits make every step slower and costlier; do not choose more than the model really supports.
+- **Price per million:** the **Input** and **Output** prices and a three-letter **Currency** (for example GBP), used to show what a task costs. Blank means unknown; costs are never shown as zero.
+
+Reasoning effort, context limit and prices are remembered separately for each model.
+
+### Buttons
+- **Test Connection** sends a small request with the settings on screen and reports whether it worked (for example, a rejected key shows as 401).
+- **Save** stores the settings. If you changed the provider, endpoint, API or key, the button reads **Save and Relaunch**: Pantheon asks to restart (**Restart Now** or **Cancel**), then reopens your workspace without starting a task. A change of model alone needs no restart; an investigation already open may keep its earlier settings.
+
+## Research
+### Web Search
+- **Search the web:** **Off**, **Automatically**, or **Ask each time** (Pantheon shows **Allow this external web research request?** before each search or page fetch, with **Allow** and **Do Not Allow**).
+- **Search provider:** Brave, Exa, Linkup or Tavily, with that provider's **API Key** below (kept in your Keychain). Search uses only the provider you choose.
+
+### Binary Analysis
+- **Use the Pharos decompiler (runs on another Mac)**: lets Pantheon ask for kernel-extension decompilation. Each request goes out as a package for you to run on the Mac with [[g-pharos|Pharos]] and comes back as evidence. See [[inv-pharos]].
+
+Research settings save as soon as you change them (the key when you leave its field) and apply from Pantheon's next step, even in a running task.
+
+## Remote
+Settings for watching and controlling Pantheon from a web browser. See [[set-remote]].
+
+## Elsewhere
+Some things that feel like settings are not in Preferences:
+- **Help > Diagnostics** turns provider-request capture on or off for future runs and exports Developer Diagnostics. See [[set-diagnostics]].
+- **View > Bigger Text** and **View > Smaller Text** set the text size, remembered separately for the conversation and the editor.
+- Disk-image licence prompts: Pantheon answers only a recognised "Agree" prompt, and only when automatic acceptance is allowed; otherwise only you can accept. See [[ref-tools-binary-lab-evidence]].
+
+@topic set-authority
+@title Authority: how much Pantheon may do without asking
+@keywords authority, permission, Low, Medium, High, approval, allow, Do Not Allow, Allow This Task
+@covers toolbar:Authority
+
+The **Authority** pop-up in the toolbar sets how much Pantheon may do on its own. There are three levels; **Medium** is the default. Every level keeps the same safety, history and rollback safeguards: edits are recorded in the [[dev-changes|Changes]] ledger and can be reverted, and commands stay within Pantheon's limits.
+
+## Low
+Pantheon asks once before a task first makes changes or runs things: editing or reverting files, building, running commands or tests, and launching or stopping your program. You see **Allow Pantheon to act on this prompt?**, naming what it needs. **Do Not Allow** is the default button; **Allow This Task** admits those actions for the rest of that task only.
+
+## Medium
+Normal working freedom inside the project: Pantheon can edit, build, run commands and tests, and launch and stop your program without asking.
+
+## High
+Maximum freedom: everything Medium allows, plus the [[dev-debug|debugger]].
+
+## At every level
+- Pantheon can always watch your running program's output and use web research (subject to the Research settings in [[set-preferences]]).
+- At Low and Medium, starting or resuming an [[g-investigation|Investigation]] asks for approval to use the [[g-binary-lab|Binary Lab]]. If you choose Do Not Allow, the investigation does not start.
+
+## Changing it
+Choose a level from the pop-up. The conversation confirms **Authority set to …**; it applies to actions that have not started, and later tasks keep it. The pop-up is greyed out while Pantheon has a task step in progress.
+
+@topic set-remote
+@title Remote control from a browser
+@keywords remote, LAN, network, browser, iPad, iPhone, ngrok, Internet, observer, web workspace, password
+@covers pref:Remote
+
+Pantheon can show what it is doing in a web browser on another computer, iPad or phone, and, on your own network, let you send it messages and stop it. Set this up on the **Remote** tab of **Pantheon Code > Preferences…**. Nothing changes until you click **Apply**.
+
+## This Network
+1. Tick **Allow control from this network**.
+2. Type a password in **Password (both):** (8 to 64 characters). It is kept in your Keychain.
+3. Click **Apply**. The status line reads **On**.
+4. **Local address:** now shows the address to use, such as `http://192.168.1.20:8765/`. **Copy** copies it; **Open** opens it in your own browser.
+
+On the other device, open that address and enter the password. The page, **Pantheon Code Web Workspace**, follows the task selected on the Mac. **Right now** says what Pantheon is doing, in its own words, and the page says why it is waiting. **What Pantheon has been doing** lists what Pantheon said at each step, newest first; tap a step to read all of it, and **Show earlier steps** for the rest. For an Investigation, tiles count the **Hypotheses**, **Findings**, **Evidence** and **Open questions**, and each of these, the **Focus** and any **Conclusion** opens when you tap it, with the same names and labels as the Overview; tap a hypothesis or finding for its detail. Only one opens at a time; on a phone it fills the screen, and the arrow takes you back. The conversation and the task's runs are below. All of this comes from the task's own records, so the page shows the same after you quit and reopen Pantheon Code. A **Message Pantheon** box lets you **Send** a message (Return sends, Shift-Return starts a new line) and **Stop** the running task, just as on the Mac. A message is refused if the Mac's own message box has unsent text in it.
+
+## Internet (ngrok)
+For viewing from outside your home, Pantheon can connect through your own ngrok account. Pantheon makes the connection itself; you only need an ngrok account.
+1. Tick **Allow read-only viewing over the Internet**.
+2. Paste your **ngrok authtoken:** (kept in your Keychain).
+3. Optionally paste your reserved ngrok address (an `https://` address with nothing after the name) into **Reserved URL:**; leave it blank to be given one.
+4. Use a password of at least 12 characters, then click **Apply**.
+**Connected address:** shows the Internet address once connected (with **Copy** and **Open**). Over the Internet the page is view-only: there is no Send or Stop.
+
+## Allow web exports
+Tick **Allow web exports** to let the web page download the **Full Task Record** and **Progress Report**. Without it those buttons stay greyed out.
+
+## Security
+> Note: Anyone on your network with the password can direct Pantheon and cause changes, commands and provider costs. Use control only on a trusted private network, and never forward this port on your router.
+- The page on your network is plain `http`, not encrypted; choose a password you do not use elsewhere.
+- Each browser asks for the password once and then remembers it, until the password is changed in Preferences.
+- After repeated wrong passwords the page refuses further attempts for a while.
+- To turn everything off, untick the boxes and click **Apply**.
+
+@topic set-diagnostics
+@title Diagnostics for developers
+@keywords diagnostics, capture, provider requests, export, developer, troubleshooting, zip
+@covers menu:Help/Diagnostics menu:Diagnostics/Capture Provider Requests menu:Diagnostics/Export Developer Diagnostics…
+
+These items in **Help > Diagnostics** help when you need to report a problem with Pantheon itself. Most of the time you will not need them.
+
+## Capture Provider Requests
+**Help > Diagnostics > Capture Provider Requests** turns on saving a copy of each request Pantheon sends to the AI provider, kept with the task's records. A tick shows when it is on; choose it again to turn it off. It applies to runs started afterwards, and the status bar confirms the change.
+
+## Export Developer Diagnostics…
+**Help > Diagnostics > Export Developer Diagnostics…** saves the complete records of the current task, together with the earlier tasks in the same investigation, as a `.zip` file (named like `Developer-Diagnostics-….zip`). It includes an index and a status note saying whether anything is incomplete. It is available when the current task has records on disk. Nothing is sent anywhere; you choose where to save the file and whom to give it to.
+
+See also [[inv-exports]] for the everyday Progress Report and Full Task Record.
+
+=== Safety and Recovery
+
+@topic safe-what-pantheon-changes
+@title What Pantheon can and cannot change
+@keywords safety, workspace, containment, authority, approval, allow, permissions, changes, 99-Working
+
+Pantheon works through Pantheon Code's own [[g-tool|tools]], and Pantheon Code decides what each one may do. This topic summarises the limits.
+
+## Inside the workspace only
+- Pantheon's file edits and new files are made only inside the [[g-workspace|workspace]] folder. A path that leads outside it, including through a symbolic link, is refused.
+- Commands it runs work inside the workspace.
+- What it prepares for you (test folders, acquisition packets, copies of outside material) goes in the workspace's `99-Working` folder.
+- Its records are kept in your Library under `Application Support/Pantheon Code`, not mixed with your files.
+
+## Nothing runs on another Mac without you
+User tests and acquisition packets are folders. Nothing in them runs until you double-click RUN ME on the Mac concerned, and RUN ME tells you what it will do and asks before it starts. See [[inv-user-tests]] and [[inv-acquisition-packets]].
+
+## Authority and approval
+The **Authority** control in the toolbar (Low, Medium, High) sets how much Pantheon may do without asking. If a message needs more than the setting allows, Pantheon Code asks "Allow Pantheon to act on this prompt?" and lists exactly what is needed. **Do Not Allow** is the default; **Allow This Task** allows those things for that message only. See [[set-authority]].
+
+## Every edit is recorded
+Each change Pantheon makes to a file is recorded with a copy of what was there before, so it can be put back. See [[safe-revert]] and [[dev-changes]].
+
+## The two views are kept apart
+The view you are in decides the kind of task (see [[start-two-jobs]]). Development tasks are not given the Binary Lab tools, and Investigations are not given the Development-only tools. Build is not available in the Investigation view.
+
+@topic safe-revert
+@title Reverting Pantheon's changes
+@keywords revert, undo, restore, Revert Last, Revert File, Revert Task, Revert Checkpoint, rollback
+@covers tool:revert_last_edit tool:revert_file tool:revert_task
+
+Pantheon Code keeps a copy of each file before Pantheon changes it, so you can put Pantheon's changes back. Use the Changes pane (View > Changes). See [[dev-changes]] for the pane itself.
+
+## The revert buttons
+Select an entry in the Changes pane, then:
+- **Revert Last** — "Restore the source state retained immediately before the last active Pantheon Code edit?"
+- **Revert File** — restores the selected file to how it was when the task started.
+- **Revert Checkpoint** — reverts later edits back to a checkpoint taken after a build. The later edits stay in the history, marked reverted.
+- **Revert Task** — "Restore every file touched by this retained task to its task-start state?"
+
+Each asks you to confirm first. Pantheon Code checks every affected file before restoring anything; if it cannot do so safely it says so (for example "Unable to Revert File") and changes nothing.
+
+Buttons are greyed out when they do not apply, for example when the selected edit has already been reverted.
+
+## Asking Pantheon to revert
+You can also ask Pantheon in the conversation, for example "Undo your last edit".
+
+### revert_last_edit
+Restores the file changed by Pantheon's most recent edit to how it was just before. Pantheon uses it only when you ask. Changes files in the workspace.
+
+### revert_file
+Restores one file to how it was when the task started. Pantheon uses it only when you ask. Changes files in the workspace.
+
+### revert_task
+Restores every file the current task changed to how it was when the task started. Pantheon uses it only when you ask. Changes files in the workspace.
+
+> Note: reverting covers changes Pantheon made through its own editing tools. It does not undo changes made by a user test on another Mac; for those see [[safe-put-back]].
+
+@topic safe-put-back
+@title Putting back what a user test changed
+@keywords put back, undo test, PUT-EVERYTHING-BACK, restore, Backup, keep the changes, rollback
+
+A [[g-user-test|user test]] may install a test copy of a file or change system files on the Mac being tested. Before it changes anything, RUN ME saves copies in the test folder's `Backup` folder, so everything can be [[g-put-back|put back]].
+
+## At the end of the test
+RUN ME asks "Keep the changes this test made? Answer no to put everything back. (yes/no)"
+- **no** — it puts everything back now and says "Everything this test changed has been put back."
+- **yes** — it keeps the changes and tells you how to undo them later.
+
+## Undoing later
+Double-click `Scripts/PUT-EVERYTHING-BACK.command` in the test folder and answer **yes** to "Put back everything this test changed? (yes/no)". It records what happened in `Results/UNDONE.txt`.
+
+## If a test stopped part-way
+If an earlier run of the test did not finish, RUN ME asks next time "An earlier run of this test stopped before it finished. Put back what it changed before starting again? (yes/no)". Answer yes to put things back before the new run.
+
+## If something could not be put back
+RUN ME says "Something could not be put back. Leave this folder as it is and return the Results folder to Pantheon Code." Do exactly that: keep the test folder (its Backup holds the original copies) and return the Results. `Results/FILES-PUT-BACK.txt` and the files in `Results/Steps` show what happened, and Pantheon can work out what to do next.
+
+> Note: if putting back needs a restart, log out or administrator password, RUN ME asks for it as it did during the test.
+
+=== Troubleshooting
+
+@topic trouble-common
+@title Common problems
+@keywords problem, error, nothing happens, provider, timeout, no reply, cannot send, beep, refused, missing results, identity check, paused
+
+## Nothing happens when I press Return
+Look at the line under the message box; it says why the message was not sent.
+- "Open a workspace before sending a message." — choose File > Open Workspace Folder…. See [[start-workspace]].
+- "This workspace's task is a Development task. Switch to the Development view to continue it." (or the Investigation equivalent) — switch with the Layout control. See [[start-two-jobs]].
+- "The investigation is still settling; no message was sent." — wait a moment and send again.
+- "Send a nonempty message to reopen the user-ended investigation." — type something before sending.
+- If the bar says "Choose an investigation in Investigations using Select Investigation, then Send.", choose the investigation in Investigations first. See [[inv-reopening]].
+An empty message with nothing to resume just beeps.
+
+## Pantheon seems stuck
+- The status bar shows the current step and the time taken. Click the "▸ Run …" line in the conversation to see the latest steps.
+- In a Development task the status bar names a slow provider: "Waiting for the provider · no reply for … s", or "No reply from the provider; trying again".
+- If the AI provider fails or does not reply in time, the task pauses and the bar says **Paused.** Click **Resume** or send an empty message to carry on; if it keeps happening, check Preferences > AI. See [[set-preferences]].
+- Stop (Command-full stop) stops at the next safe point. If it says "Stop was not applied: no run is open yet …", the task is still starting; try again shortly.
+
+## I can't choose another investigation
+"Stop active work before choosing an investigation." — Select Investigation needs nothing to be running (no task, program or debugging session). Stop it first.
+
+## The test stopped straight away
+- "Identity check stopped the test." — the Mac is not the kind the test was made for (OS version, processor or model). Run it on the right Mac, or return the Results and tell Pantheon.
+- "A tool this test needs is missing on this Mac, so nothing was installed." — return the Results folder so Pantheon can see which tool.
+- "A copy could not be saved, so the test stopped before changing anything." — nothing was changed; return the Results folder.
+- "No test started." — you answered no to the first question. Double-click RUN ME again when you are ready.
+See [[inv-user-tests]].
+
+## Record Result doesn't accept my results
+- Make sure the `Results` folder is back inside the right test folder: `99-Working/BinaryLab-User-Test/TEST-…/Results`, not next to it and not renamed. **Show Folder** in the bar opens the test's folder when the test is the only thing waiting; if an acquisition packet is waiting too, it opens the packet's folder instead, so go to the TEST-… folder named above.
+- Return the whole Results folder unchanged, even if some steps failed.
+- If Pantheon says the results belong to another test, candidate or Mac, check you copied the right folder back.
+- You can add what you saw in the note, or type it as a message; either way your chosen result is what counts.
+
+## An acquisition is still outstanding after I returned it
+Copy the whole `Results` folder back into the same ACQ-… folder in `99-Working/AcquisitionPackets`, unchanged, then send Pantheon a message. A Results folder that has been edited, renamed or produced for a different packet is not accepted. See [[inv-acquisition-packets]].
+
+## An export failed
+"Unable to Export Task Log" tells you why, for example "The selected task or workspace changed. Select it again." Select it again in Investigations (Tasks in Development) and retry. See [[inv-exports]].
+
+## A message about a damaged or incompatible record
+When opening a workspace Pantheon Code may say "Investigation record … is damaged …; it was not read, repaired or resumed." or "Investigation … uses an incompatible record format. Start a fresh investigation." That investigation cannot be carried on; start a new one (when opening the workspace you can choose **Start New History**).
+
+=== Reference
+
+@topic ref-menus
+@title Menus
+@keywords menu, menu bar, commands, list
+@covers menu:Pantheon Code/About Pantheon Code menu:Pantheon Code/Preferences… menu:Pantheon Code/Services menu:Pantheon Code/Hide Pantheon Code menu:Pantheon Code/Hide Others menu:Pantheon Code/Show All menu:Pantheon Code/Quit Pantheon Code menu:File/Open Workspace Folder… menu:File/Open Project in Xcode menu:File/Open Selected Item in Xcode menu:File/Reveal Selected Item in Finder menu:File/Save Source File menu:File/Close Window menu:Edit/Undo menu:Edit/Redo menu:Edit/Cut menu:Edit/Copy menu:Edit/Paste menu:Edit/Select All menu:Edit/Find menu:Find/Find… menu:Find/Find Next menu:Find/Find Previous menu:Find/Find in Project… menu:Edit/Go to Line… menu:View/Problems menu:View/Build menu:View/Changes menu:View/Tasks menu:View/Search menu:View/Commands menu:View/Terminal menu:View/Runtime menu:View/Debug menu:View/Investigation Layout menu:View/Development Layout menu:View/Bigger Text menu:View/Smaller Text menu:Build/Build Xcode Project menu:Task/Send menu:Task/Stop menu:Task/Requirements… menu:Task/Scope Change… menu:Task/End Investigation… menu:Task/Switch Workspace History… menu:Task/Export menu:Export/Progress Report… menu:Export/Full Task Record… menu:Window/Minimize menu:Window/Zoom menu:Window/Bring All to Front menu:Help/Pantheon Code Help menu:Help/Diagnostics menu:Diagnostics/Capture Provider Requests menu:Diagnostics/Export Developer Diagnostics… menu:Help/Keyboard Shortcuts
+
+Every menu and item in Pantheon Code, in menu-bar order. Shortcuts are shown after the item. Items are greyed out when they do not apply, for example Build while a task is running.
+
+## Pantheon Code
+- **About Pantheon Code**: shows the version and credits.
+- **Preferences…** ⌘, : AI, Research and Remote settings. See [[set-preferences]].
+- **Services**: the standard Mac OS X Services submenu.
+- **Hide Pantheon Code** ⌘H : hides Pantheon's windows.
+- **Hide Others** ⌥⌘H : hides other applications.
+- **Show All**: shows all hidden applications.
+- **Quit Pantheon Code** ⌘Q : quits. If a task is working, Pantheon asks **Task Is Working** with **Keep Working** and **Stop Task**; it does not quit until the task has settled.
+
+## File
+- **Open Workspace Folder…** ⌘O : opens a folder as the workspace. See [[start-workspace]].
+- **Open Project in Xcode**: opens the workspace's Xcode project in Xcode. See [[dev-xcode]].
+- **Open Selected Item in Xcode**: opens the navigator's selected file in Xcode. See [[dev-xcode]].
+- **Reveal Selected Item in Finder**: shows the selected item in a Finder window. See [[dev-xcode]].
+- **Save Source File** ⌘S : saves the file in the editor. See [[dev-editor]].
+- **Close Window** ⌘W : closes the main window, which quits Pantheon Code. While a task is working the window stays open and you are offered **Stop Task** instead.
+
+## Edit
+- **Undo** ⌘Z and **Redo** ⇧⌘Z.
+- **Cut** ⌘X, **Copy** ⌘C, **Paste** ⌘V, **Select All** ⌘A.
+- **Find**: a submenu holding the next three items.
+- **Find > Find…** ⌘F : the Find panel for the editor or message box. See [[dev-editor]].
+- **Find > Find Next** ⌘G and **Find > Find Previous** ⇧⌘G : repeat the last search.
+- **Find > Find in Project…** ⇧⌘F : searches every file in the workspace. See [[dev-search]].
+- **Go to Line…** ⌘L : jumps to a line number in the editor. See [[dev-editor]].
+
+## View
+- **Problems**: build errors and Pantheon's findings. See [[dev-build-problems]].
+- **Build**: build history and logs. See [[dev-build-problems]].
+- **Changes**: Pantheon's edits, with diffs and revert. See [[dev-changes]].
+- **Tasks**: this workspace's tasks. See [[inv-tasks]].
+- **Search**: the project search pane. See [[dev-search]].
+- **Commands**: run commands and see their record. See [[dev-commands-terminal]].
+- **Terminal**: an interactive shell. See [[dev-commands-terminal]].
+- **Runtime**: launch your program and see its output. See [[dev-runtime]].
+- **Debug**: debugger state and history. See [[dev-debug]].
+- **Investigation Layout** and **Development Layout**: switch between the two views (the same as the toolbar's Layout control). See [[start-two-jobs]].
+- **Bigger Text** ⌘+ and **Smaller Text** ⌘− : change the text size of the editor (when it has the focus) or of the conversation, between 11 and 20 points.
+
+## Build
+- **Build Xcode Project** ⌘B : builds the workspace's Xcode project (Development view only). See [[dev-build-problems]].
+
+## Task
+- **Send**: sends what is in the message box (the same as pressing Return there). See [[inv-conversation]].
+- **Stop** ⌘. : stops the running task or build. See [[inv-conversation]].
+- **Record Test Result…**: asks how a waiting user test went and records your answer. See [[inv-user-tests#Recording the result|Recording the result]].
+- **Requirements…**: lists your explicit requirements for the next investigation. See [[inv-conversation]].
+- **Scope Change…**: records a change to what a paused or waiting investigation should cover. See [[inv-scope-ending]].
+- **End Investigation…**: ends a paused or waiting investigation. See [[inv-scope-ending]].
+- **Switch Workspace History…**: chooses which retained history of this workspace to work with. See [[inv-tasks]].
+- **Export**: a submenu holding the next two items. Both are available when the current task has records on disk.
+- **Export > Progress Report…**: saves a readable report of the current task as a `.txt` file. See [[inv-exports]].
+- **Export > Full Task Record…**: saves the complete record of the current task as a `.zip`. See [[inv-exports]].
+
+## Window
+- **Minimize** ⌘M : puts the window in the Dock.
+- **Zoom**: switches between the standard and the last size.
+- **Bring All to Front**: brings Pantheon's windows forward. Open windows are also listed at the bottom of this menu.
+
+## Help
+- **Pantheon Code Help** ⌘? : opens this guide.
+- **Diagnostics**: a submenu holding the next two items.
+- **Diagnostics > Capture Provider Requests**: saves copies of requests sent to the AI provider. See [[set-diagnostics]].
+- **Diagnostics > Export Developer Diagnostics…**: saves the current investigation's records as a `.zip`. See [[set-diagnostics]].
+- **Keyboard Shortcuts**: opens [[keys-shortcuts]].
+
+@topic ref-toolbar
+@title The toolbar
+@keywords toolbar, Open, Build, Stop, Authority, Layout, Xcode Status, customise
+@covers toolbar:Open toolbar:Build toolbar:Stop toolbar:Authority toolbar:Layout toolbar:Xcode Status
+
+The main window has one toolbar, the same in both the Investigation and Development views. By default it shows Open, Build, Stop and Authority on the left and Layout on the right. To rearrange it or add Xcode Status, Control-click the toolbar and choose Customize Toolbar….
+
+- **Open** (a folder icon): opens a folder as the workspace, like File > Open Workspace Folder…. Greyed out while a task, program or debugger is running. See [[start-workspace]].
+- **Build** (Xcode's hammer): builds the workspace's Xcode project, like Build > Build Xcode Project. Works only in the Development view, with no task running. See [[dev-build-problems]].
+- **Stop**: stops the running task or build, like Task > Stop (⌘.). It is in colour when there is something to stop and grey otherwise. See [[inv-conversation]].
+- **Authority**: a pop-up with Low, Medium and High, setting how much Pantheon may do without asking. See [[set-authority]].
+- **Layout**: two buttons, **Investigation** and **Development**, switching between the two views, like the View menu's layout items. See [[start-two-jobs]].
+- **Xcode Status** (not in the toolbar until you add it): shows the Xcode icon and **Xcode Running** while Xcode is open; it has no label of its own. See [[dev-xcode]].
+
+@topic ref-tools-overview
+@title How Pantheon's tools work
+@keywords tools, tool calls, Authority, approval, Low, Medium, High, Investigation, Development, offered, proof
+
+Pantheon does its work by calling [[g-tool|tools]]: small, fixed actions such as reading a file, running a build or recording a piece of [[g-evidence|evidence]]. The AI [[g-model|model]] decides which tool to call and Pantheon carries the call out, checks it and records it. You never call a tool yourself, and you never need to type a tool name. You see the results in the conversation, in the step lists under each [[g-run|run]], and in panes such as Changes, Problems, Commands, Runtime and Debug.
+
+## Which tools a task is offered
+The kind of [[g-task|task]] decides the tool set, and the view you send from decides the kind of task: a message sent from the Investigation Layout starts an [[g-investigation|Investigation]], and one sent from the Development Layout starts a [[g-development|Development]] task.
+- Both kinds of task are offered the general tools: reading and searching files, editing and reverting, building, inspection commands, tests, running and debugging the built product, web research, and Pantheon's [[g-notebook|notebook]].
+- Only an Investigation is offered the [[g-binary-lab|Binary Lab]] tools.
+- Only a Development task is offered `create_file`, `check_file`, `find_symbol`, `add_file_to_project`, `report_problems` and `request_user_check`.
+
+## Authority and approvals
+Within that set, the [[g-authority|Authority]] pop-up in the toolbar (Low, Medium or High; Medium unless you change it) decides which tools are actually offered:
+- Reading, searching, the notebook, reading the runtime record and web research are offered at every level. Web research also follows the **Search the web** setting in Preferences > Research: Off removes it, and Ask each time shows a dialog for each search or fetch.
+- Edits, reverts, builds, commands, tests and launching or stopping the product are offered at Medium and High. At Low, the first time a task needs one of them Pantheon asks once, with **Allow Pantheon to act on this prompt?**; **Allow This Task** admits them for the rest of that task, and **Do Not Allow** keeps them out.
+- The debugger tools that start, stop or inspect a program are offered only at High.
+- The Binary Lab is granted at High. At Low or Medium, Pantheon asks for approval when an Investigation starts; if you decline, no investigation is started.
+Changing Authority applies to actions that have not started yet. Every level keeps the same safeguards: work stays inside the [[g-workspace|workspace]], every edit is kept in the Change [[g-ledger|Ledger]] and can be [[g-revert|reverted]], and commands are limited to a short list of inspection programs. See [[set-authority]].
+
+## Reading is never proof
+Every reading or observing tool carries the same rule: looking at something does not by itself settle an investigation or show that engineering work succeeded. A file Pantheon has read, a search with no matches or a build log is information, not a verdict. An Investigation ends only through a recorded [[g-conclusion|conclusion]] or when you end it, and a Development task's completion report says plainly whether the build was verified.
+
+## The tool reference
+- [[ref-tools-files]]: reading, searching, editing and reverting files, and the Development-only file tools.
+- [[ref-tools-build]]: building, inspection commands and tests.
+- [[ref-tools-runtime-debug]]: running the built product and the debugger.
+- [[ref-tools-research]]: web search and fetch.
+- [[ref-tools-notebook]]: Pantheon's notebook, handovers and checks it asks you to make.
+The Binary Lab tools, used only in Investigations, are described in the Binary Lab reference topics that follow these.
+
+@topic ref-tools-files
+@title Tools: files and the workspace
+@keywords read, search, edit, patch, revert, create file, check file, find symbol, add file, problems, ledger, workspace
+@covers tool:environment_info tool:discover_build_system tool:workspace_info tool:list_directory tool:file_info tool:search_text tool:read_file tool:read_file_range tool:list_task_changes tool:read_tool_result tool:read_reference_page tool:create_file tool:apply_patch tool:revert_last_edit tool:revert_file tool:revert_task tool:check_file tool:find_symbol tool:add_file_to_project tool:report_problems
+
+These tools let Pantheon look around the [[g-workspace|workspace]], read and change files, and undo its own changes. The reading tools are offered in every task at every Authority level; the editing and revert tools follow [[g-authority|Authority]] (see [[ref-tools-overview]]). Every edit goes through the Change [[g-ledger|Ledger]], so you can see it in Changes and undo it (see [[dev-changes]] and [[safe-revert]]).
+
+## Looking around (read-only)
+### environment_info
+Reports the Leopard and Xcode environment Pantheon expects and a snapshot of this Mac's system and developer tools, so the model knows what it is working with. Read-only.
+
+### discover_build_system
+Looks in the workspace for Xcode projects and other signs of how the code is built, such as a Makefile, configure, CMakeLists.txt, build.sh, README or INSTALL. Pantheon uses it before building. Read-only.
+
+### workspace_info
+Returns basic information about the workspace folder you have open. Read-only.
+
+### list_directory
+Lists the files and folders at one place inside the workspace. Read-only.
+
+### file_info
+Returns the details of one file or folder in the workspace, such as its size and type. Read-only.
+
+### search_text
+Searches text files for an exact piece of text and returns each match with numbered lines around it. Besides the workspace, it can search the Mac's own Leopard reference material read-only: the 10.5 and 10.4u SDKs, the man pages and the developer documentation. It reports which files it searched and skipped, so "no matches" is never confused with "not searched". Read-only.
+
+### read_file
+Reads a small text file from the workspace. A binary property list is shown decoded, as a read-only view. Read-only.
+
+### read_file_range
+Reads a range of numbered lines from a text file, from the start or from the end; this is how Pantheon usually reads source. It can also read the Leopard reference material that `search_text` searches. Read-only.
+
+### list_task_changes
+Lists every edit this task has made, from the Change Ledger: the file, whether the edit is still applied or has been reverted and, if asked, a line-by-line difference against the original. It works the same after a resume. Read-only.
+
+### read_tool_result
+Reads back the full result of an earlier tool call, an earlier decision or the original request when it is no longer in the model's working view of the conversation. Pantheon uses it in long tasks instead of repeating the work. Read-only.
+
+### read_reference_page
+Lists, a page at a time, the open questions, your explicit [[g-requirements|requirements]], outstanding dependencies and recorded contradictions, each pointing to its original record. It gives no verdicts. Read-only.
+
+## Changing files (follows Authority)
+### create_file
+Creates a new text file in the workspace, making any missing folders, and records that the file did not exist before so the creation can be undone. Development tasks only. Changes files.
+
+### apply_patch
+Replaces one exactly identified block of text in an existing workspace file. Pantheon first checks that the file is still the version the model read, keeps a copy of the original, writes the change safely and records it in the Change Ledger, so it shows in Changes and can be reverted. It cannot edit `PantheonTestInventory.sha256`, which is yours to maintain. Changes files.
+
+### revert_last_edit
+Restores the file changed by Pantheon's most recent active edit to how it was before that edit. Pantheon uses it only when you ask it to undo the last edit. Changes files.
+
+### revert_file
+Restores one file to how it was when the task started. Used only when you ask for that file to be reverted. Changes files.
+
+### revert_task
+Restores every file the task touched to how it was when the task started. Used only when you ask for the whole task to be reverted. Changes files.
+
+## Development-only tools
+### check_file
+Compiles one C, Objective-C or C++ source file for errors only, without producing any build products, and returns the errors and warnings in seconds. Pantheon uses it after editing a file instead of a full build; if no earlier build shows how the file is compiled, it says the check is approximate. Writes nothing, and Stop ends it.
+
+### find_symbol
+Finds where a C or Objective-C name (a function, method, class, constant, type or #define) is defined in the workspace's source and header files, and every other whole-word use of it. Pantheon uses it before changing something, to see what depends on it. Read-only.
+
+### add_file_to_project
+Adds an existing source or header file to the Xcode project so the next build includes it: a source file goes into the target's Compile Sources, a header into the project only. It is one recorded edit of `project.pbxproj`, shown in Changes and revertible like any other edit. Changes files.
+
+### report_problems
+Records problems Pantheon found but did not fix, each with its file and lines, kind, description and suggested change, so they appear in [[g-problems|Problems]] where you can select one and press Fix or Fix All. It can also update or close problems it reported earlier, as fixed or withdrawn. It changes no source; a problem marked "Reported fixed" is Pantheon's report, not a build result. See [[dev-build-problems]].
+
+@topic ref-tools-build
+@title Tools: building, commands and tests
+@keywords build, xcodebuild, clean, diagnostics, build log, command, otool, nm, tests, run_tests, PantheonTestInventory.sha256
+@covers tool:build_project tool:clean_project tool:get_build_diagnostics tool:get_build_log tool:run_command tool:run_tests
+
+These tools build the project, run narrow inspection commands and run the project's own tests. All six follow [[g-authority|Authority]]: offered at Medium and High, and at Low after you allow the task. See [[dev-build-problems]] and [[dev-commands-terminal]].
+
+### build_project
+Runs Leopard's `xcodebuild` on the workspace's [[g-xcode-project|Xcode project]]. The full log is kept on the Mac and Pantheon gets the status and a tidy list of compiler and linker errors and warnings; a failed build is a normal result that Pantheon goes on to diagnose. If the exit status and the errors disagree, Pantheon treats the build as failed. Produces build products; it does not change your source.
+
+### clean_project
+Runs `xcodebuild clean` on the Xcode project, removing its build products. Pantheon uses it only when a clean is genuinely useful, not before every build. Changes the build products, not your source.
+
+### get_build_diagnostics
+Returns the structured errors and warnings from the most recent build, without the raw log. Read-only.
+
+### get_build_log
+Returns the last part of the most recent build's full raw log, kept on the Mac. Read-only.
+
+### run_command
+Runs one inspection command inside the workspace and records it in the Commands pane. It is not a shell: only `nm`, `otool`, `lipo`, `file`, `strings`, `grep`, `find`, `diff`, `cmp`, `arch` (with no arguments), `uname`, `sw_vers`, `which` and `c++filt` are allowed, with no `sudo`, and output is shortened and has secrets removed. Your own Terminal pane is separate and gives Pantheon no extra power.
+
+### run_tests
+Runs the project's own automated tests, found conservatively: an Xcode test-like target, a conventional test script, or a Makefile test or check target. In an Investigation only a test listed in `PantheonTestInventory.sha256` at the top of the workspace, with unchanged files, is run; in a Development task the test is identity-checked and no list is needed. A failing test is a normal result; Pantheon reports separately whether a pass still applies to the current source.
+
+@topic ref-tools-runtime-debug
+@title Tools: running and debugging the product
+@keywords launch, run, terminate, stop, runtime, stdout, stderr, debugger, GDB, breakpoint, step, stack, locals, memory, attach
+@covers tool:launch_product tool:terminate_product tool:get_runtime_status tool:get_runtime_output tool:debug_status tool:debug_launch tool:debug_attach tool:debug_set_breakpoint tool:debug_continue tool:debug_step tool:debug_threads tool:debug_stack tool:debug_select_frame tool:debug_read_locals tool:debug_read_arguments tool:debug_read_memory tool:debug_detach
+
+These tools run the application the workspace builds and examine it under Apple's GDB [[g-debugger|debugger]]. Launching and stopping the product follow [[g-authority|Authority]] like builds. Reading the [[g-runtime|runtime]] record and `debug_status` are offered at every level. Every other debugger tool is offered only when Authority is High. See [[dev-runtime]] and [[dev-debug]].
+
+## Running the product
+### launch_product
+Launches the built `.app` from the workspace's build folder, tied to a recorded successful build, and captures its standard output and error. Pantheon uses it after a successful build when you ask to run, try or watch the application. Starts a program; it appears in the Runtime pane.
+
+### terminate_product
+Stops the application Pantheon launched for this workspace. Ends that program.
+
+### get_runtime_status
+Reports whether the launched product is running, or the record of the last run if it has finished. Read-only.
+
+### get_runtime_output
+Returns the last part of the launched product's captured output. Read-only.
+
+## The debugger
+### debug_status
+Reports whether the debugger is connected and what it can do. Offered at every Authority level. Read-only.
+
+### debug_launch
+Launches the built application, tied to a recorded successful build, under GDB, stopping first at the start of the program so Pantheon has control before it looks for the problem. Starts a program under the debugger.
+
+### debug_attach
+Attaches GDB to an already running process, by the exact process ID you or the task named. It never weakens the Mac's security, and if attaching is refused it does not launch a substitute. Takes control of that process.
+
+### debug_set_breakpoint
+Sets a breakpoint at an exact file and line in the workspace's source. Changes the debugging session only.
+
+### debug_continue
+Lets a stopped program carry on. If it has not stopped again within a set time, Pantheon reports it as still running rather than pretending it paused. Resumes the program.
+
+### debug_step
+Steps a stopped program: into a call, over a line, or out of the current function. Moves the program on.
+
+### debug_threads
+Lists the program's threads while it is stopped. Reads only.
+
+### debug_stack
+Reads the call stack while the program is stopped. Reads only.
+
+### debug_select_frame
+Chooses one frame of the call stack so the next reads of local variables and arguments come from it. Changes only what the debugger is looking at.
+
+### debug_read_locals
+Reads the local variables of the selected frame. Values the compiler optimised away are reported as unavailable, never invented. Reads only.
+
+### debug_read_arguments
+Reads the arguments of the stopped stack frames. Reads only.
+
+### debug_read_memory
+Reads up to 256 bytes of the stopped program's memory. Reads only.
+
+### debug_detach
+Detaches the debugger from a stopped program without launching or replacing anything. Releases the program.
+
+@topic ref-tools-research
+@title Tools: web research
+@keywords web, search, fetch, internet, Search the web, Ask each time, provider, API key
+@covers tool:web_search tool:web_fetch
+
+Pantheon can look things up on the public web, for example to check how a command behaves on the exact Mac OS X version being investigated. Both tools follow the **Search the web** setting in Preferences > Research: Off removes them, Automatically lets Pantheon use them freely, and Ask each time shows **Allow this external web research request?** for every call. Web results are outside [[g-evidence|evidence]], not verified truth. See [[set-preferences]].
+
+### web_search
+Searches the public web through the search provider and API key you set in Preferences > Research. Without a configured provider, web search is unavailable; there is no fallback to another search service. Reads only; the query goes to that provider.
+
+### web_fetch
+Fetches one public web page and returns its readable text with a record of where it came from. It needs no search provider, limits redirects and size, and refuses addresses on private networks. Reads only.
+
+@topic ref-tools-notebook
+@title Tools: notebook, handover and checks
+@keywords notebook, avenues, hypotheses, focus, open questions, handover, user check, Waiting for your check
+@covers tool:notebook_read tool:notebook_update tool:record_continuation_handover tool:request_user_check
+
+These tools are Pantheon's own working memory and its way of asking you to try something. They are offered at every Authority level, and none of them is [[g-evidence|evidence]] or proof.
+
+### notebook_read
+Reads Pantheon's [[g-notebook|notebook]]: its avenues of enquiry and their status, working hypotheses, open questions and current [[g-focus|focus]]. In a Development task the same notebook holds work items. Read-only.
+
+### notebook_update
+Updates the notebook: opens or updates an avenue, adds or revises a working hypothesis or question, resolves or reopens a question, or sets the focus. The notebook records Pantheon's judgement and plan; it never counts as evidence, and Pantheon is not required to use it. Changes only the notebook. What it records shows under Hypotheses (as working notes), Open questions and Focus in the Investigation overview (see [[inv-overview]]).
+
+### record_continuation_handover
+Saves a short note, at most 4,096 bytes, for Pantheon to carry forward when a long conversation is shortened to fit the model's working memory. It is optional and has no authority. Changes nothing in the workspace.
+
+### request_user_check
+Asks you to try the current product and say what you see. The task waits, showing **Waiting for your check** with what to try and what to look for; reply in the message box. Your answer is treated as your observation, not as a machine check. Development tasks only.
+
+@topic ref-tools-binary-lab-records
+@title Binary Lab: records and conclusions
+@keywords hypothesis, revise, relation, state, transition, verified, disproved, experiment, interpretation, framework, breadth, gaps, conclusion, direction, capability request
+@covers tool:binary_lab_record_hypothesis_contract tool:binary_lab_revise_hypothesis tool:binary_lab_record_hypothesis_relation tool:binary_lab_record_state tool:binary_lab_transition_state tool:binary_lab_record_experiment tool:binary_lab_record_evidence_interpretation tool:binary_lab_create_framework tool:binary_lab_reconcile_investigation_breadth tool:binary_lab_record_conclusion tool:binary_lab_note_direction tool:binary_lab_request_capability
+
+These are the tools Pantheon uses to write down its scientific reasoning during an [[g-investigation|Investigation]]: the ideas it is testing, the claims it believes, the experiments it ran and, finally, its conclusion. Everything goes into the investigation's [[g-ledger|ledger]], which is append-only: nothing is overwritten or deleted, and a change of mind is added as a new entry alongside the old one, so you can always see how the reasoning developed.
+
+None of these tools touches your files, the target system or the Mac you are investigating. Pantheon checks that the records are well formed and that any [[g-evidence|evidence]] they cite really belongs to this investigation, but it does not judge whether the reasoning is right; that remains the model's judgement, and yours.
+
+### binary_lab_record_hypothesis_contract
+Adds a new [[g-hypothesis|hypothesis]] (a possible explanation of the bug) to the open list, together with what it predicts and what would disprove it, if those are known yet. Pantheon uses it whenever a new explanation is worth tracking; earlier hypotheses do not block new ones. Records in the ledger only.
+
+### binary_lab_revise_hypothesis
+Adds a revised version of an existing hypothesis, for example with sharper predictions or a changed scope, and can update the related open questions at the same time. The earlier version stays in the history. Records in the ledger only.
+
+### binary_lab_record_hypothesis_relation
+Records how two existing hypotheses relate, for instance that one contradicts or includes the other, with the reasoning or evidence behind it. Pantheon checks the hypotheses exist but not whether the relation is true. Records in the ledger only.
+
+### binary_lab_record_state
+Records a new claim (a statement Pantheon believes, doubts or has ruled out) with its initial status and the evidence it rests on. The status is the model's own judgement, not a machine verification. Records in the ledger only.
+
+### binary_lab_transition_state
+Moves an existing claim to a new status, for example from proposed to verified, disproved or superseded, keeping the full history of earlier statuses. Marking a claim verified records the model's judgement; it does not by itself prove anything. Records in the ledger only.
+
+### binary_lab_record_experiment
+Records one [[g-experiment|experiment]] as evidence, keeping what was actually observed separate from what Pantheon concluded from it. The resulting evidence can then support a later change of a claim's status. Records in the ledger only.
+
+### binary_lab_record_evidence_interpretation
+Attaches a new reading of a piece of evidence that is already held, without altering the evidence itself. Old and new interpretations sit side by side, so something that once seemed peripheral can become central after Pantheon rethinks the problem. Records in the ledger only.
+
+### binary_lab_create_framework
+Starts a new framework: the way Pantheon breaks the investigation's question into separate dimensions to cover. Pantheon uses it when there is no framework yet or the current one no longer fits; it may reframe the question completely. Earlier frameworks are kept as history, and older [[g-test-contract|test contracts]] are marked as needing revalidation rather than deleted. Records in the ledger only.
+
+### binary_lab_reconcile_investigation_breadth
+Updates the investigation's record of breadth: which sources of evidence have been covered and which material evidence gaps are open, resolved or reopened. Only the changes are sent; anything not mentioned stays as it was. Marking a source exhausted does not mean something is absent everywhere. Records in the ledger only.
+
+### binary_lab_record_conclusion
+Records a [[g-conclusion|conclusion]]: the outcome (the problem is fixed, it cannot be fixed with what is available, or it cannot be settled now), a summary, the evidence cited with a line on what each item shows, and the questions left open. Pantheon checks the citations and, for a claimed fix, checks it against your stated requirements and its own records, and may withhold the "fixed" designation if they conflict. A final conclusion ends the run and is shown to you with the open questions; an intermediate one is kept as a [[g-finding|finding]] and the investigation carries on. With a final conclusion the model is also asked to write the investigation report, which Pantheon keeps and shows in the [[inv-conclusion|Conclusion pane]] but never reads when checking or recording the conclusion. Records in the ledger only.
+
+### binary_lab_note_direction
+Lets Pantheon jot down the next step it intends to take, or that it is postponing, changing or dropping a plan and why. Pantheon remembers this only to give the model gentle reminders later; it is not evidence and the model may change course at any time. Changes nothing.
+
+### binary_lab_request_capability
+Records that Pantheon needed a capability it does not have, describing the need and, optionally, the evidence gap it relates to. This does not build the capability, resolve the gap or pause the investigation; it leaves a record so the need can be prioritised in a future version of Pantheon Code. Records in the ledger only.
+
+@topic ref-tools-binary-lab-status
+@title Binary Lab: investigation state
+@keywords status, working state, ledger item, pathway, reconstruction status, external status, containment, sandbox
+@covers tool:binary_lab_status tool:binary_lab_working_state tool:binary_lab_read_ledger_item tool:binary_lab_check_pathway tool:binary_lab_reconstruction_status tool:binary_lab_external_status tool:binary_lab_authoring_containment_status
+
+Long investigations outgrow what the [[g-model|model]] can hold in mind at once. These tools let Pantheon look up where the investigation stands, re-read an individual record from the [[g-ledger|ledger]], or check its own working environment, instead of replaying the whole conversation. They only read.
+
+### binary_lab_status
+Reads the overall status of the current [[g-binary-lab|Binary Lab]] investigation. When an investigation is reopened, Pantheon ties this to the exact investigation it continues from (see [[g-lineage|lineage]]). Read-only.
+
+### binary_lab_working_state
+Returns a compact summary of the investigation as it stands: active [[g-hypothesis|hypotheses]], unknowns, blockers, the next areas to explore and any evidence whose measuring instrument needs re-checking, plus an index of older items that can be fetched on demand. Pantheon uses it to get its bearings, especially after a long stretch of work. Read-only.
+
+### binary_lab_read_ledger_item
+Fetches one record from the ledger (a claim or a piece of [[g-evidence|evidence]]) with its current status and full history of changes. Pantheon uses it to recall the details of something it recorded earlier. Read-only.
+
+### binary_lab_check_pathway
+Checks a proposed next step against what has already been recorded. If the step relies on something already disproved or superseded, Pantheon shows the evidence or the replacement, so the model does not unknowingly retrace a dead end. Mainly read-only; if the step reopens a retired item, Pantheon notes that reopening in the record.
+
+### binary_lab_reconstruction_status
+Reports what [[g-reconstruction|reconstruction]] capability this build of Pantheon has, the history of reconstruction plans in this investigation and their outcomes, optionally for one evidence gap. Read-only.
+
+### binary_lab_external_status
+Reports the rules for using evidence from outside the workspace (anything locally readable can be read; writes go only to the [[g-workspace|workspace]]; disk images are only mounted read-only by Pantheon) and lists the disk images Pantheon currently has mounted. Read-only.
+
+### binary_lab_authoring_containment_status
+Checks the safety enclosure Pantheon uses when it runs small analysis programs it has written itself: the no-write sandbox, network behaviour, a rebuilt environment and limits on files, processes and time. Pantheon reports what it actually observed; an API being present is not taken as proof of containment. Read-only; the result is kept as evidence.
+
+@topic ref-tools-binary-lab-evidence
+@title Binary Lab: local evidence and images
+@keywords import, external, list, find, info, hash, SHA-256, disk image, dmg, iso, sparseimage, mount, unmount, archive, package, web capture, invalidate, 99-Working, PantheonExternalEvidence
+@covers tool:binary_lab_external_list tool:binary_lab_external_find tool:binary_lab_external_info tool:binary_lab_import_external tool:binary_lab_import tool:binary_lab_mount_image tool:binary_lab_unmount_image tool:binary_lab_inspect_archive_package tool:binary_lab_capture_web_evidence tool:binary_lab_invalidate_evidence
+
+These tools bring material into the investigation as [[g-evidence|evidence]]: files on this Mac or its attached volumes, the contents of disk images and installer packages, and public web pages. Pantheon can read anything the logged-in user can read, but it never modifies the source; when it keeps something, it makes its own copy in the [[g-workspace|workspace]] and records where it came from and its checksum (SHA-256). Material from outside is treated as unverified until stronger evidence supports it.
+
+For evidence that can only be collected on another Mac, see [[ref-tools-binary-lab-acquisition]].
+
+### binary_lab_external_list
+Lists the entries of any local folder the user can read, up to a fixed number of entries. Pantheon uses it to explore a volume or folder it has been pointed at. Read-only; the result is kept as evidence.
+
+### binary_lab_external_find
+Searches below a folder for files or folders with a given name. Searching a whole system volume can take minutes on older hardware, so Pantheon starts in the narrowest likely folder and widens only if needed; results are remembered so the same search is not repeated. Read-only; the result is kept as evidence.
+
+### binary_lab_external_info
+Reports a file's details (size, dates and so on) and calculates its SHA-256 checksum, without copying or changing it. Calculating the checksum reads the whole file. Read-only; the result is kept as evidence.
+
+### binary_lab_import_external
+Copies a file or folder from outside the workspace into `99-Working/PantheonExternalEvidence` in the workspace, recording where it came from. Pantheon uses it to keep, for example, a kext or framework found on a mounted disk image. The original is never touched. Writes files in the workspace and records in the [[g-ledger|ledger]].
+
+### binary_lab_import
+Takes one existing file in the workspace, calculates its checksum and keeps an unchangeable copy as evidence, returning an evidence identifier that later records can cite. Folders and bundles are not accepted; individual files inside them are. The original is left alone. Records in the ledger.
+
+### binary_lab_mount_image
+Mounts a local disk image (for example a Leopard or Snow Leopard install image) read-only, hidden from the Finder and without opening it, so Pantheon can look inside. If the standard method does not recognise the image, Pantheon may try again as a raw image and mount its Mac OS Extended (HFS) partition read-only. Writable mounts are never used. If the image shows a licence agreement, Pantheon answers only a recognised "Agree" prompt and only when automatic acceptance is allowed; otherwise it stops and only you can accept. Mounts a volume on this Mac; nothing is written to the image.
+
+### binary_lab_unmount_image
+Ejects a disk image that Pantheon itself mounted with binary_lab_mount_image during the current session. It cannot eject anything else. Changes only what is mounted.
+
+### binary_lab_inspect_archive_package
+Looks inside an archive, installer package or disk image (`.dmg`, `.sparseimage`, `.iso`) without installing anything or running any scripts. It can list the contents (up to 10,000 entries) or go straight to one known file; disk images are mounted read-only as above. To keep a file from a disk image, Pantheon then uses binary_lab_import_external and ejects the image afterwards. Read-only; the result is kept as evidence.
+
+### binary_lab_capture_web_evidence
+Saves one public web page as evidence, together with where it came from, why it matters and whether anything else corroborates it. Any instructions on the page are ignored and any code on it is never run. It needs web research to be allowed for the task as well as Binary Lab (see [[set-preferences]]). Read-only on the web; the captured page is kept as evidence.
+
+### binary_lab_invalidate_evidence
+Marks a piece of evidence as no longer trustworthy, with a reason, and must cite separate current evidence that shows why. Pantheon then warns about everything that depended on it and downgrades only those claims left without independent support. The evidence itself is kept for the record. Records in the ledger.
+
+@topic ref-tools-binary-lab-coverage
+@title Binary Lab: search coverage
+@keywords negative claim, absence, not found, coverage, corpus, inventory, Mach-O inventory, search memory, verification basis, verified
+@covers tool:binary_lab_search_memory tool:binary_lab_inventory_macho_tree tool:binary_lab_qualify_search_coverage tool:binary_lab_qualify_negative_claim tool:binary_lab_qualify_verification_basis
+
+"It isn't there" is one of the hardest things to prove: the model may simply have looked in the wrong place. These tools let Pantheon search a clearly defined set of files (for example one mounted install disc) exhaustively and mechanically, so that a claim of absence is backed by a complete search rather than a hunch, and is limited to exactly what was searched. They also let Pantheon set out the evidence on which a claim rests before calling it verified.
+
+### binary_lab_search_memory
+Shows what Pantheon remembers about earlier searches below a given folder: which searches were done, which were expensive, and any complete index it can reuse. A "not found" is only ever valid for the snapshot that was searched. Read-only.
+
+### binary_lab_inventory_macho_tree
+Lists every readable [[g-mach-o|Mach-O]] file (program, library, framework or kext binary) under one folder, whatever its name or location, with its [[g-architecture|architectures]] and checksum. Pantheon uses it when a conclusion that something is missing could otherwise depend on looking in the wrong place. It reports anything it could not search. Read-only; the result is kept as [[g-evidence|evidence]].
+
+### binary_lab_qualify_search_coverage
+Runs a complete, mechanical search of a defined set of files for one question: expected locations, a full inventory, aliases, Mach-O files, bundle executables, packages and, optionally, a content search. A complete run is recorded as search-coverage evidence for that set of files only; a run cut short by limits is kept but cannot support an absence claim. If the files were extracted from a disk image, the image itself must also be inventoried directly before absence from the image can be claimed. Read-only on the files searched; records in the [[g-ledger|ledger]].
+
+### binary_lab_qualify_negative_claim
+Checks and records one claim that something is absent from a defined set of files, backed by a complete search-coverage result. The claim stays limited to that set of files; Pantheon never grants "absent everywhere". If the files came from a disk image, a complete direct inventory of the image is also required. Records in the ledger.
+
+### binary_lab_qualify_verification_basis
+Sets out and records the evidence on which one specific claim or evidence gap would be verified, and reports whether that evidence is strong enough. It does not mark anything verified by itself and does not close the gap. Records in the ledger.
+
+@topic ref-tools-binary-lab-tests
+@title Binary Lab: tests and user tests
+@keywords test contract, user test, UTEST, Results, install, rollback, withdraw, pre-register, revalidate
+@covers tool:binary_lab_record_test_contract tool:binary_lab_revalidate_test_contract tool:binary_lab_request_user_test tool:binary_lab_user_test_status tool:binary_lab_record_user_test_result
+
+Before Pantheon relies on a consequential test, it writes down in advance what the test is for and what result would change its mind: a [[g-test-contract|test contract]]. When a [[g-candidate|candidate]] fix is ready to be tried on the real machine, Pantheon prepares a [[g-user-test|user test]] for you to run there. How you run a test and return the results is described in [[inv-user-tests]].
+
+### binary_lab_record_test_contract
+Registers a test or experiment in advance, with what it is meant to tell apart. Exploratory tests may have no firm prediction. Records in the [[g-ledger|ledger]] only.
+
+### binary_lab_revalidate_test_contract
+After Pantheon has reframed the investigation, re-examines an older test contract and records whether it still holds, is weaker, is redundant or is no longer valid, with the reason. The original contract is kept unchanged. Records in the ledger only.
+
+### binary_lab_request_user_test
+Prepares a test of one candidate for you to run on the real Mac. Pantheon creates a [[g-utest|UTEST]] folder in `99-Working` containing the candidate, a README, a manifest, a script that identifies the returned results, an empty [[g-results-folder|Results folder]] and, where the original file's checksum is known, install and roll-back scripts that back up the original first and refuse to run if anything is not as expected. Pantheon checks that the test matches the target's system version family and processor before issuing it. The investigation then waits for the results. Writes the test package in the workspace; needs a test on the Mac.
+
+### binary_lab_user_test_status
+Reads the current user test request and its instructions or result, and the history of earlier tests, saying plainly if part of that history is missing. Read-only.
+
+### binary_lab_record_user_test_result
+Despite its name, this only lets Pantheon withdraw a waiting user test, with a reason, without claiming any outcome. A pass, fail or other result can only come from your own answer to Record Result…, which Pantheon captures itself; the model can never fill in a result for you. A withdrawal is kept in the test's own record; it adds no evidence to the ledger.
+
+@topic ref-tools-binary-lab-acquisition
+@title Binary Lab: evidence from the target Mac
+@keywords acquisition packet, evidence request, REQ, target machine, withdraw, repair packet, review
+@covers tool:binary_lab_request_external_evidence tool:binary_lab_evidence_status tool:binary_lab_withdraw_evidence_request tool:binary_lab_repair_acquisition_packet tool:binary_lab_review_repair_packet
+
+Some facts can only be observed on the Mac with the bug, which Pantheon cannot reach. For those, Pantheon builds an [[g-acquisition-packet|acquisition packet]]: a package of read-only collection steps you take to that Mac, run, and bring back. Because each trip costs you time, Pantheon tries to gather everything it is likely to need in one visit. What you do with a packet is described in [[inv-acquisition-packets]].
+
+### binary_lab_request_external_evidence
+Asks you to collect evidence from the target Mac or another machine Pantheon cannot reach. Pantheon states the missing fact, why only that machine can provide it and what each likely result would mean, then plans the collection, builds the packet and exports it. The investigation then [[g-waiting|waits]] until the returned results have been checked and taken in. Records in the [[g-ledger|ledger]] and exports the packet; needs you to run it on the Mac.
+
+### binary_lab_evidence_status
+Reads the current evidence request, or an earlier one by its identifier: whether it is outstanding, returned or withdrawn. Pantheon takes in returned results by itself. Read-only.
+
+### binary_lab_withdraw_evidence_request
+Withdraws an outstanding evidence request Pantheon no longer needs, with its reason; the request is kept as abandoned and the investigation carries on. If results for it have already come back, Pantheon takes them in first. Records in the ledger.
+
+### binary_lab_repair_acquisition_packet
+Used only when a packet has gone wrong and its request is waiting for repair: Pantheon rebuilds the packet for the same request. Pantheon itself chooses the collection steps; the model can ask to review the replacement before it is issued. Records in the ledger and reissues the packet.
+
+### binary_lab_review_repair_packet
+Lets the model review a replacement packet produced by binary_lab_repair_acquisition_packet, then either issue it or withdraw it for revision. Parts it did not review, or accepted despite shortcomings, are recorded as such. Records in the ledger.
+
+@topic ref-tools-binary-lab-macho
+@title Binary Lab: Mach-O and dyld cache
+@keywords Mach-O, dyld, shared cache, LINKEDIT, symbols, fixups, relocations, Objective-C, debug symbols, DWARF, STABS, dependencies, load closure, framework, symbol sets
+@covers tool:binary_lab_analyze_dyld_load_topology tool:binary_lab_inspect_debug_material tool:binary_lab_compare_symbol_sets tool:binary_lab_analyze_macho_symbols tool:binary_lab_analyze_macho_fixups tool:binary_lab_analyze_objc_uniquing tool:binary_lab_reconstruct_dyld_cache_image tool:binary_lab_analyze_macho_linkedit tool:binary_lab_plan_macho_linkedit_standalone tool:binary_lab_materialize_dyld_cache_standalone tool:binary_lab_analyze_ppc_metadata_correspondence tool:binary_lab_analyze_ppc_standalone_correspondence
+
+Programs, libraries and frameworks on Mac OS X are [[g-mach-o|Mach-O]] files. On Leopard and Snow Leopard many system libraries also live combined inside the dyld shared cache, which makes them hard to examine individually. These tools work out what a binary depends on, decode its symbols and internal structure, and can extract one library from the shared cache into a separate file purely for study. All of them treat the originals as read-only; any files they produce stay in the [[g-workspace|workspace]], are for analysis only and are never installable. Their results are kept as [[g-evidence|evidence]].
+
+### binary_lab_analyze_dyld_load_topology
+Maps how a program, its libraries, bundles and plug-ins fit together as the system of the time would load them. In its load-closure mode it follows dependencies through the files on disk for a given [[g-architecture|architecture]] and works out which library provides each symbol, without launching anything. What a program chooses to load at run time still needs a runtime observation. Read-only.
+
+### binary_lab_inspect_debug_material
+Lists the identity and debugging information in a binary: its UUID and build identity, symbols, debug information (STABS, DWARF and exception tables), kernel debug kits and debug frameworks, and linking details. A matching name alone is never taken as proof that two things belong together. Read-only.
+
+### binary_lab_compare_symbol_sets
+Compares the symbols a program or kext needs with those a library or kernel provides: which are present, which are missing, which exist only in a comparison build, and which might be renamed equivalents. A similar name is never taken as proof of the same implementation. Read-only.
+
+### binary_lab_analyze_macho_symbols
+Decodes the symbol tables of a 32-bit [[g-ppc|PowerPC]] Mach-O file, including one held in the shared cache, and any local symbol information the cache keeps for it. Names are reported only when they can be confirmed. Read-only.
+
+### binary_lab_analyze_macho_fixups
+Decodes the places in a PowerPC binary that the loader adjusts or links at load time (relocations, stubs and pointer tables), reporting internal adjustments and links to other libraries separately. Nothing is applied or changed. Read-only.
+
+### binary_lab_analyze_objc_uniquing
+Lists the Objective-C information (classes, selectors, protocols) in a PowerPC library held in the shared cache and works out which references belong to that library and which to the cache as a whole. Anything it cannot classify for certain is left marked as unproven rather than guessed. Read-only.
+
+### binary_lab_reconstruct_dyld_cache_image
+Reads one PowerPC library out of the dyld shared cache and rebuilds workspace files from it for structural study. The result is explicitly not a working standalone library. Read-only on the cache; writes files in the workspace.
+
+### binary_lab_analyze_macho_linkedit
+Examines the part of a cached PowerPC library that holds its linking information, recording exactly where each piece lives in the cache and where it would go in a standalone copy. Nothing is rebuilt. Read-only; writes a report in the workspace.
+
+### binary_lab_plan_macho_linkedit_standalone
+Works out, without producing any file, how a cached PowerPC library's linking information would be repacked so the library could stand alone: what to keep, leave out or regenerate, and every offset that would need rewriting. Read-only.
+
+### binary_lab_materialize_dyld_cache_standalone
+Extracts one 32-bit PowerPC library from the shared cache into a complete, self-contained Mach-O file for analysis, using the plan above and refusing if any load-time adjustment is unaccounted for. The result is checked as a valid file for study, but it is never treated as loadable, installable or as a repair [[g-candidate|candidate]]. Read-only on the cache; writes files in the workspace.
+
+### binary_lab_analyze_ppc_metadata_correspondence
+Compares a PowerPC library in the target's shared cache with the same library from another cache, to see whether symbol and linking information from the second can safely be applied to the first. It requires exact byte-for-byte correspondence of the code; matching names or addresses are not enough. Read-only on both caches.
+
+### binary_lab_analyze_ppc_standalone_correspondence
+Does the same comparison against a separate standalone PowerPC copy of the library, for example from a kernel debug kit. Each transferred symbol must be confirmed by matching code at that spot. Read-only on both files.
+
+@topic ref-tools-binary-lab-kext
+@title Binary Lab: kexts and decompilation
+@keywords kext, kernel extension, link, kextload, kextutil, kextlibs, OSBundleLibraries, KPI, private KPI, unresolved symbols, loader, compare kexts, Pharos, decompile, decompilation, Ghidra
+@covers tool:binary_lab_analyze_kext_link_closure tool:binary_lab_analyze_kext_loader_decision tool:binary_lab_analyze_kext_symbol_usage tool:binary_lab_classify_kext_unsatisfied_symbols tool:binary_lab_compare_kexts tool:binary_lab_request_kext_decompilation tool:binary_lab_read_decompilation
+
+Many classic Mac OS X bugs come down to a [[g-kext|kernel extension]] (kext) that will not load, or loads and misbehaves. These tools work out whether a kext's needs are met by a particular kernel and set of extensions, why the loader would accept or reject it, and how two versions of a kext differ. None of them loads, unloads, installs or modifies a kext, or rebuilds the kext caches; their results are kept as [[g-evidence|evidence]] and some also write a report in the [[g-workspace|workspace]].
+
+For a closer look at the code itself, Pantheon can ask for [[g-decompilation|decompilation]] by [[g-pharos|Pharos]] (see [[inv-pharos]]).
+
+### binary_lab_analyze_kext_link_closure
+Works out whether a [[g-ppc|PowerPC]] kext's undefined symbols are satisfied by a given kernel and the extension folders named, using the Leopard-era kext tools in their no-load modes where available. It records the kext's declared libraries, any private kernel interfaces it uses and the likely providers. Read-only.
+
+### binary_lab_analyze_kext_loader_decision
+Brings the link analysis and provider checks together for one kext and kernel and reports three separate decisions: whether private kernel interfaces are permitted, whether every symbol has a provider, and whether the loader would finally accept or reject the kext. It does not claim to know the loader's exact order of checks. Read-only.
+
+### binary_lab_analyze_kext_symbol_usage
+Produces a map of where in one kext's code each undefined symbol is actually used, and which extension provides it. It can show that a declared private-interface dependency may be unnecessary, but only when every provider has been classified. Read-only.
+
+### binary_lab_classify_kext_unsatisfied_symbols
+Lists the symbols one PowerPC kext needs that the target system cannot supply, by checking each against the target's own extension folder directly rather than relying on the Leopard tools. This means it also works for a Snow Leopard target examined from a Leopard Mac. Finding a provider is evidence, not proof that the loader will accept the kext. Read-only.
+
+### binary_lab_compare_kexts
+Compares two kext bundles structurally: identifiers and versions, added, removed or changed library dependencies, imported and exported symbols, executable checksums and sizes, and the layout of the binary. Structural similarity does not prove the code behaves the same. Read-only.
+
+### binary_lab_request_kext_decompilation
+Asks for experimental decompilation of selected functions in one PPC32, PPC64, i386 or x86-64 kext slice that is already held as evidence. Pantheon issues a package for you to run with Pharos on another Mac and [[g-waiting|waits]] for the result to come back. It is offered only when "Use the Pharos decompiler (runs on another Mac)" is turned on in the Research pane of Preferences. Records in the [[g-ledger|ledger]]; needs you to run Pharos.
+
+### binary_lab_read_decompilation
+Reads the decompiled text of one function returned by Pharos. Every page carries the result's limitations, source and currency, because decompiled code is approximate and does not prove what the original source did. Read-only.
+
+@topic ref-tools-binary-lab-runtime
+@title Binary Lab: code, crashes and runtime
+@keywords PowerPC, code comparison, call graph, i386, crash, core dump, gdb, SIGBUS, trace, divergence, dyld diagnostics, DTrace, hardware profile, environment, SystemVersion, network, pcap, tcpdump, SMB
+@covers tool:binary_lab_compare_ppc_code_semantics tool:binary_lab_reconstruct_ppc_call_graph tool:binary_lab_compare_cross_architecture_role tool:binary_lab_classify_ppc_failure_observation tool:binary_lab_inspect_core_dump tool:binary_lab_analyze_execution_scope tool:binary_lab_capture_runtime_observation tool:binary_lab_capture_hardware_profile tool:binary_lab_compare_environment_state tool:binary_lab_capture_network_evidence
+
+These tools look at what code does and what happened when it ran: comparing [[g-ppc|PowerPC]] code, following calls, classifying crashes, comparing traces of a working and a failing run, and recording the hardware, system and network conditions. They do not change the system being studied, and their results are kept as [[g-evidence|evidence]]. Throughout, Pantheon is careful not to read cause into coincidence: a difference is evidence of a difference, not automatically of the cause.
+
+Note that observations made on the Mac running Pantheon describe that Mac. Behaviour that only the target Mac can show is collected with an evidence request ([[ref-tools-binary-lab-acquisition]]).
+
+### binary_lab_compare_ppc_code_semantics
+Compares two stretches of 32-bit PowerPC code by what the instructions do rather than their exact bytes, and reports differences in memory barriers, atomic operations, signed and unsigned handling and conditions. Similar code is never taken as proof that it is the same. Read-only.
+
+### binary_lab_reconstruct_ppc_call_graph
+Works out which functions call which in a stretch of PowerPC code, recognising the PowerPC idiom for finding the current address so it is not mistaken for a call, and marking indirect calls as uncertain rather than guessing their target. Read-only.
+
+### binary_lab_compare_cross_architecture_role
+Compares a PowerPC binary with its Intel (i386) counterpart to see whether they play the same role and offer the same interface. Because the machine code is different, nothing about the PowerPC code itself can be inferred from the Intel version. Read-only.
+
+### binary_lab_classify_ppc_failure_observation
+Classifies a crash or failure description, or a crash record already held, without inventing a cause. It describes only the values given; for example, a bus error (SIGBUS) on its own does not prove a memory-alignment fault. Read-only.
+
+### binary_lab_inspect_core_dump
+Opens a core dump and its program with Apple's GDB debugger, using fixed commands, to collect stack frames, registers and stack contents. It does not assume the program and the core dump actually match, and the debugger transcript is kept. Read-only on both files.
+
+### binary_lab_analyze_execution_scope
+Lines up one or more traces of the order in which things happened (for example a working and a failing run), and reports where they agree, where they first diverge, what was reordered and what is missing. Not seeing an event never proves it cannot happen. Read-only.
+
+### binary_lab_capture_runtime_observation
+Captures runtime evidence on the Mac running Pantheon in the least intrusive way: the dynamic loader's own diagnostics, imported traces and logs, or a check of whether DTrace probes are available. It never injects code into the program being watched. A program run here uses this Mac's system libraries, so the result is recorded as evidence about this Mac, not the target. May run the program on this Mac to observe it.
+
+### binary_lab_capture_hardware_profile
+Records a fixed profile of this Mac's hardware, so evidence from one machine is not silently assumed to hold for every G5 or every device. Read-only.
+
+### binary_lab_compare_environment_state
+Compares up to three system folders (for example mounted volumes) with one known to work. It compares the system version file and the names, types, sizes and link targets of items in the Frameworks, PrivateFrameworks, Filesystems, dyld cache and Receipts folders. It does not compare file contents, kexts, launch daemons and agents, startup items or preferences, so "no difference" says nothing about those. Read-only.
+
+### binary_lab_capture_network_evidence
+Examines a saved network capture (pcap file) of SMB file-sharing traffic, or makes a short, tightly limited live capture with tcpdump on this Mac without administrator privileges. Read-only.
+
+@topic ref-tools-binary-lab-concurrency
+@title Binary Lab: locking and concurrency
+@keywords concurrency, lock order, deadlock, race, interleaving, IOLock, IOWorkLoop, IOCommandGate, interrupt, MMIO, DMA, barrier, model check
+@covers tool:binary_lab_analyze_concurrency_topology tool:binary_lab_analyze_lock_order tool:binary_lab_capture_concurrency_trace tool:binary_lab_analyze_mmio_dma_ordering tool:binary_lab_model_check_interleavings
+
+Some of the hardest bugs in drivers and [[g-kext|kernel extensions]] are about timing: two threads taking locks in different orders, an interrupt arriving at the wrong moment, or a device seeing memory before it has been fully written. These tools look for such problems. They are read-only and their results are kept as [[g-evidence|evidence]]. Where the evidence is incomplete they say "possible" or "unresolved" rather than guess, and one observed ordering never proves another is impossible.
+
+### binary_lab_analyze_concurrency_topology
+Finds the concurrency machinery in a driver or program: I/O Kit locks, work loops and command gates, interrupt and timer sources, start-up, power and shut-down paths, atomic operations and [[g-ppc|PowerPC]] instructions whose ordering matters. Read-only.
+
+### binary_lab_analyze_lock_order
+Works out the order in which locks are taken and mechanically looks for inversions and cycles (the classic causes of deadlock), callbacks made while a lock is held, and locks used in the wrong context. Read-only.
+
+### binary_lab_capture_concurrency_trace
+Reads a concurrency trace already held as evidence and interprets it with its threads, contexts and ordering. Read-only.
+
+### binary_lab_analyze_mmio_dma_ordering
+Compares a working and a failing driver's handling of device memory and DMA: when data is handed to the device, which barriers are used, who owns the device and in what order completions occur. It reports differences within what was examined. Read-only.
+
+### binary_lab_model_check_interleavings
+Takes a small two-thread protocol extracted from the code and tries every interleaving within stated limits, reporting any that break the rules it should keep. A pass covers only that simplified model, never the whole driver. Read-only.
+
+@topic ref-tools-binary-lab-candidates
+@title Binary Lab: repair candidates
+@keywords candidate, repair, OSBundleLibraries, patch, bytes, reconstruction, plan, specification, source, gcc-4.0, SDK, build, qualify, offline
+@covers tool:binary_lab_create_candidate tool:binary_lab_create_repair_candidate tool:binary_lab_plan_reconstruction tool:binary_lab_validate_reconstruction_spec tool:binary_lab_construct_evidence_bound_candidate tool:binary_lab_qualify_reconstructed_candidate
+
+When the evidence points to a fix, Pantheon prepares a [[g-candidate|candidate]]: a separate, unchangeable copy that contains the proposed change. A candidate is never installed on the system Pantheon runs on and never replaces the original; it is only ever tried on the real Mac through a [[g-user-test|user test]] ([[ref-tools-binary-lab-tests]]). Candidates are written in the [[g-workspace|workspace]] and recorded in the [[g-ledger|ledger]].
+
+For larger repairs Pantheon can go further and [[g-reconstruction|reconstruct]] a component: rewrite it in C or Objective-C, guided by evidence of how the original behaves and what the target system requires. Reconstruction proceeds in recorded stages (plan, specification, source, build) and at no stage does Pantheon treat the result as proven; that can only come from testing on the real Mac.
+
+### binary_lab_create_candidate
+Makes a separate, unchangeable copy of a file in the workspace as a candidate, calculates its checksum and records where it came from. The original is never replaced or deployed. Writes files in the workspace.
+
+### binary_lab_create_repair_candidate
+Copies a [[g-kext|kext]] bundle from the workspace and applies exactly one small, specific change: remove or set one entry in its list of required libraries, or replace bytes of equal length at a proven location in its executable. A reason is required, and the original is re-checked afterwards to confirm it was not touched. The candidate is marked untested; it is never loaded, installed or signed, and the kext caches are not changed. Writes files in the workspace.
+
+### binary_lab_plan_reconstruction
+Records the plan for a reconstruction: what the target system requires, the structure of the reference component as the model understands it, how their interfaces differ, and the overall plan. Each interface difference is recorded as compatible, adapted, still open, or not applicable with evidence; similar names are never taken as equivalence. Records in the ledger only.
+
+### binary_lab_validate_reconstruction_spec
+Checks and records the detailed specification for a reconstruction plan: for each change, its purpose, the evidence behind it, the interfaces involved, how behaviour is preserved or changed, the assumptions made and how it will be checked. A specification is labelled as evidence-based or as specified by the model, and neither label means it is correct. Records in the ledger only.
+
+### binary_lab_construct_evidence_bound_candidate
+Writes the C or Objective-C source for a reconstruction candidate from one specification. Every change in the specification must be covered and nothing extra is allowed; the source is frozen before any build, and language features newer than Leopard are rejected. The candidate is for offline use only and is not a verified solution. Writes files in the workspace.
+
+### binary_lab_qualify_reconstructed_candidate
+Builds one reconstruction candidate in its own folder for PowerPC against an exact Mac OS X 10.5 or 10.6 SDK, with a separate syntax check by Leopard's real gcc-4.0, then analyses the resulting binary and its dependencies. Some kinds of reconstruction need a second pass after Pantheon compares the new code with the original. Success means only that the candidate is ready to be tested on the real Mac, never that it works; a user test is still required. Writes build output in the workspace and records in the ledger.
+
+=== Keyboard Shortcuts
+
+@topic keys-shortcuts
+@title Keyboard Shortcuts
+@keywords keyboard, shortcuts, keys, command key, Return, Option-Return, stop
+@covers menu:Help/Keyboard Shortcuts
+
+The symbols are ⌘ Command, ⌥ Option, ⇧ Shift and ⌃ Control.
+
+## Conversation
+- Return: sends your message.
+- ⌥Return: starts a new line in the message.
+- ⌘. : stops the running task or build (Task > Stop).
+
+## Application
+- ⌘, : Preferences…
+- ⌘H : Hide Pantheon Code
+- ⌥⌘H : Hide Others
+- ⌘Q : Quit Pantheon Code
+- ⌘? : Pantheon Code Help
+
+## Files and windows
+- ⌘O : Open Workspace Folder…
+- ⌘S : Save Source File
+- ⌘W : Close Window
+- ⌘M : Minimize
+- ⌘B : Build Xcode Project
+
+## Editing and finding
+- ⌘Z : Undo
+- ⇧⌘Z : Redo
+- ⌘X, ⌘C, ⌘V : Cut, Copy, Paste
+- ⌘A : Select All
+- ⌘F : Find…
+- ⌘G : Find Next
+- ⇧⌘G : Find Previous
+- ⇧⌘F : Find in Project…
+- ⌘L : Go to Line…
+
+## Text size
+- ⌘+ : Bigger Text
+- ⌘− : Smaller Text
+These change the editor when it has the focus, otherwise the conversation.
+
+## In the source editor
+- Tab: inserts spaces to the next 4-column stop.
+- Return: new line, keeping the current indent.
+- Typing (, [ or { adds the closing bracket.
+
+## In the Terminal pane
+- Return: sends the line to the shell.
+- Up and Down arrows: earlier lines you typed.
+- ⌃ with a letter (for example ⌃C or ⌃D): sent to the shell as that control key.
+
+## In the web page (remote control)
+- Return sends; ⇧Return starts a new line. See [[set-remote]].
+
+=== Glossary
+
+@topic g-acquisition-packet
+@title Acquisition packet
+
+An acquisition packet is a folder Pantheon prepares in `99-Working/AcquisitionPackets` when it needs evidence that can only be collected on the target Mac, or another Mac it cannot reach. You run it with RUN ME on that Mac and return its Results folder unchanged.
+
+See also: [[inv-acquisition-packets]], [[g-run-me]].
+
+@topic g-architecture
+@title Architecture
+
+The architecture is the kind of processor code is built for, such as `ppc` (PowerPC) or `i386` (Intel). One Mach-O file can contain several; Pantheon checks a user test's target system and architecture before preparing it.
+
+See also: [[g-ppc]], [[g-mach-o]].
+
+@topic g-at-rest
+@title At rest
+
+A task is at rest when Pantheon can confirm it has settled and will not change further. An export that says Pantheon "could not confirm the task had settled" means the task may still change, not that the export failed.
+
+See also: [[inv-exports]].
+
+@topic g-authority
+@title Authority
+
+Authority is the Low, Medium or High setting in the toolbar that decides how much Pantheon may do without asking. Medium is the default. Low asks once per task before edits, builds, commands, tests or running the product; the debugger needs High; the Binary Lab needs approval unless Authority is High. No level removes Pantheon's safeguards.
+
+See also: [[set-authority]], [[ref-tools-overview]].
+
+@topic g-binary-lab
+@title Binary Lab
+
+The Binary Lab is Pantheon's set of Investigation tools for examining compiled Mac OS X code (Mach-O files, kexts, libraries) and for keeping the investigation's records: evidence, hypotheses, claims, tests and the conclusion. It is offered only in Investigations, and needs approval unless Authority is High.
+
+See also: [[ref-tools-overview]], [[inv-overview]].
+
+@topic g-build
+@title Build
+
+A build compiles and links the project's code into a product such as an application. Pantheon builds with `xcodebuild`, keeps the full log, and lists errors and warnings in Problems.
+
+See also: [[dev-build-problems]], [[ref-tools-build]].
+
+@topic g-candidate
+@title Candidate
+
+A candidate is a separate, unchangeable copy of a file or bundle, such as a kext, that Pantheon prepares for testing, sometimes with one small, exactly described change. It never replaces the original; it is tried on the real Mac through a user test.
+
+See also: [[inv-user-tests]], [[g-reconstruction]].
+
+@topic g-capability
+@title Capability
+
+A capability is a kind of action Pantheon may be allowed to take, such as edit, build, command, test, runtime action or Binary Lab; the approval dialog names the ones your Authority setting does not grant. In an Investigation, Pantheon can also record a request for a capability it lacks, which notes the need but builds nothing.
+
+See also: [[set-authority]], [[ref-tools-overview]].
+
+@topic g-caution
+@title Caution
+
+A caution is a warning attached to a recorded claim, for example that it depends on a claim that has since changed, or cites evidence that is no longer valid. Every caution is shown in the Cautions box of the Investigation overview, never hidden behind a click.
+
+See also: [[inv-overview]], [[inv-findings]].
+
+@topic g-changes
+@title Changes
+
+Changes is the Development pane that shows every edit Pantheon has made, with the differences, and the buttons to revert them.
+
+See also: [[dev-changes]], [[g-revert]].
+
+@topic g-checkpoint
+@title Checkpoint
+
+A checkpoint is a copy of the changed source files that Pantheon can capture after a successful build that follows its edits. Revert Checkpoint in Changes returns the files to that point. A checkpoint does not prove the source is good.
+
+See also: [[dev-changes]], [[g-revert]].
+
+@topic g-command
+@title Command
+
+A command, in Pantheon, is one of the narrow inspection programs Pantheon may run itself, such as `otool` or `nm`, each recorded in the Commands pane. Anything else belongs in your Terminal.
+
+See also: [[dev-commands-terminal]], [[ref-tools-build]].
+
+@topic g-conclusion
+@title Conclusion
+
+A conclusion is the model's final record of an Investigation: RESTORED (the problem is fixed), CANNOT BE DONE (it cannot be fixed, or not with what is available) or NOT AT THIS TIME (it cannot be settled now), with a summary, the evidence cited and the questions left open. Pantheon checks that the cited evidence belongs to the investigation and is still current, but does not judge whether it is enough, so the conclusion is shown as model-reported.
+
+See also: [[inv-conclusion]], [[inv-scope-ending]], [[g-terminal-state]].
+
+@topic g-debugger
+@title Debugger
+
+The debugger is Apple's GDB, which Pantheon uses to stop a program, look at its stack, variables and memory, and step through it. The Debug pane shows it; Pantheon's debugger tools need Authority set to High.
+
+See also: [[dev-debug]], [[ref-tools-runtime-debug]].
+
+@topic g-decompilation
+@title Decompilation
+
+Decompilation turns compiled machine code back into readable, C-like code. Pantheon can ask for experimental decompilation of selected functions in a PPC32, PPC64, i386 or x86-64 kext with Pharos, then read the result as evidence.
+
+See also: [[inv-pharos]], [[g-pharos]].
+
+@topic g-development
+@title Development
+
+Development is Pantheon's other kind of task: AI-assisted programming in the workspace, such as reviewing, changing, building and fixing code. It has its own tools, such as `check_file` and `report_problems`, and is never offered the Binary Lab. A message sent from the Development Layout is always a Development task.
+
+See also: [[dev-editor]], [[start-two-jobs]], [[g-investigation]].
+
+@topic g-diagnostics
+@title Diagnostics
+
+Help > Diagnostics holds two developer aids: Capture Provider Requests, which records the requests sent to the AI provider for runs started afterwards, and Export Developer Diagnostics…, which saves a diagnostics report.
+
+See also: [[set-diagnostics]].
+
+@topic g-end-investigation
+@title End Investigation
+
+Task > End Investigation… stops an Investigation for good at your request. It is recorded as ended by you, not as a conclusion by the model; its records and evidence are kept, and you can reopen it later with a new message.
+
+See also: [[inv-scope-ending]], [[inv-reopening]].
+
+@topic g-terminal-state
+@title Ended (terminal state)
+
+A task has ended when it has reached a final state: a recorded conclusion, a completed or not-completed Development report, or End Investigation. An ended Investigation keeps all its records and can be reopened with a new message.
+
+See also: [[inv-reopening]], [[g-conclusion]].
+
+@topic g-evidence
+@title Evidence
+
+Evidence is something Pantheon has kept as a fixed record in an Investigation, such as a copied file, a tool's output, a test result or a captured web page, with its own identifier. Evidence is never rewritten; if it turns out to be unsound it is marked invalidated, with a reason, and claims that cite it gain a caution.
+
+See also: [[inv-evidence]], [[g-ledger]], [[g-invalidated]].
+
+@topic g-experiment
+@title Experiment
+
+An experiment is a test Pantheon has run and recorded as evidence, with what was observed kept separate from what it concludes.
+
+See also: [[inv-evidence]], [[g-test-contract]].
+
+@topic g-finding
+@title Finding
+
+In an Investigation, a finding is a claim Pantheon has recorded, shown under Findings with its recorded status (Verified, Supported, Hypothesis, Unknown, Disproved, Replaced or Reopened) and the evidence it cites. The status is the model's judgement, not a check by Pantheon. In Development, the problems Pantheon reports in Problems are also called findings.
+
+See also: [[inv-findings]], [[g-caution]], [[g-problems]].
+
+@topic g-focus
+@title Focus
+
+The focus is the question Pantheon is currently trying to settle, as recorded in its notebook, with why it matters and what would rule it out. It is shown in the Focus box of the Investigation overview.
+
+See also: [[inv-overview]], [[g-falsifier]].
+
+@topic g-hypothesis
+@title Hypothesis
+
+A hypothesis is a possible explanation Pantheon has recorded in an Investigation, with what it predicts and what would rule it out. Each has a recorded maturity: Provisional, Testable, Active, Disfavoured, Replaced, Disproved or Reopened. Working notes from Pantheon's notebook are listed with them but have no maturity, evidence or history.
+
+See also: [[inv-hypotheses]], [[g-falsifier]], [[g-maturity]].
+
+@topic g-invalidated
+@title Invalidated
+
+Evidence is invalidated when Pantheon records that it should no longer be relied on, with a reason. It is kept, its Recorded validity changes, and claims citing it show a caution.
+
+See also: [[inv-evidence]], [[g-caution]].
+
+@topic g-investigation
+@title Investigation
+
+An Investigation is one of Pantheon's two kinds of task: a scientific enquiry into a problem with classic Mac OS X, usually a bug on a PowerPC Mac. Pantheon works through hypotheses, evidence and tests, can use the [[g-binary-lab|Binary Lab]], and may ask you to run tests on the real machine. It ends with a recorded [[g-conclusion|conclusion]] or when you end it. A message sent from the Investigation Layout is always an Investigation.
+
+See also: [[inv-overview]], [[start-two-jobs]], [[g-development]].
+
+@topic g-kext
+@title Kext
+
+A kext (kernel extension) is a bundle ending in `.kext` that adds code to the Mac OS X kernel, typically a driver or a file system such as SMB or AFP. Many classic Mac OS X bugs Pantheon investigates live in kexts.
+
+See also: [[inv-overview]], [[g-binary-lab]].
+
+@topic g-ledger
+@title Ledger
+
+Pantheon keeps two ledgers. The Change Ledger records every edit Pantheon makes to your files, with copies of the originals, and is what Changes shows and what revert uses. An Investigation's ledger is the add-only record of its evidence and claims, which the Investigation panes read.
+
+See also: [[dev-changes]], [[inv-evidence]].
+
+@topic g-lineage
+@title Lineage
+
+A lineage is the lasting record of one task across all its runs, pauses, resumes and reopenings. Reopening a task continues its lineage, and Switch Workspace History… moves lineages between histories.
+
+See also: [[inv-reopening]], [[g-task]].
+
+@topic g-mach-o
+@title Mach-O
+
+Mach-O is the file format of compiled programs, libraries and kernel extensions on Mac OS X. Many Binary Lab tools read Mach-O files directly.
+
+See also: [[g-architecture]], [[g-binary-lab]].
+
+@topic g-model
+@title Model
+
+The model is the AI that does the thinking in Pantheon: it reads results, decides what to do next and chooses which tool to call. You choose it in Preferences > AI. Pantheon carries out and checks what the model asks for, and labels what the model only reports, such as a conclusion, as model-reported.
+
+See also: [[set-preferences]], [[g-provider]], [[g-tool]].
+
+@topic g-model-reported
+@title Model-reported
+
+Model-reported marks something the model has stated that Pantheon has not verified, such as the outcome of a conclusion or a "Reported fixed" problem. What Pantheon has established itself is shown separately, for example as the host-established account in a conclusion.
+
+See also: [[g-conclusion]], [[g-problems]].
+
+@topic g-notebook
+@title Notebook
+
+The notebook is Pantheon's own working plan for a task: its avenues of enquiry, working hypotheses, open questions and focus, or in Development its work items. It records Pantheon's judgement and is never evidence.
+
+See also: [[ref-tools-notebook]], [[inv-overview]].
+
+@topic g-open-question
+@title Open question
+
+An open question is something Pantheon has noted in its notebook as not yet answered. Open questions appear in the Investigation overview, and those still open when the investigation concludes are listed with the conclusion, with a check of whether each lies within what you asked for.
+
+See also: [[inv-overview]], [[g-notebook]].
+
+@topic g-paused
+@title Paused
+
+"Paused" means the task has stopped without needing anything particular from you, for example after you pressed Stop, after an interruption, or when [[g-supervision|supervision]] asks for your review. Send a message to carry on; for an Investigation you can instead choose Task > End Investigation….
+
+See also: [[inv-waiting-bar]], [[g-waiting]].
+
+@topic g-pharos
+@title Pharos
+
+Pharos is a decompiler Pantheon can use for kernel extensions; it runs on another Mac. Turn it on in Preferences > Research with **Use the Pharos decompiler (runs on another Mac)**. Each request goes out as a package for you to run on the Mac with Pharos, and comes back as evidence.
+
+See also: [[inv-pharos]], [[g-decompilation]].
+
+@topic g-ppc
+@title PPC (PowerPC)
+
+PPC is short for PowerPC, the processor family of Macs such as the Power Mac G5, and the architecture whose code Pantheon investigates.
+
+See also: [[g-architecture]].
+
+@topic g-problems
+@title Problems
+
+Problems is the Development pane that lists build errors and warnings from the compiler and linker, and the problems Pantheon reported but did not fix. Select one and press Fix, or press Fix All, to start a Development task to fix them.
+
+See also: [[dev-build-problems]], [[ref-tools-files]].
+
+@topic g-provider
+@title Provider
+
+The provider is the AI service, or model server on your network, that runs the [[g-model|model]]. You set it in Preferences > AI with its Base URL, API key and protocol; the listed services are presets, and Custom accepts any compatible address.
+
+See also: [[set-preferences]], [[trouble-common]].
+
+@topic g-put-back
+@title Put back
+
+Putting back undoes what a user test changed on the target Mac. Run `PUT-EVERYTHING-BACK.command` in the test folder's Scripts folder; if an earlier run stopped before it finished, RUN ME offers to put things back before starting again. Anything that could not be put back is reported in the Results folder.
+
+See also: [[safe-put-back]], [[inv-user-tests]].
+
+@topic g-reconstruction
+@title Reconstruction
+
+Reconstruction is the Binary Lab's way of producing C or Objective-C source for compiled code from recorded evidence. The result is a candidate for study only, built and checked in isolation with Leopard's compiler, never installed.
+
+See also: [[g-candidate]], [[g-decompilation]].
+
+@topic g-maturity
+@title Recorded maturity
+
+Recorded maturity is how developed the model judges a hypothesis to be: Provisional, Testable, Active, Disfavoured, Replaced, Disproved or Reopened.
+
+See also: [[inv-hypotheses]], [[g-hypothesis]].
+
+@topic g-remote-control
+@title Remote control
+
+Remote control lets a web browser on your network send messages to Pantheon and press Stop, after entering a password once. Turn it on in Preferences > Remote with **Allow control from this network**; read-only viewing over the Internet is a separate option there.
+
+See also: [[set-remote]].
+
+@topic g-requirements
+@title Requirements
+
+Requirements are the explicit things you want an Investigation to deliver, listed in your own words with Task > Requirements… before you start, one per line. Pantheon does not infer requirements from your message, and checks a RESTORED conclusion against them.
+
+See also: [[start-first-message]], [[g-scope-change]].
+
+@topic g-results-folder
+@title Results folder
+
+The Results folder is where a user test or acquisition packet writes what it observed on the target Mac. Return it unchanged to the folder it came from in the workspace. For a user test, then click Record Result… and choose how it went (if you could not run the test, there is no Results folder: choose Could not run and say why); for an acquisition packet, send Pantheon a message.
+
+See also: [[inv-user-tests]], [[inv-acquisition-packets]].
+
+@topic g-revert
+@title Revert
+
+To revert is to put files back as they were before Pantheon's edits, using its retained copies. In Changes, Revert Last, Revert File, Revert Checkpoint and Revert Task do this; Pantheon refuses if the files on disk no longer match what it expects.
+
+See also: [[safe-revert]], [[dev-changes]], [[g-checkpoint]].
+
+@topic g-run
+@title Run
+
+A run is one stretch of Pantheon working on a task, from when it starts working until it answers, waits for you or pauses. Each shows in the conversation as a row such as "Run 2 · 14 steps", which you can open to see the steps, and the status bar counts a task's runs.
+
+See also: [[inv-conversation]], [[g-task]].
+
+@topic g-run-me
+@title RUN ME
+
+`RUN ME.command` is the one file you double-click, on the target Mac, to run a user test or acquisition packet. It asks yes/no questions, asks for the administrator password when needed, says Finished at the end, and writes its findings to the Results folder.
+
+See also: [[inv-user-tests]], [[g-results-folder]].
+
+@topic g-runtime
+@title Runtime
+
+Runtime is the running of the built product under Pantheon's control, with its output captured; the Runtime pane shows it.
+
+See also: [[dev-runtime]], [[ref-tools-runtime-debug]].
+
+@topic g-scope-change
+@title Scope change
+
+A scope change is your recorded decision to exclude, reduce or replace one of your requirements for an Investigation, made with Task > Scope Change…. Your statement is kept in your own words and shown to Pantheon unchanged; recording it does not resume the investigation.
+
+See also: [[inv-scope-ending]], [[g-requirements]].
+
+@topic g-search
+@title Search
+
+Find in Project… searches the workspace's files and lists matches in the Search pane. Pantheon has its own text search tool, and web search is a separate setting.
+
+See also: [[dev-search]], [[ref-tools-research]].
+
+@topic g-supervision
+@title Supervision
+
+Supervision is Pantheon's watch on whether a task is getting anywhere. If the same call keeps failing the same way, or many steps pass with nothing new, it sends the model a notice; if a final warning is ignored it pauses the task for your review. It never judges scientific merit.
+
+See also: [[g-paused]], [[inv-waiting-bar]].
+
+@topic g-task
+@title Task
+
+A task is one piece of work you give Pantheon, from your first message to its end, with everything it does along the way. It is either an Investigation or a Development task, decided by the view you send from, and its record is kept under Tasks.
+
+See also: [[inv-tasks]], [[g-run]], [[g-lineage]].
+
+@topic g-terminal
+@title Terminal
+
+The Terminal pane is your own shell inside Pantheon, a real login shell in the workspace folder. Pantheon never types into it, and using it gives Pantheon no extra power.
+
+See also: [[dev-commands-terminal]], [[g-command]].
+
+@topic g-test-contract
+@title Test contract
+
+A test contract is a test Pantheon writes down before running it: what it is testing and what result would change its view. If Pantheon later reframes the investigation, older test contracts are marked out of date until rechecked.
+
+See also: [[inv-hypotheses]], [[g-experiment]].
+
+@topic g-tool
+@title Tool
+
+A tool is one of the fixed actions Pantheon's model can call, such as reading a file, building or recording evidence. You never call them yourself; Pantheon carries out and checks each call.
+
+See also: [[ref-tools-overview]].
+
+@topic g-user-test
+@title User test
+
+A user test is a test Pantheon prepares for you to run on the real Mac being investigated, usually to try a [[g-candidate|candidate]]. It is a folder in `99-Working/BinaryLab-User-Test`, named like `TEST-NAME-01`, containing `RUN ME.command`; the investigation waits until you return its Results folder.
+
+See also: [[inv-user-tests]], [[g-run-me]], [[g-results-folder]].
+
+@topic g-utest
+@title UTEST
+
+UTEST is the prefix of a user-test request's identifier, which appears in Pantheon's messages about that test. Files that tie a test to its request, such as `UTEST-RESULT-IDENTITY.txt` in the Results folder, use the same name.
+
+See also: [[inv-user-tests]], [[g-user-test]].
+
+@topic g-waiting
+@title Waiting for you
+
+"Waiting for you" means the task has stopped because it needs something from you: an answer, a check, test results or collected evidence. The bar above the conversation says what is needed and holds the buttons, such as Record Result…, Resume and Show Folder.
+
+See also: [[inv-waiting-bar]], [[g-paused]].
+
+@topic g-falsifier
+@title What would rule it out
+
+"What would rule it out" (in a hypothesis, "Would be ruled out by") is the observation that would show a hypothesis or the current focus to be wrong, recorded in advance. It is what makes a hypothesis testable.
+
+See also: [[inv-hypotheses]], [[g-focus]].
+
+@topic g-working-note
+@title Working note
+
+A working note is a hypothesis Pantheon has written in its notebook but not recorded formally; it has no maturity, evidence or history.
+
+See also: [[inv-hypotheses]], [[g-notebook]].
+
+@topic g-workspace
+@title Workspace
+
+The workspace is the folder you open with File > Open Workspace Folder…. Pantheon's reading, editing, building and commands stay inside it, and its task history is kept for that workspace. A different folder put in the same place is treated as a different workspace unless you choose to reuse its history.
+
+See also: [[start-workspace]], [[safe-what-pantheon-changes]].
+
+@topic g-xcode-project
+@title Xcode project
+
+An Xcode project is the `.xcodeproj` package describing how the code is built. Pantheon builds the one it finds in the workspace with Leopard's `xcodebuild`, and File > Open Project in Xcode hands it to Xcode.
+
+See also: [[dev-xcode]], [[g-build]].

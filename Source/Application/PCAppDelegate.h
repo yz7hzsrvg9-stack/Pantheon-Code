@@ -1,0 +1,22 @@
+#import <Cocoa/Cocoa.h>
+
+@class PCMainWindowController;
+@class PCPreferencesWindowController;
+@class PCHelpWindowController;
+
+@interface PCAppDelegate : NSObject
+{
+    PCMainWindowController *_mainWindowController;
+    PCPreferencesWindowController *_preferencesWindowController;
+    PCHelpWindowController *_helpWindowController;
+    BOOL _restartTerminationApproved;
+}
+
+- (void)showPreferences:(id)sender;
+- (void)showHelp:(id)sender;
+- (void)showKeyboardShortcuts:(id)sender;
+- (BOOL)prepareForConnectionSettingsRestart;
+- (void)armConnectionSettingsRestartWorkspaceRestoration;
+- (void)restartApplicationForConnectionSettingsChange;
+
+@end

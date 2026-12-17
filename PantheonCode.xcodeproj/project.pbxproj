@@ -1,0 +1,1192 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 45;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B1C000000000000000000008 /* Source/Application/PCConductorUIAdapter.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000008 /* Source/Application/PCConductorUIAdapter.m */; };
+		B1C000000000000000000001 /* Source/Conductor/PCConductorCore.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000001 /* Source/Conductor/PCConductorCore.c */; };
+		B1C000000000000000000026 /* Source/Conductor/PCConductorBinding.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000026 /* Source/Conductor/PCConductorBinding.c */; };
+		B1C000000000000000000025 /* Source/Conductor/PCConductorPermission.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000025 /* Source/Conductor/PCConductorPermission.c */; };
+		B1C000000000000000000024 /* Source/Conductor/PCConductorTerminal.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000024 /* Source/Conductor/PCConductorTerminal.c */; };
+		B1C000000000000000000023 /* Source/Conductor/PCConductorPending.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000023 /* Source/Conductor/PCConductorPending.c */; };
+		B1C000000000000000000022 /* Source/Epistemic/PCEvidenceIntegrityCore.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000022 /* Source/Epistemic/PCEvidenceIntegrityCore.c */; };
+		B1C000000000000000000021 /* Source/Stage16/PCActionIdentity.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000021 /* Source/Stage16/PCActionIdentity.m */; };
+		B1C000000000000000000020 /* Source/Stage16/PCActionIdentity.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000020 /* Source/Stage16/PCActionIdentity.c */; };
+		B1C000000000000000000014 /* Source/Conductor/PCConductorCheckpoint.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000014 /* Source/Conductor/PCConductorCheckpoint.c */; };
+		B1C000000000000000000013 /* Source/Conductor/PCConductorRefs.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000013 /* Source/Conductor/PCConductorRefs.c */; };
+		B1C000000000000000000012 /* Source/Conductor/PCConductorPaging.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000012 /* Source/Conductor/PCConductorPaging.c */; };
+		B1C000000000000000000011 /* Source/Conductor/PCConductorGatewayCore.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000011 /* Source/Conductor/PCConductorGatewayCore.c */; };
+		B1C000000000000000000010 /* Source/Conductor/PCConductorGateway.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000010 /* Source/Conductor/PCConductorGateway.m */; };
+		B1C000000000000000000002 /* Source/Conductor/PCConductorRecord.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000002 /* Source/Conductor/PCConductorRecord.c */; };
+		B1C000000000000000000003 /* Source/Conductor/PCConductorCalls.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000003 /* Source/Conductor/PCConductorCalls.c */; };
+		B1C000000000000000000004 /* Source/Conductor/PCConductorNotebook.c in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000004 /* Source/Conductor/PCConductorNotebook.c */; };
+		B1C000000000000000000099 /* Source/Conductor/PCConductorObservations.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000099 /* Source/Conductor/PCConductorObservations.m */; };
+		B1C000000000000000000005 /* Source/Conductor/PCConductor.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000005 /* Source/Conductor/PCConductor.m */; };
+		B1C000000000000000000006 /* Source/Conductor/PCConductorLiveProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000006 /* Source/Conductor/PCConductorLiveProvider.m */; };
+		B1C000000000000000000007 /* Source/Tools/PCCapabilityDefinitions.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C100000000000000000007 /* Source/Tools/PCCapabilityDefinitions.m */; };
+		E17000000000000000000002 /* PCIdentity.c in Sources */ = {isa = PBXBuildFile; fileRef = E17000000000000000000001 /* PCIdentity.c */; };
+		E17500000000000000000002 /* PCReconstructionRecordPolicy.c in Sources */ = {isa = PBXBuildFile; fileRef = E17500000000000000000001 /* PCReconstructionRecordPolicy.c */; };
+		F16A00000000000000000001 /* Source/Tools/PCCapabilityAuthority.c in Sources */ = {isa = PBXBuildFile; fileRef = F16A10000000000000000003 /* Source/Tools/PCCapabilityAuthority.c */; };
+		F16A00000000000000000002 /* Source/Tools/PCCapabilityRegistry.m in Sources */ = {isa = PBXBuildFile; fileRef = F16A10000000000000000005 /* Source/Tools/PCCapabilityRegistry.m */; };
+		F16B00000000000000000001 /* Source/Stage16/PCLineageCore.c in Sources */ = {isa = PBXBuildFile; fileRef = F16B10000000000000000002 /* Source/Stage16/PCLineageCore.c */; };
+		F16B00000000000000000002 /* Source/Stage16/PCLineageOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = F16B10000000000000000004 /* Source/Stage16/PCLineageOwner.m */; };
+		F16C00000000000000000001 /* Source/Stage16/PCTransactionCore.c in Sources */ = {isa = PBXBuildFile; fileRef = F16C10000000000000000002 /* Source/Stage16/PCTransactionCore.c */; };
+		F16C00000000000000000003 /* Source/Stage16/PCRefusalRouter.c in Sources */ = {isa = PBXBuildFile; fileRef = F16C10000000000000000006 /* Source/Stage16/PCRefusalRouter.c */; };
+		A16C00000000000000000003 /* Source/Stage16/PCMutationJournal.c in Sources */ = {isa = PBXBuildFile; fileRef = A16C10000000000000000003 /* Source/Stage16/PCMutationJournal.c */; };
+		A16C00000000000000000005 /* Source/Tools/PCRefusalDeclaration.m in Sources */ = {isa = PBXBuildFile; fileRef = A16C10000000000000000005 /* Source/Tools/PCRefusalDeclaration.m */; };
+		F16C00000000000000000002 /* Source/Stage16/PCTransactionAdapter.m in Sources */ = {isa = PBXBuildFile; fileRef = F16C10000000000000000004 /* Source/Stage16/PCTransactionAdapter.m */; };
+		F16D00000000000000000001 /* Source/Stage16/PCScientificAuthorityCore.c in Sources */ = {isa = PBXBuildFile; fileRef = F16D10000000000000000002 /* Source/Stage16/PCScientificAuthorityCore.c */; };
+		F16E00000000000000000001 /* Source/Stage16/PCStage16Record.c in Sources */ = {isa = PBXBuildFile; fileRef = F16E10000000000000000002 /* Source/Stage16/PCStage16Record.c */; };
+		F16E00000000000000000002 /* Source/Stage16/PCResourceLedgerCore.c in Sources */ = {isa = PBXBuildFile; fileRef = F16E10000000000000000004 /* Source/Stage16/PCResourceLedgerCore.c */; };
+		F16F00000000000000000004 /* Source/Stage16/PCLineageOrchestration.c in Sources */ = {isa = PBXBuildFile; fileRef = F16F10000000000000000008 /* Source/Stage16/PCLineageOrchestration.c */; };
+		F13C00000000000000000002 /* Source/Stage16/PCBinaryLabFreshness.c in Sources */ = {isa = PBXBuildFile; fileRef = F13C10000000000000000004 /* Source/Stage16/PCBinaryLabFreshness.c */; };
+		F14C00000000000000000001 /* Source/BinaryLab/PCBinaryLabMutationSemantics.c in Sources */ = {isa = PBXBuildFile; fileRef = F14C10000000000000000002 /* Source/BinaryLab/PCBinaryLabMutationSemantics.c */; };
+		A2BF00000000000000000001 /* Source/BinaryLab/PCBoundedFileRead.c in Sources */ = {isa = PBXBuildFile; fileRef = A2BF10000000000000000002 /* Source/BinaryLab/PCBoundedFileRead.c */; };
+		I1CC00000000000000000001 /* Source/BinaryLab/PCConclusionConditions.c in Sources */ = {isa = PBXBuildFile; fileRef = I1CC10000000000000000002 /* Source/BinaryLab/PCConclusionConditions.c */; };
+		F58000000000000000000001 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.c in Sources */ = {isa = PBXBuildFile; fileRef = F58010000000000000000002 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.c */; };
+		F58000000000000000000002 /* Source/BinaryLab/PCBinaryLabInvocationQualification.c in Sources */ = {isa = PBXBuildFile; fileRef = F58010000000000000000003 /* Source/BinaryLab/PCBinaryLabInvocationQualification.c */; };
+		F17000000000000000000002 /* Source/Stage16/PCAcquisitionCore.c in Sources */ = {isa = PBXBuildFile; fileRef = F17100000000000000000004 /* Source/Stage16/PCAcquisitionCore.c */; };
+		B5C000000000000000000001 /* Source/Stage16/PCAcquisitionReceipt.c in Sources */ = {isa = PBXBuildFile; fileRef = B5C100000000000000000001 /* Source/Stage16/PCAcquisitionReceipt.c */; };
+		F16F00000000000000000007 /* Source/Stage16/PCLineageHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = F16F1000000000000000000E /* Source/Stage16/PCLineageHistory.m */; };
+		F16E00000000000000000003 /* Source/Stage16/PCResourceLedger.m in Sources */ = {isa = PBXBuildFile; fileRef = F16E10000000000000000006 /* Source/Stage16/PCResourceLedger.m */; };
+		F16A00000000000000000003 /* PCBinaryLabReconstructionManager.m in Sources */ = {isa = PBXBuildFile; fileRef = F16A10000000000000000007 /* PCBinaryLabReconstructionManager.m */; };
+		A00000000000000000000001 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* Cocoa.framework */; };
+		A00000000000000000000002 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* CoreServices.framework */; };
+		A00000000000000000000003 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* Security.framework */; };
+		A00000000000000000000010 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* main.m */; };
+		A00000000000000000000011 /* Source/Application/PCAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* Source/Application/PCAppDelegate.m */; };
+		A00000000000000000000012 /* Source/Application/PCMainWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* Source/Application/PCMainWindowController.m */; };
+		A00000000000000000000013 /* Source/Workspace/PCWorkspace.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* Source/Workspace/PCWorkspace.m */; };
+		A00000000000000000000014 /* Source/Workspace/PCWorkspaceWatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* Source/Workspace/PCWorkspaceWatcher.m */; };
+		A00000000000000000000015 /* Source/Changes/PCChangeLedger.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Source/Changes/PCChangeLedger.m */; };
+		A00000000000000000000016 /* Source/Changes/PCFileTransaction.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* Source/Changes/PCFileTransaction.m */; };
+		A00000000000000000000017 /* Source/Tools/PCToolExecutor.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* Source/Tools/PCToolExecutor.m */; };
+		B6C000000000000000000003 /* Source/Tools/PCToolExecutor+ReferenceFacts.m in Sources */ = {isa = PBXBuildFile; fileRef = B6C100000000000000000003 /* Source/Tools/PCToolExecutor+ReferenceFacts.m */; };
+		A00000000000000000000018 /* Source/Tools/PCPolicyEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* Source/Tools/PCPolicyEngine.m */; };
+		A00000000000000000000019 /* Source/Build/PCBuildManager.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* Source/Build/PCBuildManager.m */; };
+		A0000000000000000000001A /* Source/Build/PCBuildOperation.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* Source/Build/PCBuildOperation.m */; };
+		A0000000000000000000001C /* Source/Application/PCPreferencesWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* Source/Application/PCPreferencesWindowController.m */; };
+		A0000000000000000000001D /* Source/Security/PCKeychain.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001D /* Source/Security/PCKeychain.m */; };
+		A0000000000000000000001E /* Source/AI/PCAIProviderRegistry.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001E /* Source/AI/PCAIProviderRegistry.m */; };
+		A0000000000000000000001F /* Source/JSON/PCJSON.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001F /* Source/JSON/PCJSON.m */; };
+		A00000000000000000000020 /* Source/Networking/PCHTTPClient.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000020 /* Source/Networking/PCHTTPClient.m */; };
+		A00000000000000000000021 /* Source/AI/PCModelDiscoveryOperation.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000033 /* Source/AI/PCModelDiscoveryOperation.m */; };
+		A00000000000000000000022 /* Source/ThirdParty/Resources/cacert.pem in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000037 /* Source/ThirdParty/Resources/cacert.pem */; };
+		D354C717302A1DCC0037CEA9 /* libwolfssl.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D354C716302A1DCC0037CEA9 /* libwolfssl.a */; };
+		D3861ECD3034870E0049D5EE /* PCHelpWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861ECC3034870E0049D5EE /* PCHelpWindowController.m */; };
+		D3861ED0303487190049D5EE /* PCChangesPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861ECF303487190049D5EE /* PCChangesPane.m */; };
+		D3861ED3303487280049D5EE /* PCProcessLauncher.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861ED2303487280049D5EE /* PCProcessLauncher.m */; };
+		D3861ED6303487350049D5EE /* PCBuildSystemDiscovery.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861ED5303487350049D5EE /* PCBuildSystemDiscovery.m */; };
+		D3861EDB303487420049D5EE /* PCRuntimeHistoryStore.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861ED8303487420049D5EE /* PCRuntimeHistoryStore.m */; };
+		D3861EDC303487420049D5EE /* PCRuntimeManager.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EDA303487420049D5EE /* PCRuntimeManager.m */; };
+		D3861EE7303487520049D5EE /* PCCommandHistoryStore.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EDE303487520049D5EE /* PCCommandHistoryStore.m */; };
+		D3861EE8303487520049D5EE /* PCCommandRecord.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EE0303487520049D5EE /* PCCommandRecord.m */; };
+		D3861EE9303487520049D5EE /* PCCommandRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EE2303487520049D5EE /* PCCommandRunner.m */; };
+		D3861EEA303487520049D5EE /* PCTerminalANSIParser.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EE4303487520049D5EE /* PCTerminalANSIParser.m */; };
+		D3861EEB303487520049D5EE /* PCTerminalSession.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EE6303487520049D5EE /* PCTerminalSession.m */; };
+		D3861EF0303487600049D5EE /* PCCommandPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EED303487600049D5EE /* PCCommandPolicy.m */; };
+		D3861EF1303487600049D5EE /* PCEnvironmentInspector.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EEF303487600049D5EE /* PCEnvironmentInspector.m */; };
+		D3861EF8303487700049D5EE /* PCCommandsPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EF3303487700049D5EE /* PCCommandsPane.m */; };
+		D3861EF9303487700049D5EE /* PCRuntimePane.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EF5303487700049D5EE /* PCRuntimePane.m */; };
+		D3861EFA303487700049D5EE /* PCTerminalPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D3861EF7303487700049D5EE /* PCTerminalPane.m */; };
+		D389177A302B6E6800BD074D /* PCPatchMatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = D3891779302B6E6800BD074D /* PCPatchMatcher.m */; };
+		D38B12D4302C857A006738CE /* PCProjectNode.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B12D3302C857A006738CE /* PCProjectNode.m */; };
+		D38B12D7302C858F006738CE /* PCSourceDocument.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B12D6302C858F006738CE /* PCSourceDocument.m */; };
+		D38B12E3302C8A43006738CE /* PCProjectNavigatorCell.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B12E2302C8A43006738CE /* PCProjectNavigatorCell.m */; };
+		D38B12ED302C9D06006738CE /* PCLineNumberRulerView.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B12EA302C9D06006738CE /* PCLineNumberRulerView.m */; };
+		D38B12EE302C9D06006738CE /* PCSourceTextView.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B12EC302C9D06006738CE /* PCSourceTextView.m */; };
+		D38B130F302CAB22006738CE /* PCSyntaxHighlighter.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B130E302CAB22006738CE /* PCSyntaxHighlighter.m */; };
+		D38B1330302CB4F0006738CE /* PCSelectionHighlighter.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B132F302CB4F0006738CE /* PCSelectionHighlighter.m */; };
+		D38B1338302CB9C9006738CE /* PCProjectSearchOperation.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1337302CB9C9006738CE /* PCProjectSearchOperation.m */; };
+		D38B133D302CB9D6006738CE /* PCProblemsPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B133A302CB9D6006738CE /* PCProblemsPane.m */; };
+		D38B133E302CB9D6006738CE /* PCProjectSearchPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B133C302CB9D6006738CE /* PCProjectSearchPane.m */; };
+		D38B1365302CCA9C006738CE /* PCBuildHistoryPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1362302CCA9C006738CE /* PCBuildHistoryPane.m */; };
+		D38B1369302CCAAB006738CE /* PCBuildHistoryStore.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1368302CCAAB006738CE /* PCBuildHistoryStore.m */; };
+		D38B1376302CCECC006738CE /* PCTasksPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1375302CCECC006738CE /* PCTasksPane.m */; };
+		D38B1A03302CCECC006738CE /* PCInvestigationPanes.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1A02302CCECC006738CE /* PCInvestigationPanes.m */; };
+		F17A00000000000000000001 /* Source/UI/PCExecutionPresentation.c in Sources */ = {isa = PBXBuildFile; fileRef = F17A00000000000000000003 /* Source/UI/PCExecutionPresentation.c */; };
+		D38B1379302CCEDC006738CE /* PCTaskHistoryStore.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1378302CCEDC006738CE /* PCTaskHistoryStore.m */; };
+		D38B1384302CD242006738CE /* PCWorkspaceIdentity.m in Sources */ = {isa = PBXBuildFile; fileRef = D38B1383302CD242006738CE /* PCWorkspaceIdentity.m */; };
+		D38DA11A302BC9A50000D378 /* PCBuildDiagnosticParser.m in Sources */ = {isa = PBXBuildFile; fileRef = D38DA119302BC9A50000D378 /* PCBuildDiagnosticParser.m */; };
+		D39EEBAA302CFA6000D1EEE6 /* Credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = D39EEBA8302CFA6000D1EEE6 /* Credits.rtf */; };
+		D48E1F000000000000000002 /* PantheonHelp.txt in Resources */ = {isa = PBXBuildFile; fileRef = D48E1F000000000000000001 /* PantheonHelp.txt */; };
+		D39EEBAB302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns in Resources */ = {isa = PBXBuildFile; fileRef = D39EEBA9302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns */; };
+		D39EEBAC302CFA6000D1EEE6 /* Icons in Resources */ = {isa = PBXBuildFile; fileRef = D39EEBAD302CFA6000D1EEE6 /* Icons */; };
+		D3A152C3302D946300DC75A6 /* PCXcodePresenceMonitor.m in Sources */ = {isa = PBXBuildFile; fileRef = D3A152C2302D946300DC75A6 /* PCXcodePresenceMonitor.m */; };
+		D3A152DC302DA26E00DC75A6 /* PCProjectOutlineView.m in Sources */ = {isa = PBXBuildFile; fileRef = D3A152DB302DA26E00DC75A6 /* PCProjectOutlineView.m */; };
+		D3C900013034900000C0DE01 /* PCDebuggerMIParser.m in Sources */ = {isa = PBXBuildFile; fileRef = D3C900123034900000C0DE01 /* PCDebuggerMIParser.m */; };
+		D3C900023034900000C0DE01 /* PCDebuggerHistoryStore.m in Sources */ = {isa = PBXBuildFile; fileRef = D3C900143034900000C0DE01 /* PCDebuggerHistoryStore.m */; };
+		D3C900033034900000C0DE01 /* PCDebuggerManager.m in Sources */ = {isa = PBXBuildFile; fileRef = D3C900163034900000C0DE01 /* PCDebuggerManager.m */; };
+		D3C901013035A00000C0DE01 /* PCDebuggerPane.m in Sources */ = {isa = PBXBuildFile; fileRef = D3C901113035A00000C0DE01 /* PCDebuggerPane.m */; };
+		D3C901023035A00000C0DE01 /* PCRuntimeScenarioStore.m in Sources */ = {isa = PBXBuildFile; fileRef = D3C901133035A00000C0DE01 /* PCRuntimeScenarioStore.m */; };
+		D3CA00013036B00000C0DE01 /* PCBinaryLabManager.m in Sources */ = {isa = PBXBuildFile; fileRef = D3CA00123036B00000C0DE01 /* PCBinaryLabManager.m */; };
+		FAF000010000000000000001 /* PCPharosContract.m in Sources */ = {isa = PBXBuildFile; fileRef = FAF000020000000000000001 /* PCPharosContract.m */; };
+		B6C000000000000000000002 /* Source/BinaryLab/PCBinaryLabManager+ReferenceFacts.m in Sources */ = {isa = PBXBuildFile; fileRef = B6C100000000000000000002 /* Source/BinaryLab/PCBinaryLabManager+ReferenceFacts.m */; };
+		D3CB00013036C00000C0DE01 /* PCEpistemicLedger.m in Sources */ = {isa = PBXBuildFile; fileRef = D3CB00123036C00000C0DE01 /* PCEpistemicLedger.m */; };
+		D3D600013037A00000C0DE01 /* PCWebResearchManager.m in Sources */ = {isa = PBXBuildFile; fileRef = D3D600123037A00000C0DE01 /* PCWebResearchManager.m */; };
+		D3E80001303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.m in Sources */ = {isa = PBXBuildFile; fileRef = D3E80012303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.m */; };
+		D3E90001303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.c in Sources */ = {isa = PBXBuildFile; fileRef = D3E90012303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.c */; };
+		D3EEE8EE302A3EC300E2F1A6 /* PCChatCompletionsTransport.m in Sources */ = {isa = PBXBuildFile; fileRef = D3EEE8ED302A3EC300E2F1A6 /* PCChatCompletionsTransport.m */; };
+		E85500000000000000000001 /* PCTargetABI.c in Sources */ = {isa = PBXBuildFile; fileRef = E85400000000000000000002 /* PCTargetABI.c */; };
+		E85500000000000000000002 /* PCPPCSemanticAnalyzer.c in Sources */ = {isa = PBXBuildFile; fileRef = E85400000000000000000004 /* PCPPCSemanticAnalyzer.c */; };
+		E85500000000000000000003 /* PCBinaryLabStaticEvidenceManager.m in Sources */ = {isa = PBXBuildFile; fileRef = E85400000000000000000006 /* PCBinaryLabStaticEvidenceManager.m */; };
+		E85500000000000000000004 /* PCBinaryLabProcessRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = E85400000000000000000008 /* PCBinaryLabProcessRunner.m */; };
+		E85500000000000000000005 /* PCRuntimeTraceAnalyzer.c in Sources */ = {isa = PBXBuildFile; fileRef = E8540000000000000000000A /* PCRuntimeTraceAnalyzer.c */; };
+		E85500000000000000000006 /* PCBinaryLabObservationManager.m in Sources */ = {isa = PBXBuildFile; fileRef = E8540000000000000000000C /* PCBinaryLabObservationManager.m */; };
+		E85500000000000000000007 /* PCConcurrencyAnalyzer.c in Sources */ = {isa = PBXBuildFile; fileRef = E8540000000000000000000E /* PCConcurrencyAnalyzer.c */; };
+		E85500000000000000000008 /* PCBinaryLabConcurrencyManager.m in Sources */ = {isa = PBXBuildFile; fileRef = E85400000000000000000010 /* PCBinaryLabConcurrencyManager.m */; };
+		E85500000000000000000009 /* PCBinaryLabAutonomyManager.m in Sources */ = {isa = PBXBuildFile; fileRef = E85400000000000000000012 /* PCBinaryLabAutonomyManager.m */; };
+		E85700000000000000000001 /* PCEpistemicRecordStore.m in Sources */ = {isa = PBXBuildFile; fileRef = E85710000000000000000002 /* PCEpistemicRecordStore.m */; };
+		B6C000000000000000000001 /* Source/Epistemic/PCEpistemicRecordStore+ReferenceFacts.m in Sources */ = {isa = PBXBuildFile; fileRef = B6C100000000000000000001 /* Source/Epistemic/PCEpistemicRecordStore+ReferenceFacts.m */; };
+		C7A700000000000000000001 /* PCEpistemicConsequenceCore.c in Sources */ = {isa = PBXBuildFile; fileRef = C7A710000000000000000002 /* PCEpistemicConsequenceCore.c */; };
+		E85800000000000000000001 /* PCPPCFailureClassifier.c in Sources */ = {isa = PBXBuildFile; fileRef = E85810000000000000000002 /* PCPPCFailureClassifier.c */; };
+		E85900000000000000000001 /* PCCrashEvidenceStore.m in Sources */ = {isa = PBXBuildFile; fileRef = E85910000000000000000002 /* PCCrashEvidenceStore.m */; };
+		F2A200013057B00000C0DE01 /* PCReferenceResolver.m in Sources */ = {isa = PBXBuildFile; fileRef = F2A200123057B00000C0DE01 /* PCReferenceResolver.m */; };
+		F2A300023057C00000C0DE01 /* PCInvestigationIntentLayer.m in Sources */ = {isa = PBXBuildFile; fileRef = F2A300143057C00000C0DE01 /* PCInvestigationIntentLayer.m */; };
+		1A1F00000000000000000001 /* Source/Changes/PCDurableFile.c in Sources */ = {isa = PBXBuildFile; fileRef = 1A1F10000000000000000001 /* Source/Changes/PCDurableFile.c */; };
+		1A1F00000000000000000003 /* Source/Workspace/PCTextStreamCore.c in Sources */ = {isa = PBXBuildFile; fileRef = 1A1F10000000000000000003 /* Source/Workspace/PCTextStreamCore.c */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B1C100000000000000000008 /* Source/Application/PCConductorUIAdapter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Application/PCConductorUIAdapter.m; sourceTree = "<group>"; };
+		B1C100000000000000000001 /* Source/Conductor/PCConductorCore.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorCore.c; sourceTree = "<group>"; };
+		B1C100000000000000000026 /* Source/Conductor/PCConductorBinding.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorBinding.c; sourceTree = "<group>"; };
+		B1C100000000000000000025 /* Source/Conductor/PCConductorPermission.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorPermission.c; sourceTree = "<group>"; };
+		B1C100000000000000000024 /* Source/Conductor/PCConductorTerminal.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorTerminal.c; sourceTree = "<group>"; };
+		B1C100000000000000000023 /* Source/Conductor/PCConductorPending.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorPending.c; sourceTree = "<group>"; };
+		B1C100000000000000000022 /* Source/Epistemic/PCEvidenceIntegrityCore.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Epistemic/PCEvidenceIntegrityCore.c; sourceTree = "<group>"; };
+		B1C100000000000000000021 /* Source/Stage16/PCActionIdentity.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Stage16/PCActionIdentity.m; sourceTree = "<group>"; };
+		B1C100000000000000000020 /* Source/Stage16/PCActionIdentity.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCActionIdentity.c; sourceTree = "<group>"; };
+		B1C100000000000000000014 /* Source/Conductor/PCConductorCheckpoint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorCheckpoint.c; sourceTree = "<group>"; };
+		B1C100000000000000000013 /* Source/Conductor/PCConductorRefs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorRefs.c; sourceTree = "<group>"; };
+		B1C100000000000000000012 /* Source/Conductor/PCConductorPaging.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorPaging.c; sourceTree = "<group>"; };
+		B1C100000000000000000011 /* Source/Conductor/PCConductorGatewayCore.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorGatewayCore.c; sourceTree = "<group>"; };
+		B1C100000000000000000010 /* Source/Conductor/PCConductorGateway.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Conductor/PCConductorGateway.m; sourceTree = "<group>"; };
+		B1C100000000000000000002 /* Source/Conductor/PCConductorRecord.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorRecord.c; sourceTree = "<group>"; };
+		B1C100000000000000000003 /* Source/Conductor/PCConductorCalls.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorCalls.c; sourceTree = "<group>"; };
+		B1C100000000000000000004 /* Source/Conductor/PCConductorNotebook.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Source/Conductor/PCConductorNotebook.c; sourceTree = "<group>"; };
+		B1C100000000000000000099 /* Source/Conductor/PCConductorObservations.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Conductor/PCConductorObservations.m; sourceTree = "<group>"; };
+		B1C100000000000000000005 /* Source/Conductor/PCConductor.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Conductor/PCConductor.m; sourceTree = "<group>"; };
+		B1C100000000000000000006 /* Source/Conductor/PCConductorLiveProvider.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Conductor/PCConductorLiveProvider.m; sourceTree = "<group>"; };
+		B1C100000000000000000007 /* Source/Tools/PCCapabilityDefinitions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Source/Tools/PCCapabilityDefinitions.m; sourceTree = "<group>"; };
+		E17000000000000000000001 /* PCIdentity.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCIdentity.c; sourceTree = "<group>"; };
+		E17500000000000000000001 /* PCReconstructionRecordPolicy.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCReconstructionRecordPolicy.c; sourceTree = "<group>"; };
+		F16A10000000000000000001 /* Source/Stage16/PCStage16Vocabulary.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCStage16Vocabulary.h; sourceTree = "<group>"; };
+		F16B10000000000000000001 /* Source/Stage16/PCLineageCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCLineageCore.h; sourceTree = "<group>"; };
+		F16B10000000000000000002 /* Source/Stage16/PCLineageCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCLineageCore.c; sourceTree = "<group>"; };
+		F16B10000000000000000003 /* Source/Stage16/PCLineageOwner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCLineageOwner.h; sourceTree = "<group>"; };
+		F16B10000000000000000004 /* Source/Stage16/PCLineageOwner.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Stage16/PCLineageOwner.m; sourceTree = "<group>"; };
+		F16C10000000000000000001 /* Source/Stage16/PCTransactionCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCTransactionCore.h; sourceTree = "<group>"; };
+		F16C10000000000000000002 /* Source/Stage16/PCTransactionCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCTransactionCore.c; sourceTree = "<group>"; };
+		F16C10000000000000000005 /* Source/Stage16/PCRefusalRouter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCRefusalRouter.h; sourceTree = "<group>"; };
+		F16C10000000000000000006 /* Source/Stage16/PCRefusalRouter.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCRefusalRouter.c; sourceTree = "<group>"; };
+		A16C10000000000000000001 /* Source/Stage16/PCRefusalProvenance.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCRefusalProvenance.h; sourceTree = "<group>"; };
+		A16C10000000000000000002 /* Source/Stage16/PCMutationJournal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCMutationJournal.h; sourceTree = "<group>"; };
+		A16C10000000000000000003 /* Source/Stage16/PCMutationJournal.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCMutationJournal.c; sourceTree = "<group>"; };
+		A16C10000000000000000004 /* Source/Tools/PCRefusalDeclaration.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Tools/PCRefusalDeclaration.h; sourceTree = "<group>"; };
+		A16C10000000000000000005 /* Source/Tools/PCRefusalDeclaration.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Tools/PCRefusalDeclaration.m; sourceTree = "<group>"; };
+		A16C10000000000000000006 /* Source/Agent/PCSourceTreeFingerprint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Agent/PCSourceTreeFingerprint.h; sourceTree = "<group>"; };
+		F16C10000000000000000003 /* Source/Stage16/PCTransactionAdapter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCTransactionAdapter.h; sourceTree = "<group>"; };
+		F16C10000000000000000004 /* Source/Stage16/PCTransactionAdapter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Stage16/PCTransactionAdapter.m; sourceTree = "<group>"; };
+		F16D10000000000000000001 /* Source/Stage16/PCScientificAuthorityCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCScientificAuthorityCore.h; sourceTree = "<group>"; };
+		F16D10000000000000000002 /* Source/Stage16/PCScientificAuthorityCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCScientificAuthorityCore.c; sourceTree = "<group>"; };
+		F16E10000000000000000001 /* Source/Stage16/PCStage16Record.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCStage16Record.h; sourceTree = "<group>"; };
+		F16E10000000000000000002 /* Source/Stage16/PCStage16Record.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCStage16Record.c; sourceTree = "<group>"; };
+		F16E10000000000000000003 /* Source/Stage16/PCResourceLedgerCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCResourceLedgerCore.h; sourceTree = "<group>"; };
+		F16E10000000000000000004 /* Source/Stage16/PCResourceLedgerCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCResourceLedgerCore.c; sourceTree = "<group>"; };
+		F16F10000000000000000007 /* Source/Stage16/PCLineageOrchestration.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCLineageOrchestration.h; sourceTree = "<group>"; };
+		F16F10000000000000000008 /* Source/Stage16/PCLineageOrchestration.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCLineageOrchestration.c; sourceTree = "<group>"; };
+		F13C10000000000000000003 /* Source/Stage16/PCBinaryLabFreshness.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCBinaryLabFreshness.h; sourceTree = "<group>"; };
+		F13C10000000000000000004 /* Source/Stage16/PCBinaryLabFreshness.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCBinaryLabFreshness.c; sourceTree = "<group>"; };
+		F14C10000000000000000001 /* Source/BinaryLab/PCBinaryLabMutationSemantics.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/BinaryLab/PCBinaryLabMutationSemantics.h; sourceTree = "<group>"; };
+		F14C10000000000000000002 /* Source/BinaryLab/PCBinaryLabMutationSemantics.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/BinaryLab/PCBinaryLabMutationSemantics.c; sourceTree = "<group>"; };
+		A2BF10000000000000000001 /* Source/BinaryLab/PCBoundedFileRead.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/BinaryLab/PCBoundedFileRead.h; sourceTree = "<group>"; };
+		A2BF10000000000000000002 /* Source/BinaryLab/PCBoundedFileRead.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/BinaryLab/PCBoundedFileRead.c; sourceTree = "<group>"; };
+		I1CC10000000000000000001 /* Source/BinaryLab/PCConclusionConditions.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/BinaryLab/PCConclusionConditions.h; sourceTree = "<group>"; };
+		I1CC10000000000000000002 /* Source/BinaryLab/PCConclusionConditions.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/BinaryLab/PCConclusionConditions.c; sourceTree = "<group>"; };
+		F58010000000000000000001 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/BinaryLab/PCBinaryLabInvocationCatalogue.h; sourceTree = "<group>"; };
+		F58010000000000000000002 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/BinaryLab/PCBinaryLabInvocationCatalogue.c; sourceTree = "<group>"; };
+		F58010000000000000000003 /* Source/BinaryLab/PCBinaryLabInvocationQualification.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/BinaryLab/PCBinaryLabInvocationQualification.c; sourceTree = "<group>"; };
+		F17100000000000000000003 /* Source/Stage16/PCAcquisitionCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCAcquisitionCore.h; sourceTree = "<group>"; };
+		F17100000000000000000004 /* Source/Stage16/PCAcquisitionCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCAcquisitionCore.c; sourceTree = "<group>"; };
+		B5C100000000000000000001 /* Source/Stage16/PCAcquisitionReceipt.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Stage16/PCAcquisitionReceipt.c; sourceTree = "<group>"; };
+		B5C100000000000000000002 /* Source/Stage16/PCAcquisitionReceipt.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCAcquisitionReceipt.h; sourceTree = "<group>"; };
+		F16F1000000000000000000D /* Source/Stage16/PCLineageHistory.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCLineageHistory.h; sourceTree = "<group>"; };
+		F16F1000000000000000000E /* Source/Stage16/PCLineageHistory.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Stage16/PCLineageHistory.m; sourceTree = "<group>"; };
+		F16E10000000000000000005 /* Source/Stage16/PCResourceLedger.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCResourceLedger.h; sourceTree = "<group>"; };
+		F16E10000000000000000006 /* Source/Stage16/PCResourceLedger.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Stage16/PCResourceLedger.m; sourceTree = "<group>"; };
+		F16A10000000000000000002 /* Source/Tools/PCCapabilityAuthority.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Tools/PCCapabilityAuthority.h; sourceTree = "<group>"; };
+		F16A10000000000000000003 /* Source/Tools/PCCapabilityAuthority.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Tools/PCCapabilityAuthority.c; sourceTree = "<group>"; };
+		F16A10000000000000000004 /* Source/Tools/PCCapabilityRegistry.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Tools/PCCapabilityRegistry.h; sourceTree = "<group>"; };
+		F16A10000000000000000005 /* Source/Tools/PCCapabilityRegistry.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Tools/PCCapabilityRegistry.m; sourceTree = "<group>"; };
+		F16A10000000000000000006 /* PCBinaryLabReconstructionManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabReconstructionManager.h; path = Source/BinaryLab/PCBinaryLabReconstructionManager.h; sourceTree = "<group>"; };
+		F16A10000000000000000007 /* PCBinaryLabReconstructionManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabReconstructionManager.m; path = Source/BinaryLab/PCBinaryLabReconstructionManager.m; sourceTree = "<group>"; };
+		A10000000000000000000001 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
+		A10000000000000000000002 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreServices.framework; path = /System/Library/Frameworks/CoreServices.framework; sourceTree = "<absolute>"; };
+		A10000000000000000000003 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = /System/Library/Frameworks/Security.framework; sourceTree = "<absolute>"; };
+		A10000000000000000000004 /* Pantheon Code.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Pantheon Code.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000006 /* PantheonCode_Prefix.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PantheonCode_Prefix.pch; sourceTree = "<group>"; };
+		A10000000000000000000010 /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		A10000000000000000000011 /* Source/Application/PCAppDelegate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Application/PCAppDelegate.m; sourceTree = "<group>"; };
+		A10000000000000000000012 /* Source/Application/PCMainWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Application/PCMainWindowController.m; sourceTree = "<group>"; };
+		A10000000000000000000013 /* Source/Workspace/PCWorkspace.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Workspace/PCWorkspace.m; sourceTree = "<group>"; };
+		A10000000000000000000014 /* Source/Workspace/PCWorkspaceWatcher.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Workspace/PCWorkspaceWatcher.m; sourceTree = "<group>"; };
+		A10000000000000000000015 /* Source/Changes/PCChangeLedger.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Changes/PCChangeLedger.m; sourceTree = "<group>"; };
+		A10000000000000000000016 /* Source/Changes/PCFileTransaction.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Changes/PCFileTransaction.m; sourceTree = "<group>"; };
+		A10000000000000000000017 /* Source/Tools/PCToolExecutor.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Tools/PCToolExecutor.m; sourceTree = "<group>"; };
+		B6C100000000000000000003 /* Source/Tools/PCToolExecutor+ReferenceFacts.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Source/Tools/PCToolExecutor+ReferenceFacts.m"; sourceTree = "<group>"; };
+		A10000000000000000000018 /* Source/Tools/PCPolicyEngine.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Tools/PCPolicyEngine.m; sourceTree = "<group>"; };
+		A10000000000000000000019 /* Source/Build/PCBuildManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Build/PCBuildManager.m; sourceTree = "<group>"; };
+		A1000000000000000000001A /* Source/Build/PCBuildOperation.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Build/PCBuildOperation.m; sourceTree = "<group>"; };
+		A1000000000000000000001C /* Source/Application/PCPreferencesWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Application/PCPreferencesWindowController.m; sourceTree = "<group>"; };
+		A1000000000000000000001D /* Source/Security/PCKeychain.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Security/PCKeychain.m; sourceTree = "<group>"; };
+		A1000000000000000000001E /* Source/AI/PCAIProviderRegistry.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/AI/PCAIProviderRegistry.m; sourceTree = "<group>"; };
+		A1000000000000000000001F /* Source/JSON/PCJSON.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/JSON/PCJSON.m; sourceTree = "<group>"; };
+		A10000000000000000000020 /* Source/Networking/PCHTTPClient.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/Networking/PCHTTPClient.m; sourceTree = "<group>"; };
+		A10000000000000000000021 /* Source/Application/PCAppDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Application/PCAppDelegate.h; sourceTree = "<group>"; };
+		A10000000000000000000022 /* Source/Application/PCMainWindowController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Application/PCMainWindowController.h; sourceTree = "<group>"; };
+		A10000000000000000000023 /* Source/Workspace/PCWorkspace.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Workspace/PCWorkspace.h; sourceTree = "<group>"; };
+		A10000000000000000000024 /* Source/Workspace/PCWorkspaceWatcher.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Workspace/PCWorkspaceWatcher.h; sourceTree = "<group>"; };
+		A10000000000000000000025 /* Source/Changes/PCChangeLedger.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Changes/PCChangeLedger.h; sourceTree = "<group>"; };
+		A10000000000000000000026 /* Source/Changes/PCFileTransaction.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Changes/PCFileTransaction.h; sourceTree = "<group>"; };
+		A10000000000000000000027 /* Source/Tools/PCToolExecutor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Tools/PCToolExecutor.h; sourceTree = "<group>"; };
+		A10000000000000000000028 /* Source/Tools/PCPolicyEngine.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Tools/PCPolicyEngine.h; sourceTree = "<group>"; };
+		A10000000000000000000029 /* Source/Build/PCBuildManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Build/PCBuildManager.h; sourceTree = "<group>"; };
+		A1000000000000000000002A /* Source/Build/PCBuildOperation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Build/PCBuildOperation.h; sourceTree = "<group>"; };
+		A1000000000000000000002C /* Source/Application/PCPreferencesWindowController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Application/PCPreferencesWindowController.h; sourceTree = "<group>"; };
+		A1000000000000000000002D /* Source/Security/PCKeychain.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Security/PCKeychain.h; sourceTree = "<group>"; };
+		A1000000000000000000002E /* Source/AI/PCAIProviderRegistry.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/AI/PCAIProviderRegistry.h; sourceTree = "<group>"; };
+		A1000000000000000000002F /* Source/JSON/PCJSON.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/JSON/PCJSON.h; sourceTree = "<group>"; };
+		A10000000000000000000030 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = README.md; sourceTree = "<group>"; };
+		A10000000000000000000031 /* BUILDING.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = BUILDING.md; sourceTree = "<group>"; };
+		A10000000000000000000032 /* CHARTER-CURRENT.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = CHARTER-CURRENT.md; sourceTree = "<group>"; };
+		A10000000000000000000033 /* Source/AI/PCModelDiscoveryOperation.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Source/AI/PCModelDiscoveryOperation.m; sourceTree = "<group>"; };
+		A10000000000000000000034 /* Source/AI/PCModelDiscoveryOperation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/AI/PCModelDiscoveryOperation.h; sourceTree = "<group>"; };
+		A10000000000000000000035 /* Source/Networking/PCHTTPClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Networking/PCHTTPClient.h; sourceTree = "<group>"; };
+		A10000000000000000000036 /* Tools/build-wolfssl-leopard-native.sh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.script.sh; path = "Tools/build-wolfssl-leopard-native.sh"; sourceTree = "<group>"; };
+		A10000000000000000000037 /* Source/ThirdParty/Resources/cacert.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = Source/ThirdParty/Resources/cacert.pem; sourceTree = "<group>"; };
+		A10000000000000000000038 /* ThirdParty/wolfssl-5.7.6-release.tar.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; path = "ThirdParty/wolfssl-5.7.6-release.tar.gz"; sourceTree = "<group>"; };
+		D354C716302A1DCC0037CEA9 /* libwolfssl.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libwolfssl.a; path = Source/ThirdParty/Lib/libwolfssl.a; sourceTree = "<group>"; };
+		D3861ECC3034870E0049D5EE /* PCHelpWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCHelpWindowController.m; path = Source/Application/PCHelpWindowController.m; sourceTree = "<group>"; };
+		D3861ECE303487190049D5EE /* PCChangesPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCChangesPane.h; path = Source/Changes/PCChangesPane.h; sourceTree = "<group>"; };
+		D3861ECF303487190049D5EE /* PCChangesPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCChangesPane.m; path = Source/Changes/PCChangesPane.m; sourceTree = "<group>"; };
+		D3861ED1303487280049D5EE /* PCProcessLauncher.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProcessLauncher.h; path = Source/Process/PCProcessLauncher.h; sourceTree = "<group>"; };
+		E8D180000000000000000001 /* PCProcessSpawn.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProcessSpawn.h; path = Source/Process/PCProcessSpawn.h; sourceTree = "<group>"; };
+		D3861ED2303487280049D5EE /* PCProcessLauncher.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProcessLauncher.m; path = Source/Process/PCProcessLauncher.m; sourceTree = "<group>"; };
+		D3861ED4303487350049D5EE /* PCBuildSystemDiscovery.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBuildSystemDiscovery.h; path = Source/Project/PCBuildSystemDiscovery.h; sourceTree = "<group>"; };
+		D3861ED5303487350049D5EE /* PCBuildSystemDiscovery.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBuildSystemDiscovery.m; path = Source/Project/PCBuildSystemDiscovery.m; sourceTree = "<group>"; };
+		D3861ED7303487420049D5EE /* PCRuntimeHistoryStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCRuntimeHistoryStore.h; path = Source/Runtime/PCRuntimeHistoryStore.h; sourceTree = "<group>"; };
+		D3861ED8303487420049D5EE /* PCRuntimeHistoryStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCRuntimeHistoryStore.m; path = Source/Runtime/PCRuntimeHistoryStore.m; sourceTree = "<group>"; };
+		D3861ED9303487420049D5EE /* PCRuntimeManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCRuntimeManager.h; path = Source/Runtime/PCRuntimeManager.h; sourceTree = "<group>"; };
+		D3861EDA303487420049D5EE /* PCRuntimeManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCRuntimeManager.m; path = Source/Runtime/PCRuntimeManager.m; sourceTree = "<group>"; };
+		D3861EDD303487520049D5EE /* PCCommandHistoryStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCCommandHistoryStore.h; path = Source/Terminal/PCCommandHistoryStore.h; sourceTree = "<group>"; };
+		D3861EDE303487520049D5EE /* PCCommandHistoryStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCCommandHistoryStore.m; path = Source/Terminal/PCCommandHistoryStore.m; sourceTree = "<group>"; };
+		D3861EDF303487520049D5EE /* PCCommandRecord.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCCommandRecord.h; path = Source/Terminal/PCCommandRecord.h; sourceTree = "<group>"; };
+		D3861EE0303487520049D5EE /* PCCommandRecord.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCCommandRecord.m; path = Source/Terminal/PCCommandRecord.m; sourceTree = "<group>"; };
+		D3861EE1303487520049D5EE /* PCCommandRunner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCCommandRunner.h; path = Source/Terminal/PCCommandRunner.h; sourceTree = "<group>"; };
+		D3861EE2303487520049D5EE /* PCCommandRunner.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCCommandRunner.m; path = Source/Terminal/PCCommandRunner.m; sourceTree = "<group>"; };
+		D3861EE3303487520049D5EE /* PCTerminalANSIParser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCTerminalANSIParser.h; path = Source/Terminal/PCTerminalANSIParser.h; sourceTree = "<group>"; };
+		D3861EE4303487520049D5EE /* PCTerminalANSIParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCTerminalANSIParser.m; path = Source/Terminal/PCTerminalANSIParser.m; sourceTree = "<group>"; };
+		D3861EE5303487520049D5EE /* PCTerminalSession.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCTerminalSession.h; path = Source/Terminal/PCTerminalSession.h; sourceTree = "<group>"; };
+		D3861EE6303487520049D5EE /* PCTerminalSession.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCTerminalSession.m; path = Source/Terminal/PCTerminalSession.m; sourceTree = "<group>"; };
+		D3861EEC303487600049D5EE /* PCCommandPolicy.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCCommandPolicy.h; path = Source/Tools/PCCommandPolicy.h; sourceTree = "<group>"; };
+		D3861EED303487600049D5EE /* PCCommandPolicy.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCCommandPolicy.m; path = Source/Tools/PCCommandPolicy.m; sourceTree = "<group>"; };
+		D3861EEE303487600049D5EE /* PCEnvironmentInspector.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCEnvironmentInspector.h; path = Source/Tools/PCEnvironmentInspector.h; sourceTree = "<group>"; };
+		D3861EEF303487600049D5EE /* PCEnvironmentInspector.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCEnvironmentInspector.m; path = Source/Tools/PCEnvironmentInspector.m; sourceTree = "<group>"; };
+		D3861EF2303487700049D5EE /* PCCommandsPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCCommandsPane.h; path = Source/UI/PCCommandsPane.h; sourceTree = "<group>"; };
+		D3861EF3303487700049D5EE /* PCCommandsPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCCommandsPane.m; path = Source/UI/PCCommandsPane.m; sourceTree = "<group>"; };
+		D3861EF4303487700049D5EE /* PCRuntimePane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCRuntimePane.h; path = Source/UI/PCRuntimePane.h; sourceTree = "<group>"; };
+		D3861EF5303487700049D5EE /* PCRuntimePane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCRuntimePane.m; path = Source/UI/PCRuntimePane.m; sourceTree = "<group>"; };
+		D3861EF6303487700049D5EE /* PCTerminalPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCTerminalPane.h; path = Source/UI/PCTerminalPane.h; sourceTree = "<group>"; };
+		D3861EF7303487700049D5EE /* PCTerminalPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCTerminalPane.m; path = Source/UI/PCTerminalPane.m; sourceTree = "<group>"; };
+		D3891778302B6E6800BD074D /* PCPatchMatcher.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCPatchMatcher.h; path = Source/Changes/PCPatchMatcher.h; sourceTree = "<group>"; };
+		D3891779302B6E6800BD074D /* PCPatchMatcher.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCPatchMatcher.m; path = Source/Changes/PCPatchMatcher.m; sourceTree = "<group>"; };
+		D38B12D2302C857A006738CE /* PCProjectNode.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProjectNode.h; path = Source/Project/PCProjectNode.h; sourceTree = "<group>"; };
+		D38B12D3302C857A006738CE /* PCProjectNode.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProjectNode.m; path = Source/Project/PCProjectNode.m; sourceTree = "<group>"; };
+		D38B12D5302C858F006738CE /* PCSourceDocument.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCSourceDocument.h; path = Source/Editor/PCSourceDocument.h; sourceTree = "<group>"; };
+		D38B12D6302C858F006738CE /* PCSourceDocument.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCSourceDocument.m; path = Source/Editor/PCSourceDocument.m; sourceTree = "<group>"; };
+		D38B12E1302C8A43006738CE /* PCProjectNavigatorCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProjectNavigatorCell.h; path = Source/Project/PCProjectNavigatorCell.h; sourceTree = "<group>"; };
+		D38B12E2302C8A43006738CE /* PCProjectNavigatorCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProjectNavigatorCell.m; path = Source/Project/PCProjectNavigatorCell.m; sourceTree = "<group>"; };
+		D38B12E9302C9D06006738CE /* PCLineNumberRulerView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCLineNumberRulerView.h; path = Source/Editor/PCLineNumberRulerView.h; sourceTree = "<group>"; };
+		D38B12EA302C9D06006738CE /* PCLineNumberRulerView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCLineNumberRulerView.m; path = Source/Editor/PCLineNumberRulerView.m; sourceTree = "<group>"; };
+		D38B12EB302C9D06006738CE /* PCSourceTextView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCSourceTextView.h; path = Source/Editor/PCSourceTextView.h; sourceTree = "<group>"; };
+		D38B12EC302C9D06006738CE /* PCSourceTextView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCSourceTextView.m; path = Source/Editor/PCSourceTextView.m; sourceTree = "<group>"; };
+		D38B130D302CAB22006738CE /* PCSyntaxHighlighter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCSyntaxHighlighter.h; path = Source/Editor/PCSyntaxHighlighter.h; sourceTree = "<group>"; };
+		D38B130E302CAB22006738CE /* PCSyntaxHighlighter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCSyntaxHighlighter.m; path = Source/Editor/PCSyntaxHighlighter.m; sourceTree = "<group>"; };
+		D38B132E302CB4F0006738CE /* PCSelectionHighlighter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCSelectionHighlighter.h; path = Source/Editor/PCSelectionHighlighter.h; sourceTree = "<group>"; };
+		D38B132F302CB4F0006738CE /* PCSelectionHighlighter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCSelectionHighlighter.m; path = Source/Editor/PCSelectionHighlighter.m; sourceTree = "<group>"; };
+		D38B1336302CB9C9006738CE /* PCProjectSearchOperation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProjectSearchOperation.h; path = Source/Project/PCProjectSearchOperation.h; sourceTree = "<group>"; };
+		D38B1337302CB9C9006738CE /* PCProjectSearchOperation.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProjectSearchOperation.m; path = Source/Project/PCProjectSearchOperation.m; sourceTree = "<group>"; };
+		D38B1339302CB9D6006738CE /* PCProblemsPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProblemsPane.h; path = Source/UI/PCProblemsPane.h; sourceTree = "<group>"; };
+		D38B133A302CB9D6006738CE /* PCProblemsPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProblemsPane.m; path = Source/UI/PCProblemsPane.m; sourceTree = "<group>"; };
+		D38B133B302CB9D6006738CE /* PCProjectSearchPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProjectSearchPane.h; path = Source/UI/PCProjectSearchPane.h; sourceTree = "<group>"; };
+		D38B133C302CB9D6006738CE /* PCProjectSearchPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProjectSearchPane.m; path = Source/UI/PCProjectSearchPane.m; sourceTree = "<group>"; };
+		D38B1361302CCA9C006738CE /* PCBuildHistoryPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBuildHistoryPane.h; path = Source/UI/PCBuildHistoryPane.h; sourceTree = "<group>"; };
+		D38B1362302CCA9C006738CE /* PCBuildHistoryPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBuildHistoryPane.m; path = Source/UI/PCBuildHistoryPane.m; sourceTree = "<group>"; };
+		D38B1367302CCAAB006738CE /* PCBuildHistoryStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBuildHistoryStore.h; path = Source/Build/PCBuildHistoryStore.h; sourceTree = "<group>"; };
+		D38B1368302CCAAB006738CE /* PCBuildHistoryStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBuildHistoryStore.m; path = Source/Build/PCBuildHistoryStore.m; sourceTree = "<group>"; };
+		D38B1374302CCECC006738CE /* PCTasksPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCTasksPane.h; path = Source/UI/PCTasksPane.h; sourceTree = "<group>"; };
+		D38B1375302CCECC006738CE /* PCTasksPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCTasksPane.m; path = Source/UI/PCTasksPane.m; sourceTree = "<group>"; };
+		D38B1A01302CCECC006738CE /* PCInvestigationPanes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCInvestigationPanes.h; path = Source/UI/PCInvestigationPanes.h; sourceTree = "<group>"; };
+		D38B1A02302CCECC006738CE /* PCInvestigationPanes.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCInvestigationPanes.m; path = Source/UI/PCInvestigationPanes.m; sourceTree = "<group>"; };
+		F17A00000000000000000002 /* Source/UI/PCExecutionPresentation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/UI/PCExecutionPresentation.h; sourceTree = "<group>"; };
+		F17A00000000000000000003 /* Source/UI/PCExecutionPresentation.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/UI/PCExecutionPresentation.c; sourceTree = "<group>"; };
+		D38B1377302CCEDC006738CE /* PCTaskHistoryStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCTaskHistoryStore.h; path = Source/Agent/PCTaskHistoryStore.h; sourceTree = "<group>"; };
+		D38B1378302CCEDC006738CE /* PCTaskHistoryStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCTaskHistoryStore.m; path = Source/Agent/PCTaskHistoryStore.m; sourceTree = "<group>"; };
+		D38B1382302CD242006738CE /* PCWorkspaceIdentity.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCWorkspaceIdentity.h; path = Source/Workspace/PCWorkspaceIdentity.h; sourceTree = "<group>"; };
+		D38B1383302CD242006738CE /* PCWorkspaceIdentity.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCWorkspaceIdentity.m; path = Source/Workspace/PCWorkspaceIdentity.m; sourceTree = "<group>"; };
+		D38DA118302BC9A50000D378 /* PCBuildDiagnosticParser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBuildDiagnosticParser.h; path = Source/Build/PCBuildDiagnosticParser.h; sourceTree = "<group>"; };
+		D38DA119302BC9A50000D378 /* PCBuildDiagnosticParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBuildDiagnosticParser.m; path = Source/Build/PCBuildDiagnosticParser.m; sourceTree = "<group>"; };
+		D39EEB9C302CF9AB00D1EEE6 /* PCHelpWindowController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCHelpWindowController.h; path = Source/UI/PCHelpWindowController.h; sourceTree = "<group>"; };
+		D39EEBA8302CFA6000D1EEE6 /* Credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; name = Credits.rtf; path = Source/Resources/Credits.rtf; sourceTree = "<group>"; };
+		D48E1F000000000000000001 /* PantheonHelp.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = PantheonHelp.txt; path = Source/Resources/PantheonHelp.txt; sourceTree = "<group>"; };
+		D39EEBA9302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = Pantheon_Code_Logo.icns; path = Source/Resources/Pantheon_Code_Logo.icns; sourceTree = "<group>"; };
+		D39EEBAD302CFA6000D1EEE6 /* Icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Icons; path = Source/Resources/Icons; sourceTree = "<group>"; };
+		D3A152C1302D946300DC75A6 /* PCXcodePresenceMonitor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCXcodePresenceMonitor.h; path = Source/Workspace/PCXcodePresenceMonitor.h; sourceTree = "<group>"; };
+		D3A152C2302D946300DC75A6 /* PCXcodePresenceMonitor.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCXcodePresenceMonitor.m; path = Source/Workspace/PCXcodePresenceMonitor.m; sourceTree = "<group>"; };
+		D3A152DA302DA26E00DC75A6 /* PCProjectOutlineView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCProjectOutlineView.h; path = Source/UI/PCProjectOutlineView.h; sourceTree = "<group>"; };
+		D3A152DB302DA26E00DC75A6 /* PCProjectOutlineView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCProjectOutlineView.m; path = Source/UI/PCProjectOutlineView.m; sourceTree = "<group>"; };
+		D3B1F3BE3046AED90072C173 /* PCScientificObservationCanonicalizer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCScientificObservationCanonicalizer.h; path = Source/Agent/PCScientificObservationCanonicalizer.h; sourceTree = "<group>"; };
+		D3C900113034900000C0DE01 /* PCDebuggerMIParser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCDebuggerMIParser.h; path = Source/Debugger/PCDebuggerMIParser.h; sourceTree = "<group>"; };
+		D3C900123034900000C0DE01 /* PCDebuggerMIParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCDebuggerMIParser.m; path = Source/Debugger/PCDebuggerMIParser.m; sourceTree = "<group>"; };
+		D3C900133034900000C0DE01 /* PCDebuggerHistoryStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCDebuggerHistoryStore.h; path = Source/Debugger/PCDebuggerHistoryStore.h; sourceTree = "<group>"; };
+		D3C900143034900000C0DE01 /* PCDebuggerHistoryStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCDebuggerHistoryStore.m; path = Source/Debugger/PCDebuggerHistoryStore.m; sourceTree = "<group>"; };
+		D3C900153034900000C0DE01 /* PCDebuggerManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCDebuggerManager.h; path = Source/Debugger/PCDebuggerManager.h; sourceTree = "<group>"; };
+		D3C900163034900000C0DE01 /* PCDebuggerManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCDebuggerManager.m; path = Source/Debugger/PCDebuggerManager.m; sourceTree = "<group>"; };
+		D3C901103035A00000C0DE01 /* PCDebuggerPane.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCDebuggerPane.h; path = Source/UI/PCDebuggerPane.h; sourceTree = "<group>"; };
+		D3C901113035A00000C0DE01 /* PCDebuggerPane.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCDebuggerPane.m; path = Source/UI/PCDebuggerPane.m; sourceTree = "<group>"; };
+		D3C901123035A00000C0DE01 /* PCRuntimeScenarioStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCRuntimeScenarioStore.h; path = Source/Runtime/PCRuntimeScenarioStore.h; sourceTree = "<group>"; };
+		D3C901133035A00000C0DE01 /* PCRuntimeScenarioStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCRuntimeScenarioStore.m; path = Source/Runtime/PCRuntimeScenarioStore.m; sourceTree = "<group>"; };
+		D3CA00113036B00000C0DE01 /* PCBinaryLabManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabManager.h; path = Source/BinaryLab/PCBinaryLabManager.h; sourceTree = "<group>"; };
+		D3CA00123036B00000C0DE01 /* PCBinaryLabManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabManager.m; path = Source/BinaryLab/PCBinaryLabManager.m; sourceTree = "<group>"; };
+		FAF000020000000000000001 /* PCPharosContract.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCPharosContract.m; path = Source/BinaryLab/PCPharosContract.m; sourceTree = "<group>"; };
+		FAF000020000000000000002 /* PCPharosContract.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCPharosContract.h; path = Source/BinaryLab/PCPharosContract.h; sourceTree = "<group>"; };
+		B6C100000000000000000002 /* Source/BinaryLab/PCBinaryLabManager+ReferenceFacts.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Source/BinaryLab/PCBinaryLabManager+ReferenceFacts.m"; sourceTree = "<group>"; };
+		D3CB00113036C00000C0DE01 /* PCEpistemicLedger.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCEpistemicLedger.h; path = Source/Epistemic/PCEpistemicLedger.h; sourceTree = "<group>"; };
+		D3CB00123036C00000C0DE01 /* PCEpistemicLedger.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCEpistemicLedger.m; path = Source/Epistemic/PCEpistemicLedger.m; sourceTree = "<group>"; };
+		D3D600113037A00000C0DE01 /* PCWebResearchManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCWebResearchManager.h; path = Source/Networking/PCWebResearchManager.h; sourceTree = "<group>"; };
+		D3D600123037A00000C0DE01 /* PCWebResearchManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCWebResearchManager.m; path = Source/Networking/PCWebResearchManager.m; sourceTree = "<group>"; };
+		D3E80011303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabExternalEvidenceManager.h; path = Source/BinaryLab/PCBinaryLabExternalEvidenceManager.h; sourceTree = "<group>"; };
+		D3E80012303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabExternalEvidenceManager.m; path = Source/BinaryLab/PCBinaryLabExternalEvidenceManager.m; sourceTree = "<group>"; };
+		D3E90011303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCDyldSharedCacheAnalyzer.h; path = Source/BinaryLab/PCDyldSharedCacheAnalyzer.h; sourceTree = "<group>"; };
+		D3E90012303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCDyldSharedCacheAnalyzer.c; path = Source/BinaryLab/PCDyldSharedCacheAnalyzer.c; sourceTree = "<group>"; };
+		D3EEE8EC302A3EC300E2F1A6 /* PCChatCompletionsTransport.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCChatCompletionsTransport.h; path = Source/Networking/PCChatCompletionsTransport.h; sourceTree = "<group>"; };
+		D3EEE8ED302A3EC300E2F1A6 /* PCChatCompletionsTransport.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCChatCompletionsTransport.m; path = Source/Networking/PCChatCompletionsTransport.m; sourceTree = "<group>"; };
+		E85400000000000000000001 /* PCTargetABI.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCTargetABI.h; path = Source/BinaryLab/PCTargetABI.h; sourceTree = "<group>"; };
+		E85400000000000000000002 /* PCTargetABI.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCTargetABI.c; path = Source/BinaryLab/PCTargetABI.c; sourceTree = "<group>"; };
+		E85400000000000000000003 /* PCPPCSemanticAnalyzer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCPPCSemanticAnalyzer.h; path = Source/BinaryLab/PCPPCSemanticAnalyzer.h; sourceTree = "<group>"; };
+		E85400000000000000000004 /* PCPPCSemanticAnalyzer.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCPPCSemanticAnalyzer.c; path = Source/BinaryLab/PCPPCSemanticAnalyzer.c; sourceTree = "<group>"; };
+		E85400000000000000000005 /* PCBinaryLabStaticEvidenceManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabStaticEvidenceManager.h; path = Source/BinaryLab/PCBinaryLabStaticEvidenceManager.h; sourceTree = "<group>"; };
+		E85400000000000000000006 /* PCBinaryLabStaticEvidenceManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabStaticEvidenceManager.m; path = Source/BinaryLab/PCBinaryLabStaticEvidenceManager.m; sourceTree = "<group>"; };
+		E85400000000000000000007 /* PCBinaryLabProcessRunner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabProcessRunner.h; path = Source/BinaryLab/PCBinaryLabProcessRunner.h; sourceTree = "<group>"; };
+		E85400000000000000000008 /* PCBinaryLabProcessRunner.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabProcessRunner.m; path = Source/BinaryLab/PCBinaryLabProcessRunner.m; sourceTree = "<group>"; };
+		E85400000000000000000009 /* PCRuntimeTraceAnalyzer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCRuntimeTraceAnalyzer.h; path = Source/BinaryLab/PCRuntimeTraceAnalyzer.h; sourceTree = "<group>"; };
+		E8540000000000000000000A /* PCRuntimeTraceAnalyzer.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCRuntimeTraceAnalyzer.c; path = Source/BinaryLab/PCRuntimeTraceAnalyzer.c; sourceTree = "<group>"; };
+		E8540000000000000000000B /* PCBinaryLabObservationManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabObservationManager.h; path = Source/BinaryLab/PCBinaryLabObservationManager.h; sourceTree = "<group>"; };
+		E8540000000000000000000C /* PCBinaryLabObservationManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabObservationManager.m; path = Source/BinaryLab/PCBinaryLabObservationManager.m; sourceTree = "<group>"; };
+		E8540000000000000000000D /* PCConcurrencyAnalyzer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCConcurrencyAnalyzer.h; path = Source/BinaryLab/PCConcurrencyAnalyzer.h; sourceTree = "<group>"; };
+		E8540000000000000000000E /* PCConcurrencyAnalyzer.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCConcurrencyAnalyzer.c; path = Source/BinaryLab/PCConcurrencyAnalyzer.c; sourceTree = "<group>"; };
+		E8540000000000000000000F /* PCBinaryLabConcurrencyManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabConcurrencyManager.h; path = Source/BinaryLab/PCBinaryLabConcurrencyManager.h; sourceTree = "<group>"; };
+		E85400000000000000000010 /* PCBinaryLabConcurrencyManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabConcurrencyManager.m; path = Source/BinaryLab/PCBinaryLabConcurrencyManager.m; sourceTree = "<group>"; };
+		E85400000000000000000011 /* PCBinaryLabAutonomyManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCBinaryLabAutonomyManager.h; path = Source/BinaryLab/PCBinaryLabAutonomyManager.h; sourceTree = "<group>"; };
+		E85400000000000000000012 /* PCBinaryLabAutonomyManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCBinaryLabAutonomyManager.m; path = Source/BinaryLab/PCBinaryLabAutonomyManager.m; sourceTree = "<group>"; };
+		E85710000000000000000001 /* PCEpistemicRecordStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCEpistemicRecordStore.h; path = Source/Epistemic/PCEpistemicRecordStore.h; sourceTree = "<group>"; };
+		E85710000000000000000002 /* PCEpistemicRecordStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCEpistemicRecordStore.m; path = Source/Epistemic/PCEpistemicRecordStore.m; sourceTree = "<group>"; };
+		B6C100000000000000000001 /* Source/Epistemic/PCEpistemicRecordStore+ReferenceFacts.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Source/Epistemic/PCEpistemicRecordStore+ReferenceFacts.m"; sourceTree = "<group>"; };
+		C7A710000000000000000001 /* PCEpistemicConsequenceCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCEpistemicConsequenceCore.h; path = Source/Epistemic/PCEpistemicConsequenceCore.h; sourceTree = "<group>"; };
+		C7A710000000000000000002 /* PCEpistemicConsequenceCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCEpistemicConsequenceCore.c; path = Source/Epistemic/PCEpistemicConsequenceCore.c; sourceTree = "<group>"; };
+		E85810000000000000000001 /* PCPPCFailureClassifier.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCPPCFailureClassifier.h; path = Source/BinaryLab/PCPPCFailureClassifier.h; sourceTree = "<group>"; };
+		E85810000000000000000002 /* PCPPCFailureClassifier.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = PCPPCFailureClassifier.c; path = Source/BinaryLab/PCPPCFailureClassifier.c; sourceTree = "<group>"; };
+		E85910000000000000000001 /* PCCrashEvidenceStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCCrashEvidenceStore.h; path = Source/Runtime/PCCrashEvidenceStore.h; sourceTree = "<group>"; };
+		E85910000000000000000002 /* PCCrashEvidenceStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCCrashEvidenceStore.m; path = Source/Runtime/PCCrashEvidenceStore.m; sourceTree = "<group>"; };
+		F2A200113057B00000C0DE01 /* PCReferenceResolver.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCReferenceResolver.h; path = Source/BinaryLab/PCReferenceResolver.h; sourceTree = "<group>"; };
+		F2A200123057B00000C0DE01 /* PCReferenceResolver.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCReferenceResolver.m; path = Source/BinaryLab/PCReferenceResolver.m; sourceTree = "<group>"; };
+		F2A300133057C00000C0DE01 /* PCInvestigationIntentLayer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCInvestigationIntentLayer.h; path = Source/BinaryLab/PCInvestigationIntentLayer.h; sourceTree = "<group>"; };
+		F2A300143057C00000C0DE01 /* PCInvestigationIntentLayer.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCInvestigationIntentLayer.m; path = Source/BinaryLab/PCInvestigationIntentLayer.m; sourceTree = "<group>"; };
+		1A1F10000000000000000001 /* Source/Changes/PCDurableFile.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Changes/PCDurableFile.c; sourceTree = "<group>"; };
+		1A1F10000000000000000002 /* Source/Changes/PCDurableFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Changes/PCDurableFile.h; sourceTree = "<group>"; };
+		1A1F10000000000000000003 /* Source/Workspace/PCTextStreamCore.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = Source/Workspace/PCTextStreamCore.c; sourceTree = "<group>"; };
+		1A1F10000000000000000004 /* Source/Workspace/PCTextStreamCore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Workspace/PCTextStreamCore.h; sourceTree = "<group>"; };
+		1A1F10000000000000000005 /* Source/Stage16/PCFaultPoint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Source/Stage16/PCFaultPoint.h; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A20000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000001 /* Cocoa.framework in Frameworks */,
+				A00000000000000000000002 /* CoreServices.framework in Frameworks */,
+				A00000000000000000000003 /* Security.framework in Frameworks */,
+				D354C717302A1DCC0037CEA9 /* libwolfssl.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A30000000000000000000001 /* Pantheon Code */ = {
+			isa = PBXGroup;
+			children = (
+				B1C100000000000000000008 /* Source/Application/PCConductorUIAdapter.m */,
+				B1C100000000000000000001 /* Source/Conductor/PCConductorCore.c */,
+				B1C100000000000000000026 /* Source/Conductor/PCConductorBinding.c */,
+				B1C100000000000000000025 /* Source/Conductor/PCConductorPermission.c */,
+				B1C100000000000000000024 /* Source/Conductor/PCConductorTerminal.c */,
+				B1C100000000000000000023 /* Source/Conductor/PCConductorPending.c */,
+				B1C100000000000000000022 /* Source/Epistemic/PCEvidenceIntegrityCore.c */,
+				B1C100000000000000000021 /* Source/Stage16/PCActionIdentity.m */,
+				B1C100000000000000000020 /* Source/Stage16/PCActionIdentity.c */,
+				B1C100000000000000000014 /* Source/Conductor/PCConductorCheckpoint.c */,
+				B1C100000000000000000013 /* Source/Conductor/PCConductorRefs.c */,
+				B1C100000000000000000012 /* Source/Conductor/PCConductorPaging.c */,
+				B1C100000000000000000011 /* Source/Conductor/PCConductorGatewayCore.c */,
+				B1C100000000000000000010 /* Source/Conductor/PCConductorGateway.m */,
+				B1C100000000000000000002 /* Source/Conductor/PCConductorRecord.c */,
+				B1C100000000000000000003 /* Source/Conductor/PCConductorCalls.c */,
+				B1C100000000000000000004 /* Source/Conductor/PCConductorNotebook.c */,
+				B1C100000000000000000099 /* Source/Conductor/PCConductorObservations.m */,
+				B1C100000000000000000005 /* Source/Conductor/PCConductor.m */,
+				B1C100000000000000000006 /* Source/Conductor/PCConductorLiveProvider.m */,
+				B1C100000000000000000007 /* Source/Tools/PCCapabilityDefinitions.m */,
+				D3B1F3BE3046AED90072C173 /* PCScientificObservationCanonicalizer.h */,
+				D3861EF2303487700049D5EE /* PCCommandsPane.h */,
+				D3861EF3303487700049D5EE /* PCCommandsPane.m */,
+				D3861EF4303487700049D5EE /* PCRuntimePane.h */,
+				D3861EF5303487700049D5EE /* PCRuntimePane.m */,
+				D3C901103035A00000C0DE01 /* PCDebuggerPane.h */,
+				D3C901113035A00000C0DE01 /* PCDebuggerPane.m */,
+				D3861EF6303487700049D5EE /* PCTerminalPane.h */,
+				D3861EF7303487700049D5EE /* PCTerminalPane.m */,
+				D3861EEC303487600049D5EE /* PCCommandPolicy.h */,
+				D3861EED303487600049D5EE /* PCCommandPolicy.m */,
+				D3861EEE303487600049D5EE /* PCEnvironmentInspector.h */,
+				D3861EEF303487600049D5EE /* PCEnvironmentInspector.m */,
+				D3861ED7303487420049D5EE /* PCRuntimeHistoryStore.h */,
+				D3C901123035A00000C0DE01 /* PCRuntimeScenarioStore.h */,
+				D3C901133035A00000C0DE01 /* PCRuntimeScenarioStore.m */,
+				D3861EDD303487520049D5EE /* PCCommandHistoryStore.h */,
+				D3861EDE303487520049D5EE /* PCCommandHistoryStore.m */,
+				D3861EDF303487520049D5EE /* PCCommandRecord.h */,
+				D3861EE0303487520049D5EE /* PCCommandRecord.m */,
+				D3861EE1303487520049D5EE /* PCCommandRunner.h */,
+				D3861EE2303487520049D5EE /* PCCommandRunner.m */,
+				D3861EE3303487520049D5EE /* PCTerminalANSIParser.h */,
+				D3861EE4303487520049D5EE /* PCTerminalANSIParser.m */,
+				D3861EE5303487520049D5EE /* PCTerminalSession.h */,
+				D3861EE6303487520049D5EE /* PCTerminalSession.m */,
+				D3861ED8303487420049D5EE /* PCRuntimeHistoryStore.m */,
+				E85910000000000000000001 /* PCCrashEvidenceStore.h */,
+				E85910000000000000000002 /* PCCrashEvidenceStore.m */,
+				D3861ED9303487420049D5EE /* PCRuntimeManager.h */,
+				D3861EDA303487420049D5EE /* PCRuntimeManager.m */,
+				D3861ED4303487350049D5EE /* PCBuildSystemDiscovery.h */,
+				D3861ED5303487350049D5EE /* PCBuildSystemDiscovery.m */,
+				D3861ED1303487280049D5EE /* PCProcessLauncher.h */,
+				E8D180000000000000000001 /* PCProcessSpawn.h */,
+				D3861ED2303487280049D5EE /* PCProcessLauncher.m */,
+				D3861ECE303487190049D5EE /* PCChangesPane.h */,
+				D3861ECF303487190049D5EE /* PCChangesPane.m */,
+				D3861ECC3034870E0049D5EE /* PCHelpWindowController.m */,
+				D3A152DA302DA26E00DC75A6 /* PCProjectOutlineView.h */,
+				D3A152DB302DA26E00DC75A6 /* PCProjectOutlineView.m */,
+				D3A152C1302D946300DC75A6 /* PCXcodePresenceMonitor.h */,
+				D3A152C2302D946300DC75A6 /* PCXcodePresenceMonitor.m */,
+				D39EEBA8302CFA6000D1EEE6 /* Credits.rtf */,
+				D48E1F000000000000000001 /* PantheonHelp.txt */,
+				D39EEBA9302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns */,
+				D39EEBAD302CFA6000D1EEE6 /* Icons */,
+				D39EEB9C302CF9AB00D1EEE6 /* PCHelpWindowController.h */,
+				D38B1382302CD242006738CE /* PCWorkspaceIdentity.h */,
+				D38B1383302CD242006738CE /* PCWorkspaceIdentity.m */,
+				D38B1377302CCEDC006738CE /* PCTaskHistoryStore.h */,
+				D38B1378302CCEDC006738CE /* PCTaskHistoryStore.m */,
+				D38B1374302CCECC006738CE /* PCTasksPane.h */,
+				D38B1375302CCECC006738CE /* PCTasksPane.m */,
+				D38B1A01302CCECC006738CE /* PCInvestigationPanes.h */,
+				D38B1A02302CCECC006738CE /* PCInvestigationPanes.m */,
+				F17A00000000000000000002 /* Source/UI/PCExecutionPresentation.h */,
+				F17A00000000000000000003 /* Source/UI/PCExecutionPresentation.c */,
+				D38B1367302CCAAB006738CE /* PCBuildHistoryStore.h */,
+				D38B1368302CCAAB006738CE /* PCBuildHistoryStore.m */,
+				D38B1361302CCA9C006738CE /* PCBuildHistoryPane.h */,
+				D38B1362302CCA9C006738CE /* PCBuildHistoryPane.m */,
+				D38B1339302CB9D6006738CE /* PCProblemsPane.h */,
+				D38B133A302CB9D6006738CE /* PCProblemsPane.m */,
+				D38B133B302CB9D6006738CE /* PCProjectSearchPane.h */,
+				D38B133C302CB9D6006738CE /* PCProjectSearchPane.m */,
+				D38B1336302CB9C9006738CE /* PCProjectSearchOperation.h */,
+				D38B1337302CB9C9006738CE /* PCProjectSearchOperation.m */,
+				D38B132E302CB4F0006738CE /* PCSelectionHighlighter.h */,
+				D38B132F302CB4F0006738CE /* PCSelectionHighlighter.m */,
+				D38B130D302CAB22006738CE /* PCSyntaxHighlighter.h */,
+				D38B130E302CAB22006738CE /* PCSyntaxHighlighter.m */,
+				D38B12E9302C9D06006738CE /* PCLineNumberRulerView.h */,
+				D38B12EA302C9D06006738CE /* PCLineNumberRulerView.m */,
+				D38B12EB302C9D06006738CE /* PCSourceTextView.h */,
+				D38B12EC302C9D06006738CE /* PCSourceTextView.m */,
+				D38B12E1302C8A43006738CE /* PCProjectNavigatorCell.h */,
+				D38B12E2302C8A43006738CE /* PCProjectNavigatorCell.m */,
+				D38B12D5302C858F006738CE /* PCSourceDocument.h */,
+				D38B12D6302C858F006738CE /* PCSourceDocument.m */,
+				D38B12D2302C857A006738CE /* PCProjectNode.h */,
+				D38B12D3302C857A006738CE /* PCProjectNode.m */,
+				D38DA118302BC9A50000D378 /* PCBuildDiagnosticParser.h */,
+				D38DA119302BC9A50000D378 /* PCBuildDiagnosticParser.m */,
+				D3891778302B6E6800BD074D /* PCPatchMatcher.h */,
+				D3891779302B6E6800BD074D /* PCPatchMatcher.m */,
+				A10000000000000000000005 /* Info.plist */,
+				A10000000000000000000006 /* PantheonCode_Prefix.pch */,
+				A10000000000000000000010 /* main.m */,
+				F16A30000000000000000001 /* Stage16 */,
+				D3CA00203036B00000C0DE01 /* BinaryLab */,
+				D3CB00203036C00000C0DE01 /* Epistemic */,
+				D3C900203034900000C0DE01 /* Debugger */,
+				A30000000000000000000010 /* Application */,
+				A30000000000000000000011 /* Workspace */,
+				A30000000000000000000012 /* Changes */,
+				A30000000000000000000013 /* Tools */,
+				A30000000000000000000014 /* Build */,
+				A3000000000000000000001A /* AI */,
+				A3000000000000000000001B /* JSON */,
+				A3000000000000000000001C /* Networking */,
+				A30000000000000000000019 /* Security */,
+				A3000000000000000000001D /* ThirdParty */,
+				A3000000000000000000001E /* Build Tools */,
+				A30000000000000000000016 /* Documentation */,
+				A30000000000000000000017 /* Frameworks */,
+				A30000000000000000000018 /* Products */,
+			);
+			name = "Pantheon Code";
+			sourceTree = "<group>";
+		};
+		F16A30000000000000000001 /* Stage16 */ = {
+			isa = PBXGroup;
+			children = (
+				F16A10000000000000000001 /* Source/Stage16/PCStage16Vocabulary.h */,
+				F16B10000000000000000001 /* Source/Stage16/PCLineageCore.h */,
+				F16B10000000000000000002 /* Source/Stage16/PCLineageCore.c */,
+				1A1F10000000000000000005 /* Source/Stage16/PCFaultPoint.h */,
+				1A1F10000000000000000004 /* Source/Workspace/PCTextStreamCore.h */,
+				1A1F10000000000000000003 /* Source/Workspace/PCTextStreamCore.c */,
+				1A1F10000000000000000002 /* Source/Changes/PCDurableFile.h */,
+				1A1F10000000000000000001 /* Source/Changes/PCDurableFile.c */,
+				F16B10000000000000000003 /* Source/Stage16/PCLineageOwner.h */,
+				F16B10000000000000000004 /* Source/Stage16/PCLineageOwner.m */,
+				F16C10000000000000000001 /* Source/Stage16/PCTransactionCore.h */,
+				F16C10000000000000000002 /* Source/Stage16/PCTransactionCore.c */,
+				F16C10000000000000000005 /* Source/Stage16/PCRefusalRouter.h */,
+				F16C10000000000000000006 /* Source/Stage16/PCRefusalRouter.c */,
+				E17000000000000000000001 /* PCIdentity.c */,
+				E17500000000000000000001 /* PCReconstructionRecordPolicy.c */,
+				A16C10000000000000000001 /* Source/Stage16/PCRefusalProvenance.h */,
+				A16C10000000000000000002 /* Source/Stage16/PCMutationJournal.h */,
+				A16C10000000000000000003 /* Source/Stage16/PCMutationJournal.c */,
+				A16C10000000000000000004 /* Source/Tools/PCRefusalDeclaration.h */,
+				A16C10000000000000000005 /* Source/Tools/PCRefusalDeclaration.m */,
+				A16C10000000000000000006 /* Source/Agent/PCSourceTreeFingerprint.h */,
+				F16C10000000000000000003 /* Source/Stage16/PCTransactionAdapter.h */,
+				F16C10000000000000000004 /* Source/Stage16/PCTransactionAdapter.m */,
+				F16D10000000000000000001 /* Source/Stage16/PCScientificAuthorityCore.h */,
+				F16D10000000000000000002 /* Source/Stage16/PCScientificAuthorityCore.c */,
+				F16E10000000000000000001 /* Source/Stage16/PCStage16Record.h */,
+				F16E10000000000000000002 /* Source/Stage16/PCStage16Record.c */,
+				F16E10000000000000000003 /* Source/Stage16/PCResourceLedgerCore.h */,
+				F16E10000000000000000004 /* Source/Stage16/PCResourceLedgerCore.c */,
+				F16F10000000000000000007 /* Source/Stage16/PCLineageOrchestration.h */,
+				F16F10000000000000000008 /* Source/Stage16/PCLineageOrchestration.c */,
+				F13C10000000000000000003 /* Source/Stage16/PCBinaryLabFreshness.h */,
+				F13C10000000000000000004 /* Source/Stage16/PCBinaryLabFreshness.c */,
+				F14C10000000000000000001 /* Source/BinaryLab/PCBinaryLabMutationSemantics.h */,
+				F14C10000000000000000002 /* Source/BinaryLab/PCBinaryLabMutationSemantics.c */,
+				A2BF10000000000000000001 /* Source/BinaryLab/PCBoundedFileRead.h */,
+				A2BF10000000000000000002 /* Source/BinaryLab/PCBoundedFileRead.c */,
+				I1CC10000000000000000001 /* Source/BinaryLab/PCConclusionConditions.h */,
+				I1CC10000000000000000002 /* Source/BinaryLab/PCConclusionConditions.c */,
+				F58010000000000000000001 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.h */,
+				F58010000000000000000002 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.c */,
+				F58010000000000000000003 /* Source/BinaryLab/PCBinaryLabInvocationQualification.c */,
+				F17100000000000000000003 /* Source/Stage16/PCAcquisitionCore.h */,
+				F17100000000000000000004 /* Source/Stage16/PCAcquisitionCore.c */,
+				B5C100000000000000000001 /* Source/Stage16/PCAcquisitionReceipt.c */,
+				B5C100000000000000000002 /* Source/Stage16/PCAcquisitionReceipt.h */,
+				F16F1000000000000000000D /* Source/Stage16/PCLineageHistory.h */,
+				F16F1000000000000000000E /* Source/Stage16/PCLineageHistory.m */,
+				F16E10000000000000000005 /* Source/Stage16/PCResourceLedger.h */,
+				F16E10000000000000000006 /* Source/Stage16/PCResourceLedger.m */,
+			);
+			name = Stage16;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000010 /* Application */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000021 /* Source/Application/PCAppDelegate.h */,
+				A10000000000000000000011 /* Source/Application/PCAppDelegate.m */,
+				A1000000000000000000002C /* Source/Application/PCPreferencesWindowController.h */,
+				A1000000000000000000001C /* Source/Application/PCPreferencesWindowController.m */,
+				A10000000000000000000022 /* Source/Application/PCMainWindowController.h */,
+				A10000000000000000000012 /* Source/Application/PCMainWindowController.m */,
+			);
+			name = Application;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000011 /* Workspace */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000023 /* Source/Workspace/PCWorkspace.h */,
+				A10000000000000000000013 /* Source/Workspace/PCWorkspace.m */,
+				A10000000000000000000024 /* Source/Workspace/PCWorkspaceWatcher.h */,
+				A10000000000000000000014 /* Source/Workspace/PCWorkspaceWatcher.m */,
+			);
+			name = Workspace;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000012 /* Changes */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000025 /* Source/Changes/PCChangeLedger.h */,
+				A10000000000000000000015 /* Source/Changes/PCChangeLedger.m */,
+				A10000000000000000000026 /* Source/Changes/PCFileTransaction.h */,
+				A10000000000000000000016 /* Source/Changes/PCFileTransaction.m */,
+			);
+			name = Changes;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000013 /* Tools */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000027 /* Source/Tools/PCToolExecutor.h */,
+				A10000000000000000000017 /* Source/Tools/PCToolExecutor.m */,
+				B6C100000000000000000003 /* Source/Tools/PCToolExecutor+ReferenceFacts.m */,
+				F16A10000000000000000002 /* Source/Tools/PCCapabilityAuthority.h */,
+				F16A10000000000000000003 /* Source/Tools/PCCapabilityAuthority.c */,
+				F16A10000000000000000004 /* Source/Tools/PCCapabilityRegistry.h */,
+				F16A10000000000000000005 /* Source/Tools/PCCapabilityRegistry.m */,
+				A10000000000000000000028 /* Source/Tools/PCPolicyEngine.h */,
+				A10000000000000000000018 /* Source/Tools/PCPolicyEngine.m */,
+			);
+			name = Tools;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000014 /* Build */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000029 /* Source/Build/PCBuildManager.h */,
+				A10000000000000000000019 /* Source/Build/PCBuildManager.m */,
+				A1000000000000000000002A /* Source/Build/PCBuildOperation.h */,
+				A1000000000000000000001A /* Source/Build/PCBuildOperation.m */,
+			);
+			name = Build;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000016 /* Documentation */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000030 /* README.md */,
+				A10000000000000000000031 /* BUILDING.md */,
+				A10000000000000000000032 /* CHARTER-CURRENT.md */,
+			);
+			name = Documentation;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000017 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* Cocoa.framework */,
+				A10000000000000000000002 /* CoreServices.framework */,
+				A10000000000000000000003 /* Security.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000018 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* Pantheon Code.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A30000000000000000000019 /* Security */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000002D /* Source/Security/PCKeychain.h */,
+				A1000000000000000000001D /* Source/Security/PCKeychain.m */,
+			);
+			name = Security;
+			sourceTree = "<group>";
+		};
+		A3000000000000000000001A /* AI */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000002E /* Source/AI/PCAIProviderRegistry.h */,
+				A1000000000000000000001E /* Source/AI/PCAIProviderRegistry.m */,
+				A10000000000000000000034 /* Source/AI/PCModelDiscoveryOperation.h */,
+				A10000000000000000000033 /* Source/AI/PCModelDiscoveryOperation.m */,
+			);
+			name = AI;
+			sourceTree = "<group>";
+		};
+		A3000000000000000000001B /* JSON */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000002F /* Source/JSON/PCJSON.h */,
+				A1000000000000000000001F /* Source/JSON/PCJSON.m */,
+			);
+			name = JSON;
+			sourceTree = "<group>";
+		};
+		A3000000000000000000001C /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				D3EEE8EC302A3EC300E2F1A6 /* PCChatCompletionsTransport.h */,
+				D3EEE8ED302A3EC300E2F1A6 /* PCChatCompletionsTransport.m */,
+				A10000000000000000000035 /* Source/Networking/PCHTTPClient.h */,
+				A10000000000000000000020 /* Source/Networking/PCHTTPClient.m */,
+				D3D600113037A00000C0DE01 /* PCWebResearchManager.h */,
+				D3D600123037A00000C0DE01 /* PCWebResearchManager.m */,
+			);
+			name = Networking;
+			sourceTree = "<group>";
+		};
+		A3000000000000000000001D /* ThirdParty */ = {
+			isa = PBXGroup;
+			children = (
+				D354C716302A1DCC0037CEA9 /* libwolfssl.a */,
+				A10000000000000000000037 /* Source/ThirdParty/Resources/cacert.pem */,
+				A10000000000000000000038 /* ThirdParty/wolfssl-5.7.6-release.tar.gz */,
+			);
+			name = ThirdParty;
+			sourceTree = "<group>";
+		};
+		A3000000000000000000001E /* Build Tools */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000036 /* Tools/build-wolfssl-leopard-native.sh */,
+			);
+			name = "Build Tools";
+			sourceTree = "<group>";
+		};
+		D3C900203034900000C0DE01 /* Debugger */ = {
+			isa = PBXGroup;
+			children = (
+				D3C900113034900000C0DE01 /* PCDebuggerMIParser.h */,
+				D3C900123034900000C0DE01 /* PCDebuggerMIParser.m */,
+				D3C900133034900000C0DE01 /* PCDebuggerHistoryStore.h */,
+				D3C900143034900000C0DE01 /* PCDebuggerHistoryStore.m */,
+				D3C900153034900000C0DE01 /* PCDebuggerManager.h */,
+				D3C900163034900000C0DE01 /* PCDebuggerManager.m */,
+			);
+			name = Debugger;
+			sourceTree = "<group>";
+		};
+		D3CA00203036B00000C0DE01 /* BinaryLab */ = {
+			isa = PBXGroup;
+			children = (
+				D3CA00113036B00000C0DE01 /* PCBinaryLabManager.h */,
+				D3CA00123036B00000C0DE01 /* PCBinaryLabManager.m */,
+				FAF000020000000000000001 /* PCPharosContract.m */,
+				FAF000020000000000000002 /* PCPharosContract.h */,
+				B6C100000000000000000002 /* Source/BinaryLab/PCBinaryLabManager+ReferenceFacts.m */,
+				F16A10000000000000000006 /* PCBinaryLabReconstructionManager.h */,
+				F16A10000000000000000007 /* PCBinaryLabReconstructionManager.m */,
+				F2A200113057B00000C0DE01 /* PCReferenceResolver.h */,
+				F2A200123057B00000C0DE01 /* PCReferenceResolver.m */,
+				F2A300133057C00000C0DE01 /* PCInvestigationIntentLayer.h */,
+				F2A300143057C00000C0DE01 /* PCInvestigationIntentLayer.m */,
+				D3E80011303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.h */,
+				D3E80012303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.m */,
+				D3E90011303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.h */,
+				D3E90012303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.c */,
+				E85400000000000000000001 /* PCTargetABI.h */,
+				E85400000000000000000002 /* PCTargetABI.c */,
+				E85400000000000000000003 /* PCPPCSemanticAnalyzer.h */,
+				E85400000000000000000004 /* PCPPCSemanticAnalyzer.c */,
+				E85400000000000000000005 /* PCBinaryLabStaticEvidenceManager.h */,
+				E85400000000000000000006 /* PCBinaryLabStaticEvidenceManager.m */,
+				E85400000000000000000007 /* PCBinaryLabProcessRunner.h */,
+				E85400000000000000000008 /* PCBinaryLabProcessRunner.m */,
+				E85400000000000000000009 /* PCRuntimeTraceAnalyzer.h */,
+				E8540000000000000000000A /* PCRuntimeTraceAnalyzer.c */,
+				E8540000000000000000000B /* PCBinaryLabObservationManager.h */,
+				E8540000000000000000000C /* PCBinaryLabObservationManager.m */,
+				E85810000000000000000001 /* PCPPCFailureClassifier.h */,
+				E85810000000000000000002 /* PCPPCFailureClassifier.c */,
+				E8540000000000000000000D /* PCConcurrencyAnalyzer.h */,
+				E8540000000000000000000E /* PCConcurrencyAnalyzer.c */,
+				E8540000000000000000000F /* PCBinaryLabConcurrencyManager.h */,
+				E85400000000000000000010 /* PCBinaryLabConcurrencyManager.m */,
+				E85400000000000000000011 /* PCBinaryLabAutonomyManager.h */,
+				E85400000000000000000012 /* PCBinaryLabAutonomyManager.m */,
+			);
+			name = BinaryLab;
+			sourceTree = "<group>";
+		};
+		D3CB00203036C00000C0DE01 /* Epistemic */ = {
+			isa = PBXGroup;
+			children = (
+				D3CB00113036C00000C0DE01 /* PCEpistemicLedger.h */,
+				D3CB00123036C00000C0DE01 /* PCEpistemicLedger.m */,
+				E85710000000000000000001 /* PCEpistemicRecordStore.h */,
+				E85710000000000000000002 /* PCEpistemicRecordStore.m */,
+				B6C100000000000000000001 /* Source/Epistemic/PCEpistemicRecordStore+ReferenceFacts.m */,
+				C7A710000000000000000001 /* PCEpistemicConsequenceCore.h */,
+				C7A710000000000000000002 /* PCEpistemicConsequenceCore.c */,
+			);
+			name = Epistemic;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		B10000000000000000000001 /* Copy release documents */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "sh \"$SRCROOT/Tools/copy-release-documents.sh\" \"$SRCROOT\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+			name = "Copy release documents";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		A40000000000000000000001 /* Pantheon Code */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000000000000000000001 /* Build configuration list for PBXNativeTarget "Pantheon Code" */;
+			buildPhases = (
+				A20000000000000000000002 /* Resources */,
+				A20000000000000000000003 /* Sources */,
+				A20000000000000000000001 /* Frameworks */,
+				B10000000000000000000001 /* Copy release documents */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Pantheon Code";
+			productInstallPath = "$(HOME)/Applications";
+			productName = "Pantheon Code";
+			productReference = A10000000000000000000004 /* Pantheon Code.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A50000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = A80000000000000000000002 /* Build configuration list for PBXProject "PantheonCode" */;
+			compatibilityVersion = "Xcode 3.1";
+			hasScannedForEncodings = 1;
+			mainGroup = A30000000000000000000001 /* Pantheon Code */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A40000000000000000000001 /* Pantheon Code */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A20000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000022 /* Source/ThirdParty/Resources/cacert.pem in Resources */,
+				D39EEBAA302CFA6000D1EEE6 /* Credits.rtf in Resources */,
+				D48E1F000000000000000002 /* PantheonHelp.txt in Resources */,
+				D39EEBAB302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns in Resources */,
+				D39EEBAC302CFA6000D1EEE6 /* Icons in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A20000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1C000000000000000000008 /* Source/Application/PCConductorUIAdapter.m in Sources */,
+				B1C000000000000000000001 /* Source/Conductor/PCConductorCore.c in Sources */,
+				B1C000000000000000000026 /* Source/Conductor/PCConductorBinding.c in Sources */,
+				B1C000000000000000000025 /* Source/Conductor/PCConductorPermission.c in Sources */,
+				B1C000000000000000000024 /* Source/Conductor/PCConductorTerminal.c in Sources */,
+				B1C000000000000000000023 /* Source/Conductor/PCConductorPending.c in Sources */,
+				B1C000000000000000000022 /* Source/Epistemic/PCEvidenceIntegrityCore.c in Sources */,
+				B1C000000000000000000021 /* Source/Stage16/PCActionIdentity.m in Sources */,
+				B1C000000000000000000020 /* Source/Stage16/PCActionIdentity.c in Sources */,
+				B1C000000000000000000014 /* Source/Conductor/PCConductorCheckpoint.c in Sources */,
+				B1C000000000000000000013 /* Source/Conductor/PCConductorRefs.c in Sources */,
+				B1C000000000000000000012 /* Source/Conductor/PCConductorPaging.c in Sources */,
+				B1C000000000000000000011 /* Source/Conductor/PCConductorGatewayCore.c in Sources */,
+				B1C000000000000000000010 /* Source/Conductor/PCConductorGateway.m in Sources */,
+				B1C000000000000000000002 /* Source/Conductor/PCConductorRecord.c in Sources */,
+				B1C000000000000000000003 /* Source/Conductor/PCConductorCalls.c in Sources */,
+				B1C000000000000000000004 /* Source/Conductor/PCConductorNotebook.c in Sources */,
+				B1C000000000000000000099 /* Source/Conductor/PCConductorObservations.m in Sources */,
+				B1C000000000000000000005 /* Source/Conductor/PCConductor.m in Sources */,
+				B1C000000000000000000006 /* Source/Conductor/PCConductorLiveProvider.m in Sources */,
+				B1C000000000000000000007 /* Source/Tools/PCCapabilityDefinitions.m in Sources */,
+				A00000000000000000000010 /* main.m in Sources */,
+				D3C900013034900000C0DE01 /* PCDebuggerMIParser.m in Sources */,
+				D3C900023034900000C0DE01 /* PCDebuggerHistoryStore.m in Sources */,
+				D3C900033034900000C0DE01 /* PCDebuggerManager.m in Sources */,
+				D3C901013035A00000C0DE01 /* PCDebuggerPane.m in Sources */,
+				D3CA00013036B00000C0DE01 /* PCBinaryLabManager.m in Sources */,
+				FAF000010000000000000001 /* PCPharosContract.m in Sources */,
+				B6C000000000000000000002 /* Source/BinaryLab/PCBinaryLabManager+ReferenceFacts.m in Sources */,
+				F16A00000000000000000003 /* PCBinaryLabReconstructionManager.m in Sources */,
+				F2A200013057B00000C0DE01 /* PCReferenceResolver.m in Sources */,
+				F2A300023057C00000C0DE01 /* PCInvestigationIntentLayer.m in Sources */,
+				D3E80001303A800000C0DE01 /* PCBinaryLabExternalEvidenceManager.m in Sources */,
+				D3E90001303A900000C0DE01 /* PCDyldSharedCacheAnalyzer.c in Sources */,
+				E85500000000000000000001 /* PCTargetABI.c in Sources */,
+				E85500000000000000000002 /* PCPPCSemanticAnalyzer.c in Sources */,
+				E85500000000000000000003 /* PCBinaryLabStaticEvidenceManager.m in Sources */,
+				E85500000000000000000004 /* PCBinaryLabProcessRunner.m in Sources */,
+				E85500000000000000000005 /* PCRuntimeTraceAnalyzer.c in Sources */,
+				E85500000000000000000006 /* PCBinaryLabObservationManager.m in Sources */,
+				E85800000000000000000001 /* PCPPCFailureClassifier.c in Sources */,
+				E85900000000000000000001 /* PCCrashEvidenceStore.m in Sources */,
+				E85500000000000000000007 /* PCConcurrencyAnalyzer.c in Sources */,
+				E85500000000000000000008 /* PCBinaryLabConcurrencyManager.m in Sources */,
+				E85500000000000000000009 /* PCBinaryLabAutonomyManager.m in Sources */,
+				D3CB00013036C00000C0DE01 /* PCEpistemicLedger.m in Sources */,
+				E85700000000000000000001 /* PCEpistemicRecordStore.m in Sources */,
+				B6C000000000000000000001 /* Source/Epistemic/PCEpistemicRecordStore+ReferenceFacts.m in Sources */,
+				C7A700000000000000000001 /* PCEpistemicConsequenceCore.c in Sources */,
+				D3C901023035A00000C0DE01 /* PCRuntimeScenarioStore.m in Sources */,
+				A00000000000000000000011 /* Source/Application/PCAppDelegate.m in Sources */,
+				A00000000000000000000012 /* Source/Application/PCMainWindowController.m in Sources */,
+				A00000000000000000000013 /* Source/Workspace/PCWorkspace.m in Sources */,
+				A00000000000000000000014 /* Source/Workspace/PCWorkspaceWatcher.m in Sources */,
+				A00000000000000000000015 /* Source/Changes/PCChangeLedger.m in Sources */,
+				A00000000000000000000016 /* Source/Changes/PCFileTransaction.m in Sources */,
+				A00000000000000000000017 /* Source/Tools/PCToolExecutor.m in Sources */,
+				B6C000000000000000000003 /* Source/Tools/PCToolExecutor+ReferenceFacts.m in Sources */,
+				F16A00000000000000000001 /* Source/Tools/PCCapabilityAuthority.c in Sources */,
+				F16A00000000000000000002 /* Source/Tools/PCCapabilityRegistry.m in Sources */,
+				F16B00000000000000000001 /* Source/Stage16/PCLineageCore.c in Sources */,
+				1A1F00000000000000000003 /* Source/Workspace/PCTextStreamCore.c in Sources */,
+				1A1F00000000000000000001 /* Source/Changes/PCDurableFile.c in Sources */,
+				F16B00000000000000000002 /* Source/Stage16/PCLineageOwner.m in Sources */,
+				F16C00000000000000000001 /* Source/Stage16/PCTransactionCore.c in Sources */,
+				F16C00000000000000000003 /* Source/Stage16/PCRefusalRouter.c in Sources */,
+				E17000000000000000000002 /* PCIdentity.c in Sources */,
+				E17500000000000000000002 /* PCReconstructionRecordPolicy.c in Sources */,
+				A16C00000000000000000003 /* Source/Stage16/PCMutationJournal.c in Sources */,
+				A16C00000000000000000005 /* Source/Tools/PCRefusalDeclaration.m in Sources */,
+				F16C00000000000000000002 /* Source/Stage16/PCTransactionAdapter.m in Sources */,
+				F16D00000000000000000001 /* Source/Stage16/PCScientificAuthorityCore.c in Sources */,
+				F16E00000000000000000001 /* Source/Stage16/PCStage16Record.c in Sources */,
+				F16E00000000000000000002 /* Source/Stage16/PCResourceLedgerCore.c in Sources */,
+				F16F00000000000000000004 /* Source/Stage16/PCLineageOrchestration.c in Sources */,
+				F13C00000000000000000002 /* Source/Stage16/PCBinaryLabFreshness.c in Sources */,
+				F14C00000000000000000001 /* Source/BinaryLab/PCBinaryLabMutationSemantics.c in Sources */,
+				A2BF00000000000000000001 /* Source/BinaryLab/PCBoundedFileRead.c in Sources */,
+				I1CC00000000000000000001 /* Source/BinaryLab/PCConclusionConditions.c in Sources */,
+				F58000000000000000000001 /* Source/BinaryLab/PCBinaryLabInvocationCatalogue.c in Sources */,
+				F58000000000000000000002 /* Source/BinaryLab/PCBinaryLabInvocationQualification.c in Sources */,
+				F17000000000000000000002 /* Source/Stage16/PCAcquisitionCore.c in Sources */,
+				B5C000000000000000000001 /* Source/Stage16/PCAcquisitionReceipt.c in Sources */,
+				F16F00000000000000000007 /* Source/Stage16/PCLineageHistory.m in Sources */,
+				F16E00000000000000000003 /* Source/Stage16/PCResourceLedger.m in Sources */,
+				A00000000000000000000018 /* Source/Tools/PCPolicyEngine.m in Sources */,
+				A00000000000000000000019 /* Source/Build/PCBuildManager.m in Sources */,
+				A0000000000000000000001A /* Source/Build/PCBuildOperation.m in Sources */,
+				A0000000000000000000001C /* Source/Application/PCPreferencesWindowController.m in Sources */,
+				A0000000000000000000001D /* Source/Security/PCKeychain.m in Sources */,
+				A0000000000000000000001E /* Source/AI/PCAIProviderRegistry.m in Sources */,
+				A0000000000000000000001F /* Source/JSON/PCJSON.m in Sources */,
+				A00000000000000000000020 /* Source/Networking/PCHTTPClient.m in Sources */,
+				D3D600013037A00000C0DE01 /* PCWebResearchManager.m in Sources */,
+				A00000000000000000000021 /* Source/AI/PCModelDiscoveryOperation.m in Sources */,
+				D3EEE8EE302A3EC300E2F1A6 /* PCChatCompletionsTransport.m in Sources */,
+				D389177A302B6E6800BD074D /* PCPatchMatcher.m in Sources */,
+				D38DA11A302BC9A50000D378 /* PCBuildDiagnosticParser.m in Sources */,
+				D38B12D4302C857A006738CE /* PCProjectNode.m in Sources */,
+				D38B12D7302C858F006738CE /* PCSourceDocument.m in Sources */,
+				D38B12E3302C8A43006738CE /* PCProjectNavigatorCell.m in Sources */,
+				D38B12ED302C9D06006738CE /* PCLineNumberRulerView.m in Sources */,
+				D38B12EE302C9D06006738CE /* PCSourceTextView.m in Sources */,
+				D38B130F302CAB22006738CE /* PCSyntaxHighlighter.m in Sources */,
+				D38B1330302CB4F0006738CE /* PCSelectionHighlighter.m in Sources */,
+				D38B1338302CB9C9006738CE /* PCProjectSearchOperation.m in Sources */,
+				D38B133D302CB9D6006738CE /* PCProblemsPane.m in Sources */,
+				D38B133E302CB9D6006738CE /* PCProjectSearchPane.m in Sources */,
+				D38B1365302CCA9C006738CE /* PCBuildHistoryPane.m in Sources */,
+				D38B1369302CCAAB006738CE /* PCBuildHistoryStore.m in Sources */,
+				D38B1376302CCECC006738CE /* PCTasksPane.m in Sources */,
+				D38B1A03302CCECC006738CE /* PCInvestigationPanes.m in Sources */,
+				F17A00000000000000000001 /* Source/UI/PCExecutionPresentation.c in Sources */,
+				D38B1379302CCEDC006738CE /* PCTaskHistoryStore.m in Sources */,
+				D38B1384302CD242006738CE /* PCWorkspaceIdentity.m in Sources */,
+				D3A152C3302D946300DC75A6 /* PCXcodePresenceMonitor.m in Sources */,
+				D3A152DC302DA26E00DC75A6 /* PCProjectOutlineView.m in Sources */,
+				D3861ECD3034870E0049D5EE /* PCHelpWindowController.m in Sources */,
+				D3861ED0303487190049D5EE /* PCChangesPane.m in Sources */,
+				D3861ED3303487280049D5EE /* PCProcessLauncher.m in Sources */,
+				D3861ED6303487350049D5EE /* PCBuildSystemDiscovery.m in Sources */,
+				D3861EDB303487420049D5EE /* PCRuntimeHistoryStore.m in Sources */,
+				D3861EDC303487420049D5EE /* PCRuntimeManager.m in Sources */,
+				D3861EE7303487520049D5EE /* PCCommandHistoryStore.m in Sources */,
+				D3861EE8303487520049D5EE /* PCCommandRecord.m in Sources */,
+				D3861EE9303487520049D5EE /* PCCommandRunner.m in Sources */,
+				D3861EEA303487520049D5EE /* PCTerminalANSIParser.m in Sources */,
+				D3861EEB303487520049D5EE /* PCTerminalSession.m in Sources */,
+				D3861EF0303487600049D5EE /* PCCommandPolicy.m in Sources */,
+				D3861EF1303487600049D5EE /* PCEnvironmentInspector.m in Sources */,
+				D3861EF8303487700049D5EE /* PCCommandsPane.m in Sources */,
+				D3861EF9303487700049D5EE /* PCRuntimePane.m in Sources */,
+				D3861EFA303487700049D5EE /* PCTerminalPane.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A70000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = (
+					ppc,
+					i386,
+				);
+				COPY_PHASE_STRIP = NO;
+				GCC_C_LANGUAGE_STANDARD = c99;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_ENABLE_FIX_AND_CONTINUE = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = "PANTHEON_FAULT_POINTS=1";
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = PantheonCode_Prefix.pch;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/Source/ThirdParty/Include\"",
+				);
+				INFOPLIST_FILE = Info.plist;
+				INSTALL_PATH = "$(HOME)/Applications";
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/Source/ThirdParty/Lib\"",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.5;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = "";
+				PREBINDING = NO;
+				PRODUCT_NAME = "Pantheon Code";
+				SDKROOT = macosx10.5;
+				VALID_ARCHS = "ppc i386";
+			};
+			name = Debug;
+		};
+		A70000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = (
+					ppc,
+					i386,
+				);
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_C_LANGUAGE_STANDARD = c99;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = PantheonCode_Prefix.pch;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/Source/ThirdParty/Include\"",
+				);
+				INFOPLIST_FILE = Info.plist;
+				INSTALL_PATH = "$(HOME)/Applications";
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/Source/ThirdParty/Lib\"",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.5;
+				ONLY_ACTIVE_ARCH = NO;
+				OTHER_LDFLAGS = "";
+				PREBINDING = NO;
+				PRODUCT_NAME = "Pantheon Code";
+				SDKROOT = macosx10.5;
+				VALID_ARCHS = "ppc i386";
+			};
+			name = Release;
+		};
+		A70000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = (
+					ppc,
+					i386,
+				);
+				GCC_C_LANGUAGE_STANDARD = c99;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 10.5;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = "";
+				PREBINDING = NO;
+				SDKROOT = macosx10.5;
+				VALID_ARCHS = "ppc i386";
+			};
+			name = Debug;
+		};
+		A70000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = (
+					ppc,
+					i386,
+				);
+				GCC_C_LANGUAGE_STANDARD = c99;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 10.5;
+				ONLY_ACTIVE_ARCH = NO;
+				OTHER_LDFLAGS = "";
+				PREBINDING = NO;
+				SDKROOT = macosx10.5;
+				VALID_ARCHS = "ppc i386";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A80000000000000000000001 /* Build configuration list for PBXNativeTarget "Pantheon Code" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000001 /* Debug */,
+				A70000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A80000000000000000000002 /* Build configuration list for PBXProject "PantheonCode" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000003 /* Debug */,
+				A70000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A50000000000000000000001 /* Project object */;
+}

@@ -1,0 +1,20 @@
+Pantheon Code and Pharos
+Copyright (C) 2026 David Robinson.
+
+The original project code, including Pantheon Code, the Pharos application,
+the PharosExport.java integration script and the project's build scripts,
+is free software: you may redistribute and/or modify it under the GNU General
+Public License, version 2 or, at your option, any later version.
+SPDX-License-Identifier: GPL-2.0-or-later
+
+This software is distributed without any warranty, including the implied
+warranties of merchantability or fitness for a particular purpose. See LICENSE.
+
+For the Pharos exporter combined with the Apache-2.0 Ghidra APIs, distribution
+uses the GPL version 3 option of the project's GPL-2.0-or-later grant. See
+ThirdParty/Licenses/GPL-3.0.html. Ghidra and all other third-party components
+retain their respective licences; this notice does not relicense them.
+
+Third-party code, certificate data, libraries and bundled engine distributions
+are identified in THIRD-PARTY-NOTICES.md and retain their original notices.
+Existing third-party copyright notices take precedence for those components.

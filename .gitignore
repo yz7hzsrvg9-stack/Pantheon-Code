@@ -1,0 +1,9 @@
+.DS_Store
+/build/
+/DerivedData/
+*.xcuserstate
+xcuserdata/
+/Pharos/PreparedEngine/
+/Pharos/DerivedData/
+__pycache__/
+*.pyc

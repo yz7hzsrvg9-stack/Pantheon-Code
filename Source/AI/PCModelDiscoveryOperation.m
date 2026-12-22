@@ -52,6 +52,13 @@ static NSString * const PCModelOperationKindConnectionTest = @"connection_test";
 
 - (NSDictionary *)result { return _result; }
 
+- (void)setAdditionalHeaders:(NSDictionary *)headers
+{
+    NSDictionary *copy = [headers copy];
+    [_additionalHeaders release];
+    _additionalHeaders = copy;
+}
+
 - (void)main
 {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -100,6 +107,7 @@ static NSString * const PCModelOperationKindConnectionTest = @"connection_test";
     }
 
     NSMutableDictionary *headers = [NSMutableDictionary dictionary];
+    if (_additionalHeaders != nil) [headers addEntriesFromDictionary:_additionalHeaders];
     NSString *trimmedKey = [_apiKey stringByTrimmingCharactersInSet:
         [NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (trimmedKey != nil && [trimmedKey length] > 0) {
@@ -321,6 +329,7 @@ static NSString * const PCModelOperationKindConnectionTest = @"connection_test";
     [_model release];
     [_protocol release];
     [_operationKind release];
+    [_additionalHeaders release];
     [_result release];
     [super dealloc];
 }

@@ -16,6 +16,8 @@ extern NSString * const PCAICustomBaseURLDefaultsKey;
 extern NSString * const PCAICustomModelDefaultsKey;
 extern NSString * const PCAICustomProtocolDefaultsKey;
 
+extern NSString * const PCAIAnthropicWorkspaceIDDefaultsKey;
+
 extern NSString * const PCAIProtocolChatCompletions;
 extern NSString * const PCAIProtocolResponses;
 extern NSString * const PCAICaptureProviderRequestsDefaultsKey;
@@ -34,6 +36,19 @@ extern NSString * const PCAICaptureProviderRequestsDefaultsKey;
 
 + (NSDictionary *)configurationForProvider:(NSString *)provider;
 + (NSString *)keychainServiceForProvider:(NSString *)provider;
+
+/*
+ * Extra HTTP headers a provider's account needs, beside Authorization.  The table is the only place that knows a provider's
+ * header name; every request path just sends what it is given.  Only Anthropic has one (anthropic-workspace-id, required with an
+ * organisation-scoped key).  A blank value, or any other provider, gives an empty dictionary, so no header is sent.
+ */
++ (BOOL)providerAcceptsWorkspaceID:(NSString *)provider;
++ (NSString *)normalizedWorkspaceID:(NSString *)value;
++ (NSString *)workspaceIDForProvider:(NSString *)provider;
++ (void)setWorkspaceID:(NSString *)value forProvider:(NSString *)provider;
++ (NSDictionary *)requestHeadersForProvider:(NSString *)provider workspaceID:(NSString *)value;
+/* The same, plus anthropic-version for Anthropic: its model list is its own service, not part of the OpenAI-compatible one. */
++ (NSDictionary *)modelListHeadersForProvider:(NSString *)provider workspaceID:(NSString *)value;
 
 + (NSString *)selectedProtocol;
 + (void)setSelectedProtocol:(NSString *)protocol;

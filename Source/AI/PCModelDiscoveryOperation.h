@@ -14,6 +14,7 @@
     NSString *_model;
     NSString *_protocol;
     NSString *_operationKind;
+    NSDictionary *_additionalHeaders;
     id <PCModelDiscoveryOperationDelegate> _delegate;
     NSDictionary *_result;
 }
@@ -32,6 +33,9 @@
                                  model:(NSString *)model
                               protocol:(NSString *)protocol
                               delegate:(id <PCModelDiscoveryOperationDelegate>)delegate;
+
+/* Provider account headers (PCAIProviderRegistry); set before the operation is queued. */
+- (void)setAdditionalHeaders:(NSDictionary *)headers;
 
 - (NSDictionary *)result;
 

@@ -117,10 +117,10 @@ The conversation on the right of the window is where you talk to Pantheon and fo
 ## What you see
 - **You · 14:02** — your messages. A long message (such as a detailed brief) shows its opening lines followed by **Show full message**; click it to read the rest and **Show less** to fold it again.
 - **Pantheon · 14:05** — Pantheon's replies. Code is shown in a fixed-width font on a grey background; lines that begin ERROR, WARNING or SUGGESTION are coloured.
-- **▸ Run 2 · 7 steps · 3 min 10 s** — one [[g-run|run]] of work. Click it to show or hide every step.
+- **14:05** *Checking which component the patch replaces.* — what Pantheon says at each step while it works, in its own words, one quiet line each between the messages. In an Investigation this replaces the run card. The steps themselves (the files it read, the commands it ran) are in the investigation's history: select the run under the investigation in Investigations to see each turn and its calls, or export it. In a Development task each [[g-run|run]] is still shown as **▸ Run 2 · 7 steps · 3 min 10 s**; click it to show or hide its steps.
 - Lines beginning **›** — status notes from Pantheon Code itself, such as "Reopened. Send a message to carry on." or "Selected investigation … Send a message to continue."
 
-When you reopen a workspace, the earlier conversation is shown again and Pantheon Code adds a line such as "Reopened. Send a message to carry on.", followed by "Request:" and the start of the original request with **Show full request**. If you ended the investigation yourself it says "Reopened. You ended this investigation; send a message to reopen it."
+When you choose an investigation with Select Investigation, the conversation shows its latest 30 entries from Pantheon's records: your messages, Pantheon's answers, what it said at its steps, and any follow-up questions and their answers. The whole conversation is under Investigations and in Export. When you reopen a workspace, Pantheon Code adds a line such as "Reopened. Send a message to carry on.", followed by "Request:" and the start of the original request with **Show full request**. If you ended the investigation yourself it says "Reopened. You ended this investigation; send a message to reopen it."
 
 ## Folder and test names are links
 Where Pantheon mentions a test folder (TEST-…), a user test (UTEST-…), an acquisition folder (ACQ-…) or a path under `99-Working`, the name becomes a link. Click it to show that folder in the Finder. Only folders that really exist inside the workspace's `99-Working/BinaryLab-User-Test` or `99-Working/AcquisitionPackets` are linked.
@@ -140,12 +140,13 @@ When Pantheon needs you, or a task has stopped for a reason you should know abou
 
 ## The messages
 - **Action needed.** Pantheon cannot carry on until you do something. The rest of the line says what.
-- **Waiting for your test results.** A [[g-user-test|user test]] is outstanding: "Put the Results folder back in TEST-…, then click Record Result… and choose how the test went." See [[inv-user-tests]].
+- **Waiting for your test results.** A [[g-user-test|user test]] is outstanding: "Put the Results folder back in TEST-…, then click Record Result… and choose how the test went. A message you send asks the same question." See [[inv-user-tests]].
 - **Waiting for you. An acquisition is outstanding.** An [[g-acquisition-packet|acquisition packet]] is waiting to be run and returned. See [[inv-acquisition-packets]].
 - **Waiting for your check.** Pantheon has asked you to try something and tell it what happened (see request_user_check below).
 - **Paused.** The task stopped part-way, for example after a provider problem, or because Pantheon Code needs you to review it: "Paused. Review the task before continuing." After reopening a workspace you may see "Paused. Send a message to carry on, or choose Task > End Investigation."
 - **Ended by you.** You ended this investigation with Task > End Investigation…. "Send a message to reopen this investigation."
-- "Choose an investigation in Investigations using Select Investigation, then Send." The workspace has more than one investigation and Pantheon Code needs you to say which one to carry on.
+- **Concluded.** The investigation reached its conclusion and stays ended. "Ask a question about it, or choose Task > New Investigation." See [[inv-reopening#Questions about a concluded investigation|Questions about a concluded investigation]].
+- "Choose an investigation in Investigations using Select Investigation, or choose Task > New Investigation, then Send." The workspace has more than one investigation and Pantheon Code needs you to say which one you mean.
 
 The same message is shown at the top of the Overview pane with the reminder "The buttons are in the bar above the conversation."
 
@@ -291,7 +292,7 @@ An investigation (or task) with runs has a disclosure triangle in its State colu
 Selecting a row never changes which investigation is current: that is what **Select Investigation** is for.
 
 ## The details
-Select the investigation (or task) row to see the whole journey; select a run row to see only that run.
+Select the investigation (or task) row to see the whole journey; select a run row to see only that run. The details are under the list; drag the line between them to give either more room (each keeps a minimum height).
 
 For a run: **RUN 2 OF 4**, its times, and each model decision in that run in order, for example "Turn 5 — “Request the kernel extension from the target Mac.”" with the actions it took underneath ("› request external evidence — done"). A decision is placed in a run by the time Pantheon recorded for it (when the model was asked), and is listed once however many times the request was retried. A decision whose time is missing, or falls on the boundary between two runs, is not placed in any run: the run says so, and the decision is shown in the whole journey under NOT PLACED IN A RUN.
 
@@ -306,7 +307,7 @@ For the whole journey:
 - **ACTIVITY** — the task's history in order: each "Started running" and "Stopped: …" (waiting for you, paused, interrupted, ended) with its date and time, so you can read off the runs, and the recorded steps (lines beginning ›).
 
 ## The buttons
-- **Select Investigation** (**Select Task** in Development) — makes the selected investigation the current one. Pantheon Code adds "Selected investigation … Send a message to continue." to the conversation. It is available only when nothing is running.
+- **Select Investigation** (**Select Task** in Development) — makes the selected investigation the current one and shows its latest 30 conversation entries. Pantheon Code adds "Selected investigation … Send a message to continue." to the conversation; for a concluded investigation it says that it stays ended and that what you send is answered from its records (see [[inv-reopening#Questions about a concluded investigation|Questions about a concluded investigation]]). It is available only when nothing is running.
 - **Export…** — exports the selected investigation or task, or, with a run row selected, also offers that run's **Run Summary**. See [[inv-exports]].
 - **Reveal in Finder** — appears after an export, with a line saying how complete it was.
 
@@ -345,7 +346,7 @@ Before it changes anything, RUN ME checks it is on the right kind of Mac. If the
 
 ## Returning the results
 1. If you ran the test on another Mac, copy its `Results` folder back into the same test folder in the workspace (`99-Working/BinaryLab-User-Test/TEST-…/Results`). **Show Folder** finds it when the test is the only thing waiting. (If you could not run the test, skip this step and choose **Could not run** below.)
-2. Click **Record Result…** in the bar (or choose **Task > Record Test Result…**, or send an empty message). See [[inv-user-tests#Recording the result|Recording the result]].
+2. Click **Record Result…** in the bar (or choose **Task > Record Test Result…**, or click Send). See [[inv-user-tests#Recording the result|Recording the result]]. Pantheon reads nothing until the result is recorded, so a message you type now opens the same question with your message as its **Note**: choose how the test went and click **Record Result** to send both. **Cancel** sends the message on its own; it is kept, and Pantheon reads it once the result is recorded. A message sent from the web page is kept the same way, and the page says so.
 
 ## Recording the result
 Pantheon asks "How did TEST-… go?". Choose what you saw:
@@ -422,7 +423,7 @@ Pharos is off by default. To let Pantheon use it, turn on "Use the Pharos decomp
 > Note: Pharos's own warning applies: "Analysis is local and experimental. Reconstructed C and inferred boundaries are not verified original source." Pantheon records each function's limitations with it, and a function marked incomplete is evidence, not proof.
 
 ### binary_lab_request_kext_decompilation
-Pantheon uses this to ask for Pharos decompilation of exact functions in a kext it has kept. It prepares the packet in the workspace and waits for its return. Available only when Pharos is turned on in Preferences.
+Pantheon uses this to ask for Pharos decompilation of exact functions in a retained KEXT or an imported standalone PowerPC or CFM-68K PEF. For PEF, inspect the file with `binary_lab_inspect_debug_material` and select a code section by its one-based number and a byte offset within that section. It prepares the packet in the workspace and waits for its return. Available only when Pharos is turned on in Preferences.
 
 ### binary_lab_read_decompilation
 Read-only. Pantheon uses this to read a returned Pharos function, page by page, always with its outcome and limitations.
@@ -467,6 +468,7 @@ Open the workspace again with File > Open Workspace Folder…. Pantheon Code res
 - **Waiting for you.** Pantheon is waiting for something from you, such as test results. "Send a message to carry on, or choose Task > End Investigation."
 - **Paused.** The task stopped part-way. "Send a message to carry on, or choose Task > End Investigation."
 - **Ended by you.** "Send a message to reopen this investigation."
+- **Concluded.** "Ask a question about it, or choose Task > New Investigation."
 
 A task carries on only in its own view. If the workspace's task is an Investigation and you are in the Development view (or the other way round), the reopen line says so: "This workspace's task is an Investigation. Switch to the Investigation view to carry it on." The bar says so too, unless something is waiting for you (a check, an acquisition or a test result); then the bar shows that, and you answer it after switching to the task's own view. Switch with the Layout control and the bar changes. A workspace with no earlier task shows no bar at all.
 
@@ -475,11 +477,14 @@ A task carries on only in its own view. If the workspace's task is an Investigat
 - For a paused task that can simply continue, click **Resume** or send an empty message.
 - To reopen an investigation you ended, send a message with some text in it; an empty one will not reopen it ("Send a nonempty message to reopen the user-ended investigation.").
 
+## Questions about a concluded investigation
+An investigation that has reached its conclusion stays ended. You can still choose it in Investigations (Select Investigation), read its history in the conversation, the panes on the left and the Tasks pane, and ask questions about it: type the question and Send. Pantheon answers from the investigation's records: your request and the conversation, the conclusion and its report, the findings, hypotheses and evidence, and your earlier questions about it. The question goes to the model as one request with no tools, so it cannot run anything, read anything further, ask for a test or acquisition, or change a finding, the evidence or the conclusion; the investigation's records are not touched. If a proper answer needs new work, Pantheon says so: start it with Task > New Investigation. Your questions and the answers are kept with the investigation's task history (not in its records), included in its Export, shown again when you select it, and given to the model with your next question. Stop cancels a question that is still being answered; nothing is kept for it. If the provider does not answer, Pantheon says so and you can send the question again.
+
 ## Starting a new investigation
-To look into something else in the same workspace without finishing the current investigation, choose Task > New Investigation, describe the new problem and click Send. The current investigation is kept exactly as it was (still waiting or paused) and stays listed under Investigations; to go back to it later, choose it there and click Select Investigation. Only one investigation runs at a time. Task > New Investigation does nothing else: the new investigation starts when you Send, and nothing is sent to the model before then. It is available in the Investigation view when an investigation is open and nothing is running.
+To look into something else in the same workspace without finishing the current investigation, choose Task > New Investigation, describe the new problem and click Send. The current investigation is kept exactly as it was (still waiting or paused) and stays listed under Investigations; to go back to it later, choose it there and click Select Investigation. Only one investigation runs at a time. Task > New Investigation does nothing else: the new investigation starts when you Send, and nothing is sent to the model before then. It is available in the Investigation view when an investigation is open (waiting, paused, ended by you or concluded) and nothing is running. After a conclusion, Send asks the concluded investigation a question; Task > New Investigation is how new work starts.
 
 ## More than one investigation
-If the workspace history holds more than one investigation, Pantheon Code says so when you open it ("… retained investigations were found in this workspace history. Open Investigations (under HISTORY) to review and select one."). If it cannot tell which one you mean, the bar says "Choose an investigation in Investigations using Select Investigation, then Send." Click **Select Task** (in the bar or in the Tasks pane), choose the investigation in the list and click **Select Task** in the Tasks pane. See [[inv-tasks]].
+If the workspace history holds more than one investigation (concluded ones included), Pantheon Code says so when you open it ("… retained investigations were found in this workspace history. Open Investigations (under HISTORY) to review and select one."), opens none of them, and the bar above the conversation asks you to choose straight away. Until you choose, the bar says "Choose an investigation in Investigations using Select Investigation, or choose Task > New Investigation, then Send." Click **Select Task** (in the bar or in the Tasks pane), choose the investigation in the list and click **Select Task** in the Tasks pane. See [[inv-tasks]].
 
 ## Switch Workspace History…
 Each workspace folder has one current history in Pantheon Code. If there are older histories for the same folder (for example from before it was moved), Task > Switch Workspace History… lists them, marked LATEST or CURRENT, with their date, state, number of tasks and latest request. Choose one and click **Use Selected History** to make it current; the existing current history is archived first. If there is only one, Pantheon Code says "Only the current workspace history is retained." It is not available while a task is running.
@@ -804,7 +809,7 @@ Pantheon can show what it is doing in a web browser on another computer, iPad or
 3. Click **Apply**. The status line reads **On**.
 4. **Local address:** now shows the address to use, such as `http://192.168.1.20:8765/`. **Copy** copies it; **Open** opens it in your own browser.
 
-On the other device, open that address and enter the password. The page, **Pantheon Code Web Workspace**, follows the task selected on the Mac. **Right now** says what Pantheon is doing, in its own words, and the page says why it is waiting. **What Pantheon has been doing** lists what Pantheon said at each step, newest first; tap a step to read all of it, and **Show earlier steps** for the rest. For an Investigation, tiles count the **Hypotheses**, **Findings**, **Evidence** and **Open questions**, and each of these, the **Focus** and any **Conclusion** opens when you tap it, with the same names and labels as the Overview; tap a hypothesis or finding for its detail. Only one opens at a time; on a phone it fills the screen, and the arrow takes you back. The conversation and the task's runs are below. All of this comes from the task's own records, so the page shows the same after you quit and reopen Pantheon Code. A **Message Pantheon** box lets you **Send** a message (Return sends, Shift-Return starts a new line) and **Stop** the running task, just as on the Mac. A message is refused if the Mac's own message box has unsent text in it.
+On the other device, open that address and enter the password. The page, **Pantheon Code Web Workspace**, follows the task selected on the Mac. **Right now** says what Pantheon is doing, in its own words. When Pantheon is waiting for you, Right now leads with what it is waiting for, in the same words as the bar on the Mac: your test result, an acquisition, Pharos, a dialog on the Mac, or your reply. What Pantheon last said follows underneath. **What Pantheon has been doing** lists what Pantheon said at each step, newest first; tap a step to read all of it, and **Show earlier steps** for the rest. For an Investigation, tiles count the **Hypotheses**, **Findings**, **Evidence** and **Open questions**, and each of these, the **Focus** and any **Conclusion** opens when you tap it, with the same names and labels as the Overview; tap a hypothesis or finding for its detail. Only one opens at a time; on a phone it fills the screen, and the arrow takes you back. The conversation and the task's runs are below. All of this comes from the task's own records, so the page shows the same after you quit and reopen Pantheon Code. A **Message Pantheon** box lets you **Send** a message (Return sends, Shift-Return starts a new line) and **Stop** the running task, just as on the Mac. A message is refused if the Mac's own message box has unsent text in it.
 
 ## Internet (ngrok)
 For viewing from outside your home, Pantheon can connect through your own ngrok account. Pantheon makes the connection itself; you only need an ngrok account.
@@ -931,11 +936,11 @@ Look at the line under the message box; it says why the message was not sent.
 - "This workspace's task is a Development task. Switch to the Development view to continue it." (or the Investigation equivalent) — switch with the Layout control. See [[start-two-jobs]].
 - "The investigation is still settling; no message was sent." — wait a moment and send again.
 - "Send a nonempty message to reopen the user-ended investigation." — type something before sending.
-- If the bar says "Choose an investigation in Investigations using Select Investigation, then Send.", choose the investigation in Investigations first. See [[inv-reopening]].
+- If the bar says "Choose an investigation in Investigations using Select Investigation, or choose Task > New Investigation, then Send.", choose the investigation in Investigations first, or start a new one. See [[inv-reopening]].
 An empty message with nothing to resume just beeps.
 
 ## Pantheon seems stuck
-- The status bar shows the current step and the time taken. Click the "▸ Run …" line in the conversation to see the latest steps.
+- The status bar shows the current step and the time taken. In an Investigation the conversation shows what Pantheon says at each step; in a Development task click the "▸ Run …" line to see the latest steps.
 - In a Development task the status bar names a slow provider: "Waiting for the provider · no reply for … s", or "No reply from the provider; trying again".
 - If the AI provider fails or does not reply in time, the task pauses and the bar says **Paused.** Click **Resume** or send an empty message to carry on; if it keeps happening, check Preferences > AI. See [[set-preferences]].
 - Stop (Command-full stop) stops at the next safe point. If it says "Stop was not applied: no run is open yet …", the task is still starting; try again shortly.
@@ -1175,7 +1180,7 @@ Returns the structured errors and warnings from the most recent build, without t
 Returns the last part of the most recent build's full raw log, kept on the Mac. Read-only.
 
 ### run_command
-Runs one inspection command inside the workspace and records it in the Commands pane. It is not a shell: only `nm`, `otool`, `lipo`, `file`, `strings`, `grep`, `find`, `diff`, `cmp`, `arch` (with no arguments), `uname`, `sw_vers`, `which` and `c++filt` are allowed, with no `sudo`, and output is shortened and has secrets removed. Your own Terminal pane is separate and gives Pantheon no extra power.
+Runs one inspection command inside the workspace and records it in the Commands pane. It is not a shell: only `nm`, `otool`, `lipo`, `file`, `strings`, `grep`, `find`, `diff`, `cmp`, `arch` (with no arguments), `uname`, `sw_vers`, `which`, `c++filt` and `ps` (process listing, at every authority level) are allowed, with no `sudo`, and output is shortened and has secrets removed. Your own Terminal pane is separate and gives Pantheon no extra power.
 
 ### run_tests
 Runs the project's own automated tests, found conservatively: an Xcode test-like target, a conventional test script, or a Makefile test or check target. In an Investigation only a test listed in `PantheonTestInventory.sha256` at the top of the workspace, with unchanged files, is run; in a Development task the test is identity-checked and no list is needed. A failing test is a normal result; Pantheon reports separately whether a pass still applies to the current source.

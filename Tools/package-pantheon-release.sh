@@ -13,7 +13,7 @@ case "$selection" in ppc|i386) architectures=$selection ;; universal) architectu
 [ -f "$source_archive" ] || { echo 'Matching public source ZIP is required.' >&2; exit 1; }
 unzip -tqq "$source_archive"
 mkdir -p "$out"
-name="Pantheon-Code-1.0-$selection.zip"
+name="Pantheon-Code-1.1-$selection.zip"
 [ ! -e "$out/$name" ] || { echo 'Output archive already exists.' >&2; exit 1; }
 work=$(mktemp -d "${TMPDIR:-/tmp}/pantheon-release.XXXXXX")
 trap 'rm -rf "$work"' 0
@@ -24,13 +24,13 @@ xcodebuild -project "$root/PantheonCode.xcodeproj" -target 'Pantheon Code' \
 app="$work/Products/Release/Pantheon Code.app"
 [ -f "$app/Contents/MacOS/Pantheon Code" ] && [ -f "$app/Contents/Resources/Legal/LICENSE" ]
 /usr/bin/lipo -verify_arch $architectures "$app/Contents/MacOS/Pantheon Code"
-mkdir "$work/Pantheon Code 1.0"
-/usr/bin/ditto "$app" "$work/Pantheon Code 1.0/Pantheon Code.app"
-cp "$source_archive" "$work/Pantheon Code 1.0/Corresponding-Source.zip"
+mkdir "$work/Pantheon Code 1.1"
+/usr/bin/ditto "$app" "$work/Pantheon Code 1.1/Pantheon Code.app"
+cp "$source_archive" "$work/Pantheon Code 1.1/Corresponding-Source.zip"
 for document in LICENSE COPYRIGHT THIRD-PARTY-NOTICES.md CORRESPONDING-SOURCE.md; do
-    cp "$root/$document" "$work/Pantheon Code 1.0/$document"
+    cp "$root/$document" "$work/Pantheon Code 1.1/$document"
 done
-cp -R "$root/ThirdParty/Licenses" "$work/Pantheon Code 1.0/Licenses"
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$work/Pantheon Code 1.0" "$out/$name"
+cp -R "$root/ThirdParty/Licenses" "$work/Pantheon Code 1.1/Licenses"
+/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$work/Pantheon Code 1.1" "$out/$name"
 (cd "$out" && shasum -a 256 "$name" > "$name.sha256")
 echo "Created $out/$name"

@@ -52,6 +52,14 @@
 - (NSDictionary *)runAgentExecutable:(NSString *)executable arguments:(NSArray *)arguments
                     currentDirectory:(NSString *)currentDirectory callContext:(NSDictionary *)callContext;
 
+/* Authority tiers (19 Dec 2026): an agent command at Medium or High authority.  The caller (PCToolExecutor) has already wrapped the
+ * command in /usr/bin/sandbox-exec with the tier's containment profile and checked it; the Agent allowlist is therefore not applied.
+ * Recorded, logged, previewed, cancelled and settled exactly as an ordinary agent command (origin "agent"); displayText is the
+ * command as the model asked for it, without the containment wrapper. */
+- (NSDictionary *)runContainedAgentExecutable:(NSString *)executable arguments:(NSArray *)arguments
+                             currentDirectory:(NSString *)currentDirectory displayText:(NSString *)displayText
+                                  callContext:(NSDictionary *)callContext;
+
 /* project-native test execution after conservative local discovery. */
 - (NSDictionary *)runProjectTestExecutable:(NSString *)executable
                                   arguments:(NSArray *)arguments

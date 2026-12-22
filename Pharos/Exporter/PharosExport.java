@@ -38,6 +38,7 @@ public class PharosExport extends GhidraScript {
     private String importDiagnostic;
     private boolean ppc32;
     private boolean powerPC;
+    private boolean pef;
 
     static boolean runtimeMatches(Path bundled, Path actual, String version, String architecture) throws IOException {
         return version.equals("25.0.5.1") && architecture.equals("aarch64") && Files.isSameFile(bundled, actual);
@@ -225,7 +226,7 @@ public class PharosExport extends GhidraScript {
         final long offset;
         try { offset = Long.parseUnsignedLong(offsetString.substring(2), 16); }
         catch (NumberFormatException ex) { return row; }
-        int minimum = powerPC ? 4 : 1;
+        int minimum = powerPC ? 4 : (pef ? 2 : 1);
         if (offset < 0 || offset > original.getSize() || original.getSize() - offset < minimum) return row;
         Memory memory = currentProgram.getMemory();
         List<Address> candidates = memory.locateAddressesForFileOffset(offset);
@@ -233,11 +234,13 @@ public class PharosExport extends GhidraScript {
         Address entry = candidates.get(0);
         if (!entry.getAddressSpace().getName().equals("ram"))
             return outcome(requested, "UNSUPPORTED", "UNSUPPORTED_PROFILE", "Unsupported address space.");
-        String expectedEntry = value(requested, "expected_analysis_entry");
-        if (!expectedEntry.matches("0x(?:0|[1-9a-f][0-9a-f]{0,15})") ||
-            !expectedEntry.equals("0x" + Long.toUnsignedString(entry.getOffset(), 16))) return row;
+        if (!pef) {
+            String expectedEntry = value(requested, "expected_analysis_entry");
+            if (!expectedEntry.matches("0x(?:0|[1-9a-f][0-9a-f]{0,15})") ||
+                !expectedEntry.equals("0x" + Long.toUnsignedString(entry.getOffset(), 16))) return row;
+        }
         MemoryBlock block = memory.getBlock(entry);
-        if (block == null || !block.isInitialized() || !block.isExecute() || (powerPC && (entry.getOffset() & 3) != 0)) return row;
+        if (block == null || !block.isInitialized() || !block.isExecute() || (entry.getOffset() % minimum != 0)) return row;
         for (int i = 0; i < minimum; i++) if (original.getOriginalByte(offset + i) != memory.getByte(entry.add(i))) return row;
         Function function = getFunctionAt(entry);
         String basis = "ghidra_analysis";
@@ -310,12 +313,16 @@ public class PharosExport extends GhidraScript {
             case "pharos.ppc64be.macosx.v1": language = "PowerPC:BE:64:default"; compiler = "macosx"; break;
             case "pharos.i386.macosx.v1": language = "x86:LE:32:default"; compiler = "gcc"; break;
             case "pharos.x86_64.macosx.v1": language = "x86:LE:64:default"; compiler = "gcc"; break;
+            case "pharos.ppc32be.pef.v1": language = "PowerPC:BE:32:default"; compiler = "default"; pef = true; break;
+            case "pharos.m68k.pef.v1": language = "68000:BE:32:default"; compiler = "default"; pef = true; break;
             default: throw new IllegalStateException("Unexpected profile");
         }
         JsonObject engine = reportBase.getAsJsonObject("engine");
         if (!value(engine, "language_id").equals(language) || !value(engine, "compiler_spec").equals(compiler) ||
             !currentProgram.getLanguageID().toString().equals(language) ||
             !currentProgram.getCompilerSpec().getCompilerSpecID().toString().equals(compiler)) throw new IllegalStateException("Unexpected language or compiler specification");
+        if (pef && !currentProgram.getExecutableFormat().equals("Preferred Executable Format (PEF)"))
+            throw new IllegalStateException("Unexpected PEF loader");
         ppc32 = profile.equals("pharos.ppc32be.macosx.v1");
         powerPC = language.startsWith("PowerPC:");
         List<FileBytes> sources = currentProgram.getMemory().getAllFileBytes();

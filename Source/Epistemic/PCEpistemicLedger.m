@@ -678,6 +678,27 @@ static BOOL PCEIsPublicWebToolResult(NSString *kind, NSDictionary *details)
         [[details objectForKey:@"toolName"] isEqual:@"binary_lab_capture_web_evidence"];
 }
 
+/* Incomplete operations (20 Dec 2026): a command that did not finish in a confirmed state, with an unknown outcome, stays
+ * a readable, citable record of what happened but is never admitted to verification (same exclusion as public-web results,
+ * applied at creation and on read, so it also covers records created before this rule).  A command that ran to a known
+ * outcome, including a failing test, is unaffected. */
+static BOOL PCEIsIncompleteCommandToolResult(NSString *kind, NSDictionary *details)
+{
+    id envelope=([details isKindOfClass:[NSDictionary class]] ? [details objectForKey:@"result"] : nil);
+    id code=([envelope isKindOfClass:[NSDictionary class]] ? [envelope objectForKey:@"code"] : nil), run=nil;
+    BOOL incomplete;
+    if (![kind isEqual:@"TOOL_RESULT"] || ![[details objectForKey:@"toolName"] isEqual:@"run_command"] || ![envelope isKindOfClass:[NSDictionary class]] ||
+        ![[envelope objectForKey:@"ok"] isEqual:[NSNumber numberWithBool:NO]] || PCRefusalMutationOf(envelope)!=PC_MUT_UNKNOWN) return NO;
+    incomplete=[[NSArray arrayWithObjects:@"COMMAND_PROCESS_SETTLEMENT_UNCONFIRMED",@"COMMAND_OUTPUT_CAPTURE_INCOMPLETE",@"COMMAND_IDENTITY_RESERVATION_FAILED",nil] containsObject:code];
+    if (!incomplete && [code isEqual:@"COMMAND_HOST_OPERATION_FAILED"]) {
+        /* Only its final audit failed: eligible only when the runner's own status says the run completed with a known
+         * outcome and whole capture (COMPLETED_CLEAN or COMPLETED_NONZERO, so a failing test keeps its eligibility). */
+        run=[envelope objectForKey:@"execution_effective_status"];
+        incomplete=!([run isEqual:@"COMPLETED_CLEAN"] || [run isEqual:@"COMPLETED_NONZERO"]);
+    }
+    return incomplete;
+}
+
 /* This is a disposable read summary, not the on-disk W04 authority summary. */
 static NSDictionary *PCEAuthorityReadSummary(NSDictionary *record)
 {
@@ -3174,7 +3195,7 @@ static NSData *PCECorrectionDirectoryIdentity(NSString *path)
         verificationEligible = [self evidenceReferencesSupportVerification:[effectiveDetails objectForKey:@"concrete_evidence_refs"]];
     else if ([verificationPolicy isEqualToString:PCEVerificationPolicyQualificationEvidence])
         verificationEligible = [self evidenceReferencesSupportVerification:[effectiveDetails objectForKey:@"qualificationEvidenceReferences"]];
-    if (verificationEligible && PCEIsPublicWebToolResult(kind,effectiveDetails)) verificationEligible=NO;
+    if (verificationEligible && (PCEIsPublicWebToolResult(kind,effectiveDetails) || PCEIsIncompleteCommandToolResult(kind,effectiveDetails))) verificationEligible=NO;
     if ([kind isEqualToString:@"EXPERIMENTAL_TOOL_OUTPUT"] &&
         [[effectiveDetails objectForKey:@"toolName"] isEqual:@"binary_lab_request_kext_decompilation"] &&
         [[effectiveDetails objectForKey:@"pharosSchemaVersion"] isEqual:[NSNumber numberWithInt:1]]) verificationEligible=NO;
@@ -4197,7 +4218,8 @@ static NSDictionary *PCEDerivedAuthorityAssessment(BOOL current, NSString *statu
     NSDictionary *record;
     if ([self hasIncompleteScientificMutation]) return nil;
     record=[self validatedEvidenceRecordForIdentifier:evidenceIdentifier];
-    if (PCEIsPublicWebToolResult([record objectForKey:@"kind"],[record objectForKey:@"details"])) {
+    if (PCEIsPublicWebToolResult([record objectForKey:@"kind"],[record objectForKey:@"details"]) ||
+        PCEIsIncompleteCommandToolResult([record objectForKey:@"kind"],[record objectForKey:@"details"])) {
         NSMutableDictionary *qualified=[NSMutableDictionary dictionaryWithDictionary:record];
         [qualified setObject:[NSNumber numberWithBool:NO] forKey:@"verificationEligible"];
         return qualified;
@@ -5379,7 +5401,8 @@ static NSDictionary *PCEDerivedAuthorityAssessment(BOOL current, NSString *statu
                 id evidenceKey = [evidenceByRecency objectAtIndex:evidenceIndex];
                 int validity = [self evidenceValidityForIdentifier:evidenceKey];
                 NSDictionary *validated=[self evidenceForIdentifier:evidenceKey];
-                BOOL web=PCEIsPublicWebToolResult([validated objectForKey:@"kind"],[validated objectForKey:@"details"]);
+                BOOL web=(PCEIsPublicWebToolResult([validated objectForKey:@"kind"],[validated objectForKey:@"details"]) ||
+                    PCEIsIncompleteCommandToolResult([validated objectForKey:@"kind"],[validated objectForKey:@"details"]));
                 id eligible=(web ? [validated objectForKey:@"verificationEligible"] : [evidence objectForKey:@"verificationEligible"]);
                 NSDictionary *scopeAdvisory, *diagnosticWarning;
                 [summary setObject:(validity == 1 ? @"VALID" : (validity == 0 ? @"NOT_VALID" : @"STATE_UNAVAILABLE")) forKey:@"currentValidity"];

@@ -14,12 +14,16 @@
 #import "../Build/PCBuildHistoryStore.h"
 #import "../JSON/PCJSON.h"
 #import "../Runtime/PCRuntimeManager.h"
+#import "../UI/PCInvestigationPanes.h"
+#import "../Stage16/PCLineageCore.h"
 #include "../Conductor/PCConductorPaging.h"
 #include <stdlib.h>
 #include <string.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 /* ------------------------------------------------------------------ constants re-homed from the retired session type */
 NSString * const PCConductorAuthorityDefaultsKey = @"PantheonCode.PermissionMode";   /* same stored string: the user's setting survives */
@@ -120,6 +124,7 @@ static NSString *PCUIString(const char *s) { NSString *t = (s != NULL ? [NSStrin
 - (NSDictionary *)canonicalProjectionUnderLock;
 - (NSDictionary *)taskPresentationSnapshotUnderLock;
 - (NSDictionary *)recoverableTaskInfoUnderLock;
+- (NSDictionary *)answerFollowUpQuestion:(NSString *)question;   /* 21 Dec: defined after its first use (gcc-4.0) */
 - (void)closeAttemptInterruptedForConductor:(PCConductor *)conductor;
 - (NSDictionary *)reopenRetainedFor:(NSString *)purpose conductor:(PCConductor **)conductorOut;
 - (NSDictionary *)reopenRetainedFor:(NSString *)purpose conductor:(PCConductor **)conductorOut userControl:(BOOL)userControl;
@@ -146,6 +151,11 @@ static void PCUIReleaseRetainedConductor(void *opaque)
     if (slot!=NULL && *slot!=nil) { PCConductor *conductor=*slot; *slot=nil; [conductor release]; }
 }
 
+/* 20-12 (Astra): counts conductor lifecycles begun (start or reopen, queued or synchronous), so the window can tell
+ * whether a close it is about to retry still belongs to the operation Stop addressed.  One adapter; guarded by it. */
+static unsigned long PCUIConductorLifecycleGeneration = 0UL;   /* advanced at admission, in the same lock that sets _running */
+static unsigned long PCUIStopAddressedGeneration = 0UL;        /* set by requestUserStop: the lifecycle whose custody it found; 0 none */
+
 @implementation PCConductorUIAdapter
 
 - (BOOL)respondsToSelector:(SEL)selector
@@ -165,6 +175,9 @@ static void PCUIReleaseRetainedConductor(void *opaque)
     PCConductor *oldRunning=nil, *oldBlocked=nil;
     PCUICloseCleanup cleanup;
     memset(&cleanup,0,sizeof(cleanup)); cleanup.adapter=self; cleanup.conductor=conductor;
+    /* 20-12 (Astra): every operation exit closes here, driven or not (user-test returns, refused reopens, abandoned
+     * actions, retries): no loop is left to consume a Stop, so any latch is retired before the close is attempted. */
+    [conductor endRunnableExecution];
     [self retain];
     @synchronized(self) { if (!_uiClosing) { _uiClosing=YES; designated=YES; } }
     if (!designated) { if (error!=NULL) *error=@"An investigation close is already in progress."; [self release]; return NO; }
@@ -226,7 +239,7 @@ static void PCUIReleaseRetainedConductor(void *opaque)
 - (BOOL)hasExecutionCustody
 {
     BOOL held;
-    @synchronized(self) { held=(_running || _runningConductor!=nil || _blockedConductor!=nil || _uiClosing || _closeBlocked); }
+    @synchronized(self) { held=(_running || _followUpActive || _runningConductor!=nil || _blockedConductor!=nil || _uiClosing || _closeBlocked); }
     return held;
 }
 
@@ -252,7 +265,7 @@ static void PCUIReleaseRetainedConductor(void *opaque)
 - (void)dealloc
 {
     [_conductor close]; [_conductor release]; [_injectedProvider release]; [_workspaceRoot release]; [_historyRoot release];
-    [_runningConductor release]; [_blockedConductor release];
+    [_runningConductor release]; [_blockedConductor release]; [_followUpProvider release];
     [_lineage release]; [_permissionMode release]; [_resourceSnapshot release]; [_terminalPresentationSnapshot release]; [_codingBuildSnapshot release]; [_codingBuildSnapshotLineage release]; [_pendingSnapshot release]; [_userActionSnapshot release];
     if (_snapshot != NULL) free(_snapshot);
     [super dealloc];
@@ -446,6 +459,7 @@ static NSString *PCW36Place(NSString *path)
             reasoningEffort:[PCAIProviderRegistry reasoningEffortForProvider:name model:model]
             captureRequests:[[NSUserDefaults standardUserDefaults] boolForKey:PCAICaptureProviderRequestsDefaultsKey]] autorelease];
         [p setContextLimitTokens:[PCAIProviderRegistry contextLimitTokensForProvider:name model:model]];
+        [p setAdditionalHeaders:[PCAIProviderRegistry requestHeadersForProvider:name workspaceID:[PCAIProviderRegistry workspaceIDForProvider:name]]];
         if (p==nil && error) *error=@"The configured provider endpoint is unavailable or invalid.";
         return p;
     }
@@ -480,6 +494,9 @@ static NSString *PCW36Place(NSString *path)
                 [message appendString:@"\nScientific integrity is unresolved; the investigation cannot safely continue. Retained records are preserved."];
             else if (pc_cond_is_legacy_resource_pause(r))
                 [message appendString:@"\nSend a message to continue from this legacy resource pause."];
+            else if ([detail rangeOfString:@"COMMAND_PROCESS_SETTLEMENT_UNCONFIRMED"].location!=NSNotFound)
+                /* Step 1 (20-12): sending a message cannot settle a command whose process settlement is unconfirmed. */
+                [message appendString:@"\nSending a message does not settle this command. Use Stop to request cancellation of the processes this investigation still owns; the close is then retried. The close can remain pending if the host still cannot establish that the command's processes have ended. If the host failure persists, provide the diagnostic above when seeking help."];
             else
                 [message appendString:@"\nAfter the cause clears, send a message to continue. If the host failure persists, provide the diagnostic above when seeking help."];
             NSMutableDictionary *failure=[NSMutableDictionary dictionaryWithDictionary:PCUIUnavailable(message)];
@@ -589,6 +606,19 @@ static NSString *PCW36Place(NSString *path)
     }
     [delegate release];
 }
+/* Authority tiers (19 Dec 2026): Medium's veto of ONE command that changes locations outside the workspace, delivered to the window on
+ * the main thread; no delegate or no answer = NO. */
+- (void)conductorRequestCommandTargetApproval:(NSMutableDictionary *)request
+{
+    id<PCConductorProgressDelegate> delegate=[self retainedDelegate];
+    [request setObject:[NSNumber numberWithBool:NO] forKey:@"approved"];
+    @try {
+        if (delegate != nil && [delegate respondsToSelector:@selector(conductorPresenterRequestCommandTargetApproval:)])
+            [(id)delegate performSelectorOnMainThread:@selector(conductorPresenterRequestCommandTargetApproval:) withObject:request waitUntilDone:YES];
+    } @finally {
+        [delegate release];
+    }
+}
 /* Runs the already-opened conductor to its next settled state, one turn at a time so presentation can follow. */
 - (void)driveConductor:(PCConductor *)c
 {
@@ -604,6 +634,7 @@ static NSString *PCW36Place(NSString *path)
             continueDriving=(state==PC_ST_ACTIVE && [c lifecyclePublicationError]==nil && !held);
         } @finally { [iterationPool drain]; }
     } while (continueDriving);
+    [c endRunnableExecution];   /* 20-12 (Astra): before the result is built or the close attempted, no Stop is left latched */
     @synchronized(self) { _supervisionSettlementHeld=held; }
     [self emitExecutionState];
 }
@@ -652,6 +683,17 @@ static NSString *PCW36Place(NSString *path)
     if (fixTargets!=nil && (![taskClass isEqual:@"CODING"] || ![fixTargets isKindOfClass:[NSArray class]] || [fixTargets count]==0U)) return PCUIUnavailable(@"Fix is for Development tasks.");
     NSString *closeError=nil, *fixFrom=nil;
     if (![self retryBlockedClose:&closeError]) return PCUIUnavailable(closeError);
+    {   /* 21 Dec (owner): "An ended investigation should remain ended. The user should be able to ... ask follow-up or clarification
+         * questions, with the model having access to the existing investigation records. However, the model must not undertake
+         * additional investigative work or modify the existing findings, evidence or conclusion."  A message to a concluded
+         * investigation is answered from its records, and it stays ended; Task > New Investigation starts new work. */
+        BOOL followUp=NO;
+        @synchronized(self) {
+            followUp=(fixTargets==nil && !_running && !_followUpActive && _lineage!=nil && _haveSnapshot && _snapshot!=NULL &&
+                      ((pc_cond_record *)_snapshot)->state==PC_ST_ENDED && ((pc_cond_record *)_snapshot)->end_reason==PC_END_CONCLUDED);
+        }
+        if (followUp) return [self answerFollowUpQuestion:prompt];
+    }
     @synchronized(self) {
         if (fixTargets!=nil) fixFrom=[[_lineage copy] autorelease];   /* 13 Dec (Astra F7): the task whose Problems the user is fixing */
         if (!_running && _lineage!=nil && _haveSnapshot && _snapshot!=NULL && ((pc_cond_record *)_snapshot)->state==PC_ST_ENDED && (((pc_cond_record *)_snapshot)->end_reason==PC_END_CONCLUDED || ((pc_cond_record *)_snapshot)->end_reason==PC_END_RESERVED)) {
@@ -663,8 +705,18 @@ static NSString *PCW36Place(NSString *path)
     if (!retained) {   /* after New Investigation (17 Dec) discovery finds nothing to select, so a new task starts */
         NSString *discoveryError=nil; NSArray *discovered=[self discoverRecoverableLineages:&discoveryError];
         if (discovered==nil) { NSMutableDictionary *failure=[NSMutableDictionary dictionaryWithDictionary:PCUIUnavailable(discoveryError ?: @"Retained investigations could not be discovered.")]; [failure setObject:[NSNumber numberWithBool:YES] forKey:@"selection_required"]; return failure; }
-        @synchronized(self) { retained=(!_running && _lineage!=nil); endedByUser=(retained && _haveSnapshot && _snapshot!=NULL && ((pc_cond_record *)_snapshot)->state==PC_ST_ENDED && ((pc_cond_record *)_snapshot)->end_reason==PC_END_USER); }
-        if (!retained && [discovered count]>0U) { NSString *message=([discoveryError length]>0U ? [NSString stringWithFormat:@"Choose an investigation in Investigations using Select Investigation, then Send. %@",discoveryError] : @"Choose an investigation in Investigations using Select Investigation, then Send."); NSMutableDictionary *failure=[NSMutableDictionary dictionaryWithDictionary:PCUIUnavailable(message)]; [failure setObject:[NSNumber numberWithBool:YES] forKey:@"selection_required"]; return failure; }
+        NSUInteger selectable=0U;
+        @synchronized(self) {
+            /* 21 Dec (Astra W61-1): a concluded investigation found here is never resumed (the conductor would open a segment in its
+             * lineage before refusing).  This message follows a cleared task or New Investigation, so it starts a new task, as before
+             * concluded investigations were listed; a concluded one is reached only by selecting it. */
+            if (!_running && _lineage!=nil && _haveSnapshot && _snapshot!=NULL && ((pc_cond_record *)_snapshot)->state==PC_ST_ENDED && ((pc_cond_record *)_snapshot)->end_reason==PC_END_CONCLUDED) {
+                [_lineage release]; _lineage=nil; [_conductor release]; _conductor=nil; free(_snapshot); _snapshot=NULL; _haveSnapshot=NO; [_pendingSnapshot release]; _pendingSnapshot=nil; [_userActionSnapshot release]; _userActionSnapshot=nil; _pendingCoverageKnown=NO;
+            }
+            retained=(!_running && _lineage!=nil); endedByUser=(retained && _haveSnapshot && _snapshot!=NULL && ((pc_cond_record *)_snapshot)->state==PC_ST_ENDED && ((pc_cond_record *)_snapshot)->end_reason==PC_END_USER);
+        }
+        for (NSDictionary *entry in discovered) if (![[entry objectForKey:@"end_reason"] isEqual:@"CONCLUDED"]) selectable++;
+        if (!retained && selectable>0U) { NSString *message=([discoveryError length]>0U ? [NSString stringWithFormat:@"Choose an investigation in Investigations using Select Investigation, or choose Task > New Investigation, then Send. %@",discoveryError] : @"Choose an investigation in Investigations using Select Investigation, or choose Task > New Investigation, then Send."); NSMutableDictionary *failure=[NSMutableDictionary dictionaryWithDictionary:PCUIUnavailable(message)]; [failure setObject:[NSNumber numberWithBool:YES] forKey:@"selection_required"]; return failure; }
     }
     if (retained) {
         PCConductor *c=nil; NSString *error=nil, *ident=nil;
@@ -722,7 +774,7 @@ static NSString *PCW36Place(NSString *path)
     @synchronized(self) {
         if (_running || _runningConductor!=nil || _blockedConductor!=nil || _uiClosing || _closeBlocked) admissionError=@"An investigation is running or its custody is still settling.";
         else if (_lineage!=nil) admissionError=@"A retained investigation is open; enter a message and select Send to continue.";
-        else _running=YES;
+        else { _running=YES; PCUIConductorLifecycleGeneration++; }   /* admitted: a new lifecycle (Stop can address it from now) */
     }
     if (admissionError!=nil) return PCUIUnavailable(admissionError);
     history=(_historyRoot != nil ? _historyRoot : [PCWorkspaceIdentity historyRootForWorkspaceRoot:_workspaceRoot error:NULL]);
@@ -758,10 +810,51 @@ static NSString *PCW36Place(NSString *path)
 - (BOOL)requestUserStop
 {
     PCConductor *conductor=nil;
+    BOOL accepted=NO, closing=NO;
+    {   /* 21 Dec: a follow-up answer has no conductor; Stop cancels its one request */
+        id provider=nil;
+        @synchronized(self) { if (_followUpActive) { provider=[_followUpProvider retain]; _followUpStopped=YES; } }   /* final for that question (Astra W61-1) */
+        if (provider!=nil) {
+            if ([provider respondsToSelector:@selector(cancelActiveRequest)]) [provider cancelActiveRequest];
+            [provider release];
+            return YES;
+        }
+    }
+    /* 20-12 (Astra): once a close is in progress or held, no conductor loop is left to consume a latched Stop; it would
+     * outlive the close and pause the next continuation.  Stop then only cancels what the conductor still owns. */
+    @synchronized(self) {
+        if (_running) conductor=[(_runningConductor!=nil ? _runningConductor : (_blockedConductor!=nil ? _blockedConductor : _conductor)) retain];
+        closing=(_closeBlocked || _uiClosing || _blockedConductor!=nil);
+        /* the custody this Stop found, whether or not the conductor then accepts it (a held close can refuse during
+         * teardown yet still need a retry); read with the target, in the lock admission advances it in (20-12, Astra) */
+        PCUIStopAddressedGeneration=(_running ? PCUIConductorLifecycleGeneration : 0UL);
+    }
+    if (conductor==nil) return NO;
+    @try { accepted=(closing ? [conductor requestOwnedWorkCancellation] : [conductor requestStopIfActive]); }
+    @finally { PCUIReleaseRetainedConductor(&conductor); }
+    return accepted;
+}
+
+- (unsigned long)conductorLifecycleGeneration
+{
+    unsigned long generation;
+    @synchronized(self) { generation=PCUIConductorLifecycleGeneration; }
+    return generation;
+}
+- (unsigned long)stopAddressedGeneration
+{
+    unsigned long generation;
+    @synchronized(self) { generation=PCUIStopAddressedGeneration; }
+    return generation;
+}
+
+- (BOOL)requestHeldCloseCancellation
+{
+    PCConductor *conductor=nil;
     BOOL accepted=NO;
     @synchronized(self) { if (_running) conductor=[(_runningConductor!=nil ? _runningConductor : (_blockedConductor!=nil ? _blockedConductor : _conductor)) retain]; }
     if (conductor==nil) return NO;
-    @try { accepted=[conductor requestStopIfActive]; }
+    @try { accepted=[conductor requestOwnedWorkCancellation]; }
     @finally { PCUIReleaseRetainedConductor(&conductor); }
     return accepted;
 }
@@ -797,7 +890,7 @@ static NSString *PCW36Place(NSString *path)
         else if (expected!=nil && ![_lineage isEqual:expected]) admissionError=@"The selected investigation changed before Resume.";
         else if (!userControl && !allowHostFault && _haveSnapshot && ((const pc_cond_record *)_snapshot)->pause_reason == PC_PAUSE_HOST_DEFECT && !pc_cond_is_legacy_resource_pause((const pc_cond_record *)_snapshot))
             admissionError=@"Host recovery is required before this investigation can continue.";
-        else { _running=YES; c=(userControl ? nil : [_conductor retain]); lineage=[_lineage copy]; }
+        else { _running=YES; PCUIConductorLifecycleGeneration++; c=(userControl ? nil : [_conductor retain]); lineage=[_lineage copy]; }   /* admitted: a new lifecycle */
     }
     if (admissionError!=nil) return PCUIUnavailable(admissionError);
     if (c==nil) {   /* a lineage found by startup discovery: no conductor yet; build one exactly as a fresh run does */
@@ -1036,6 +1129,7 @@ static NSString *PCW36Place(NSString *path)
             NSString *st=[d objectForKey:@"state"], *pr=[d objectForKey:@"pause_reason"], *wk=[d objectForKey:@"wait_kind"];
             r->state=([st isEqualToString:@"ENDED"] ? PC_ST_ENDED : ([st isEqualToString:@"WAITING"] ? PC_ST_WAITING : ([st isEqualToString:@"PAUSED"] ? PC_ST_PAUSED : PC_ST_ACTIVE)));
             if(r->state==PC_ST_ENDED && [[d objectForKey:@"end_reason"] isEqual:@"USER"]) r->end_reason=PC_END_USER;
+            if(r->state==PC_ST_ENDED && [[d objectForKey:@"end_reason"] isEqual:@"CONCLUDED"]) r->end_reason=PC_END_CONCLUDED;   /* 21 Dec: selectable, follow-up only */
             for (i=0; i<=(int)PC_PAUSE_TRAJECTORY; i++) {
                 const char *pauseName=pc_cond_pause_name((pc_cond_pause_reason)i);
                 if (pauseName != NULL && [pr isEqualToString:PCUIString(pauseName)]) r->pause_reason=(pc_cond_pause_reason)i;
@@ -1069,6 +1163,325 @@ static NSString *PCW36Place(NSString *path)
         _newTaskArmed=YES;
     }
     return YES;
+}
+
+/* ---- 21 Dec (owner): follow-up questions about a concluded investigation ----------------------------------------------------
+ * The investigation stays ENDED: no conductor is opened, no lease is taken and nothing in its lineage is written.  Its records are
+ * read with the Overview's own read-only reader (PCInvestigationReadSnapshot: it opens no store and writes nothing) and the
+ * conversation reader below, and sent with the question as ONE model request offering no tools (PCConductorLiveProvider
+ * -answerWithoutToolsInstruction:...), so the model can answer but can do no work.  The questions and answers are kept in the
+ * task's existing history folder, <history>/AgentTasks/<lineage>/follow-ups.plist: outside the lineage (the scientific record),
+ * beside the task.plist projection the Tasks pane reads, and copied by the investigation Export with the rest of that folder. */
+
+static NSString * const PCUIFollowUpInstruction = @"You are Pantheon Code, answering a follow-up question about an investigation that has ended. The investigation is closed and stays closed. You have no tools: you cannot run commands, read further files, request tests or acquisitions, or add to or change any finding, hypothesis, evidence or the conclusion. Answer only from the investigation's records and the earlier follow-up questions and answers given below, and say which records you rely on. If the records do not settle the question, say so plainly; do not guess, and do not present speculation as a finding. If a proper answer needs new investigative work, say briefly what work would be needed and that the user can start it as a new investigation (Task > New Investigation); do not carry it out or claim to have done it.";
+
+/* the task's history folder, only when it already exists as a plain folder (it is the conductor's; a folder without its task.plist
+ * would be an unknown task to the workspace relocation, so it is never created here) */
+static NSString *PCUIFollowUpPath(NSString *history, NSString *lineage)
+{
+    NSString *folder; struct stat st;
+    if (![history isKindOfClass:[NSString class]] || [history length]==0U || ![lineage isKindOfClass:[NSString class]] || !pc_ln_identifier_valid([lineage UTF8String])) return nil;
+    folder=[[history stringByAppendingPathComponent:@"AgentTasks"] stringByAppendingPathComponent:lineage];
+    if (lstat([folder fileSystemRepresentation],&st)!=0 || !S_ISDIR(st.st_mode) || st.st_uid!=getuid()) return nil;
+    return [folder stringByAppendingPathComponent:@"follow-ups.plist"];
+}
+
++ (NSArray *)followUpsInHistoryRoot:(NSString *)history lineage:(NSString *)lineage
+{
+    NSString *path=PCUIFollowUpPath(history,lineage);
+    NSData *data=(path!=nil ? [NSData dataWithContentsOfFile:path] : nil);
+    id list=(data!=nil && [data length]<=(NSUInteger)(32U*1024U*1024U) ? [NSPropertyListSerialization propertyListFromData:data mutabilityOption:NSPropertyListImmutable format:NULL errorDescription:NULL] : nil);
+    NSMutableArray *out=[NSMutableArray array];
+    if (![list isKindOfClass:[NSArray class]]) return out;
+    for (id entry in (NSArray *)list)
+        if ([entry isKindOfClass:[NSDictionary class]] && [[entry objectForKey:@"question"] isKindOfClass:[NSString class]] && [[entry objectForKey:@"answer"] isKindOfClass:[NSString class]] &&
+            [[entry objectForKey:@"asked"] isKindOfClass:[NSDate class]] && [[entry objectForKey:@"answered"] isKindOfClass:[NSDate class]]) [out addObject:entry];
+    return out;
+}
+
+/* The text of a recorded model decision, without Pantheon's tag lines; nil for a technical rejection, no text, or (unless allowed)
+ * a decision with calls.  *readable says whether the record was read and parsed, so a failed read is never taken as "no text". */
++ (NSString *)answerTextOfDecisionAtPath:(NSString *)path allowCalls:(BOOL)allowCalls readable:(BOOL *)readable
+{
+    NSData *data=[NSData dataWithContentsOfFile:path];
+    NSDictionary *decision=(data!=nil ? [PCJSON parseJSONData:data error:NULL] : nil);
+    NSString *text;
+    NSMutableArray *kept=[NSMutableArray array];
+    if (readable!=NULL) *readable=[decision isKindOfClass:[NSDictionary class]];
+    if (![decision isKindOfClass:[NSDictionary class]] || ![[decision objectForKey:@"calls"] isKindOfClass:[NSArray class]] || (!allowCalls && [[decision objectForKey:@"calls"] count]>0U) || [decision objectForKey:@"technical_rejection"]!=nil) return nil;
+    text=[decision objectForKey:@"text"];
+    if (![text isKindOfClass:[NSString class]]) return nil;
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSString *probe=[line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        if (([probe hasPrefix:@"<pantheon_"] || [probe hasPrefix:@"</pantheon_"]) && [probe hasSuffix:@">"]) continue;
+        [kept addObject:line];
+    }
+    return [[kept componentsJoinedByString:@"\n"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+/* 21 Dec (owner): some models (GPT-6 Luna) say nothing in plain text with their calls, only a reasoning summary, so the web page's
+ * story and the Investigation conversation showed nothing but the request.  A working step's words: its text, or with none its
+ * reasoning summary (every summary part, in order), as the conductor's own context shows it (PCCModelDisplayText).  Only for the
+ * story and the Investigation view's progress notes: never an answer, a run's last word or a follow-up's context (Astra RS-1). */
++ (NSString *)stepWordsOfDecisionAtPath:(NSString *)path readable:(BOOL *)readable
+{
+    NSData *data;
+    id decision, native, output;
+    NSMutableArray *parts;
+    NSString *text=[self answerTextOfDecisionAtPath:path allowCalls:YES readable:readable];
+    if ([text length]>0U || (readable!=NULL && !*readable)) return text;
+    data=[NSData dataWithContentsOfFile:path];
+    decision=(data!=nil ? [PCJSON parseJSONData:data error:NULL] : nil);
+    if (![decision isKindOfClass:[NSDictionary class]] || [decision objectForKey:@"technical_rejection"]!=nil) return text;
+    native=[decision objectForKey:@"native_response"];
+    output=([native isKindOfClass:[NSDictionary class]] ? [native objectForKey:@"output"] : nil);
+    parts=[NSMutableArray array];
+    if ([output isKindOfClass:[NSArray class]]) for (id item in (NSArray *)output) {
+        id summary=([item isKindOfClass:[NSDictionary class]] && [[item objectForKey:@"type"] isEqual:@"reasoning"] ? [item objectForKey:@"summary"] : nil);
+        if ([summary isKindOfClass:[NSArray class]]) for (id part in (NSArray *)summary) {
+            id words=([part isKindOfClass:[NSDictionary class]] && [[part objectForKey:@"type"] isEqual:@"summary_text"] ? [part objectForKey:@"text"] : nil);
+            if ([words isKindOfClass:[NSString class]]) words=[(NSString *)words stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+            if ([words isKindOfClass:[NSString class]] && [(NSString *)words length]>0U) [parts addObject:words];
+        }
+    }
+    return ([parts count]>0U ? [parts componentsJoinedByString:@"\n\n"] : text);
+}
+
+/* 17 Dec (owner), 21 Dec: a task's conversation from Pantheon's own records, read only, oldest first: the request, later messages
+ * ("uin-NNNN"), each answer (a decision with text and no calls), the steps' words as `steps` asks, and the follow-up questions about
+ * it and their answers.  The one reader for the conversation pane, the web page, the Development replay and follow-up questions.
+ * A finished message or decision never changes, so each is examined once and remembered (20 Dec, G5 Working-stage lag): what it is,
+ * when, and its text; only the records of one conductor folder are kept, and only those it still lists.  newest > 0 keeps only the
+ * newest that many entries and examines only the newest records that could be among them (the latest `newest` messages, decisions
+ * read newest first until `newest` entries of any kind are newer than the next).  *incomplete is set when a record could not be read (read again next time). */
++ (NSMutableArray *)recordedConversationInHistoryRoot:(NSString *)history lineage:(NSString *)lineage request:(NSString *)request started:(NSDate *)started
+                                               steps:(PCRecordedSteps)steps newest:(NSUInteger)newest incomplete:(BOOL *)incomplete
+{
+    static NSString *cachedConductor=nil;
+    static NSMutableDictionary *cachedRecords=nil, *stepTexts=nil, *stepWords=nil;   /* stepWords: with summaries, PCRecordedStepsAll only */
+    NSFileManager *files=[NSFileManager defaultManager];
+    NSString *conductor=[[[[history stringByAppendingPathComponent:@"Stage16"] stringByAppendingPathComponent:@"Lineages"] stringByAppendingPathComponent:lineage] stringByAppendingPathComponent:@"conductor"];
+    NSMutableArray *events=[NSMutableArray array], *messages=[NSMutableArray array], *decisions=[NSMutableArray array];
+    NSArray *listing=[files contentsOfDirectoryAtPath:conductor error:NULL];
+    BOOL missing=(listing==nil);
+    NSUInteger i;
+    for (NSDictionary *followUp in [self followUpsInHistoryRoot:history lineage:lineage]) {   /* questions about a concluded investigation */
+        [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:[followUp objectForKey:@"asked"],@"time",@"You",@"who",[followUp objectForKey:@"question"],@"text",[NSNumber numberWithBool:YES],@"follow_up",nil]];
+        [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:[followUp objectForKey:@"answered"],@"time",@"Pantheon",@"who",[followUp objectForKey:@"answer"],@"text",[NSNumber numberWithBool:YES],@"follow_up",nil]];
+    }
+    if ([request length]>0U) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:(started ?: [NSDate distantPast]),@"time",@"You",@"who",request,@"text",nil]];
+    for (NSString *name in listing) {
+        if ([name hasPrefix:@"uin-"] && [name length]==8U) [messages addObject:name];
+        else if ([name hasPrefix:@"decision-"] && [name hasSuffix:@"-json"]) [decisions addObject:name];   /* only these are examined */
+    }
+    [messages sortUsingSelector:@selector(compare:)]; [decisions sortUsingSelector:@selector(compare:)];   /* zero-padded numbers: name order is record order */
+    if (newest>0U && [messages count]>newest) [messages removeObjectsInRange:NSMakeRange(0U,[messages count]-newest)];
+    @synchronized([PCConductorUIAdapter class]) {   /* the window (main thread) and a follow-up question (worker) share the cache */
+        NSMutableDictionary *records=[NSMutableDictionary dictionary];
+        if (![conductor isEqual:cachedConductor]) {
+            [cachedRecords release]; cachedRecords=nil; [stepTexts release]; stepTexts=[[NSMutableDictionary alloc] init];
+            [stepWords release]; stepWords=[[NSMutableDictionary alloc] init];
+            [cachedConductor release]; cachedConductor=[conductor copy];
+        }
+        for (NSString *name in listing) if ([cachedRecords objectForKey:name]!=nil) [records setObject:[cachedRecords objectForKey:name] forKey:name];
+        /* messages and decisions together, newest first (each list is in record order; their times are compared, read without
+         * opening the file), so a limit stops at the first record that `newest` entries are already newer than (Astra W61-3) */
+        NSUInteger mi=[messages count], di=[decisions count];
+        NSDate *mt=nil, *dt=nil;
+        while (mi>0U || di>0U) {
+            BOOL message;
+            NSString *name, *path, *text=nil, *kind=nil;
+            NSDictionary *record;
+            NSDate *when;
+            if (mi>0U && mt==nil) {
+                NSString *n=[messages objectAtIndex:mi-1U];
+                mt=([[records objectForKey:n] objectForKey:@"time"] ?: [[files attributesOfItemAtPath:[conductor stringByAppendingPathComponent:n] error:NULL] fileModificationDate]);
+                if (mt==nil) { missing=YES; mi--; continue; }
+            }
+            if (di>0U && dt==nil) {
+                NSString *n=[decisions objectAtIndex:di-1U];
+                dt=([[records objectForKey:n] objectForKey:@"time"] ?: [[files attributesOfItemAtPath:[conductor stringByAppendingPathComponent:n] error:NULL] fileModificationDate]);
+                if (dt==nil) { missing=YES; di--; continue; }
+            }
+            message=(mi>0U && (di==0U || [mt compare:dt]==NSOrderedDescending));
+            if (message) { name=[messages objectAtIndex:--mi]; when=mt; mt=nil; } else { name=[decisions objectAtIndex:--di]; when=dt; dt=nil; }
+            path=[conductor stringByAppendingPathComponent:name];
+            record=[records objectForKey:name];
+            if (newest>0U) {   /* everything still to come is older than this record */
+                NSUInteger newer=0U;
+                for (NSDictionary *event in events) if ([(NSDate *)[event objectForKey:@"time"] compare:when]==NSOrderedDescending) newer++;
+                if (newer>=newest) break;
+            }
+            if (record==nil) {
+                if (message) {
+                    text=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+                    if (text==nil) { missing=YES; continue; }   /* unread: tried again next time */
+                    kind=([text length]>0U ? @"You" : @"none");
+                } else {
+                    /* 19 Dec (G5 lag): the head below is all a working step needs, so the whole file is not read for each one. */
+                    char bytes[256]; ssize_t got=-1; int fd=open([path fileSystemRepresentation],O_RDONLY);
+                    if (fd>=0) { do got=read(fd,bytes,sizeof(bytes)); while (got<0 && errno==EINTR); close(fd); }
+                    if (got<=0) { missing=YES; continue; }
+                    NSString *head=[[[NSString alloc] initWithBytes:bytes length:(NSUInteger)got encoding:NSISOLatin1StringEncoding] autorelease];
+                    if ([head rangeOfString:@"\"calls\":[{"].location!=NSNotFound) kind=@"step";   /* a working step, not an answer: skip the parse */
+                    else {
+                        BOOL readable=NO;
+                        text=[self answerTextOfDecisionAtPath:path allowCalls:NO readable:&readable];
+                        kind=([text length]>0U ? @"Pantheon" : @"step");   /* its calls came after a long text (Sol r2) */
+                        if (!readable) kind=@"unread";   /* shown as before (a step), but read again next time (Astra) */
+                    }
+                }
+                record=[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",kind,@"kind",(text ?: @""),@"text",nil];
+            }
+            if ([[record objectForKey:@"kind"] isEqual:@"unread"]) { kind=@"step"; missing=YES; }
+            else { [records setObject:record forKey:name]; kind=[record objectForKey:@"kind"]; }
+            text=[record objectForKey:@"text"];
+            if ([kind isEqual:@"You"] || [kind isEqual:@"Pantheon"]) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",kind,@"who",text,@"text",nil]];
+            else if ([kind isEqual:@"step"] && steps==PCRecordedStepsLastWord)   /* resolved below, only if it is the run's last word */
+                [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",@"Pantheon",@"who",path,@"step",nil]];
+            else if ([kind isEqual:@"step"] && steps==PCRecordedStepsAll) {   /* what Pantheon said with a working step: a progress line */
+                BOOL readable=YES;
+                text=[stepWords objectForKey:name];
+                if (text==nil) {
+                    text=[self stepWordsOfDecisionAtPath:path readable:&readable];   /* its text, or its reasoning summary */
+                    if (readable) [stepWords setObject:(text ?: @"") forKey:name]; else missing=YES;
+                }
+                if ([text length]>0U) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",@"Pantheon",@"who",text,@"text",[NSNumber numberWithBool:YES],@"progress",nil]];
+            }
+        }
+        [cachedRecords release]; cachedRecords=[records retain];
+        if (steps==PCRecordedStepsLastWord) {   /* keep a working step only when it is Pantheon's last word before the owner's next message */
+            BOOL answered=NO;
+            [events sortUsingDescriptors:[NSArray arrayWithObject:[[[NSSortDescriptor alloc] initWithKey:@"time" ascending:YES] autorelease]]];
+            i=[events count];
+            while (i>0U) {
+                NSDictionary *event=[events objectAtIndex:--i];
+                NSString *step=[event objectForKey:@"step"], *text;
+                if ([[event objectForKey:@"who"] isEqual:@"You"]) { answered=NO; continue; }
+                if (step==nil) { answered=YES; continue; }
+                if (answered) text=nil;
+                else {   /* 20 Dec (Astra): a step's text is read once; an unreadable one is tried again */
+                    BOOL readable=NO;
+                    text=[stepTexts objectForKey:[step lastPathComponent]];
+                    if (text==nil) {
+                        text=[self answerTextOfDecisionAtPath:step allowCalls:YES readable:&readable];
+                        if (readable) [stepTexts setObject:(text ?: @"") forKey:[step lastPathComponent]]; else missing=YES;
+                    }
+                }
+                if ([text length]>0U) { [events replaceObjectAtIndex:i withObject:[NSDictionary dictionaryWithObjectsAndKeys:[event objectForKey:@"time"],@"time",@"Pantheon",@"who",text,@"text",nil]]; answered=YES; }
+                else [events removeObjectAtIndex:i];
+            }
+        }
+    }
+    [events sortUsingDescriptors:[NSArray arrayWithObject:[[[NSSortDescriptor alloc] initWithKey:@"time" ascending:YES] autorelease]]];
+    if (newest>0U && [events count]>newest) [events removeObjectsInRange:NSMakeRange(0U,[events count]-newest)];
+    if (incomplete!=NULL) *incomplete=missing;
+    return events;
+}
+
+static NSString *PCUIFollowUpBounded(id text, NSUInteger limit)
+{
+    NSString *s=([text isKindOfClass:[NSString class]] ? (NSString *)text : @"");
+    if ([s length]<=limit) return s;
+    return [[s substringToIndex:limit] stringByAppendingString:@" … [shortened]"];
+}
+
+/* The whole conversation (the reader above: the request, messages, answers, each run's last word, earlier follow-ups) as "You:" /
+ * "Pantheon:" lines, oldest first; the newest are kept when it does not fit in `limit` characters. */
+static NSString *PCUIFollowUpConversation(NSString *history, NSString *lineage, NSString *request, NSUInteger limit)
+{
+    NSArray *events=[PCConductorUIAdapter recordedConversationInHistoryRoot:history lineage:lineage request:request started:nil steps:PCRecordedStepsLastWord newest:0U incomplete:NULL];
+    NSMutableArray *lines=[NSMutableArray array];
+    NSUInteger used=0U, i;
+    for (i=[events count]; i>0U; i--) {
+        NSDictionary *event=[events objectAtIndex:i-1U];
+        NSString *line=[NSString stringWithFormat:@"%@%@: %@\n\n",[event objectForKey:@"who"],([[event objectForKey:@"follow_up"] boolValue] ? @" (follow-up)" : @""),PCUIFollowUpBounded([event objectForKey:@"text"],12000U)];
+        if (used+[line length]>limit) { [lines insertObject:@"[Earlier messages are left out here; they are in the investigation's records.]\n\n" atIndex:0U]; break; }
+        [lines insertObject:line atIndex:0U]; used+=[line length];
+    }
+    return [lines componentsJoinedByString:@""];
+}
+
+/* Everything the model is given: the records, the earlier follow-ups, then the question.  Sections are bounded so the whole
+ * stays within `budget` characters: the conclusion and report first, the conversation, then findings, hypotheses and evidence. */
+static NSString *PCUIFollowUpContext(NSString *workspaceRoot, NSString *history, NSString *lineage, NSString *objective, NSString *question, NSUInteger budget)
+{
+    NSMutableString *records=[NSMutableString string];
+    NSDictionary *located=PCInvestigationLocate(workspaceRoot,lineage), *snapshot=nil, *conclusion;
+    NSString *inv=[located objectForKey:@"investigationPath"], *nb=[located objectForKey:@"notebookPath"], *report=nil, *reportState=nil;
+    NSUInteger remaining;
+    if (located!=nil) snapshot=PCInvestigationReadSnapshot(([inv length]>0U ? inv : nil),([nb length]>0U ? nb : nil));
+    conclusion=[snapshot objectForKey:@"conclusion"];
+    remaining=(budget>[question length]+2000U ? budget-[question length]-2000U : 20000U);
+    if (![conclusion isKindOfClass:[NSDictionary class]]) [records appendString:@"CONCLUSION\nThe conclusion record could not be read.\n\n"];
+    else {
+        [records appendFormat:@"CONCLUSION\nOutcome: %@\nSummary: %@\n",PCUIFollowUpBounded([conclusion objectForKey:@"outcomeText"],400U),PCUIFollowUpBounded([conclusion objectForKey:@"summary"],20000U)];
+        for (NSString *finding in [conclusion objectForKey:@"findings"]) [records appendFormat:@"- Concluded finding: %@\n",PCUIFollowUpBounded(finding,4000U)];
+        for (NSDictionary *q in [conclusion objectForKey:@"questions"]) [records appendFormat:@"- Open question: %@ %@\n",PCUIFollowUpBounded([q objectForKey:@"question"],2000U),PCUIFollowUpBounded([q objectForKey:@"reason"],2000U)];
+        for (id note in [conclusion objectForKey:@"notes"]) if ([note isKindOfClass:[NSString class]]) [records appendFormat:@"- Note: %@\n",PCUIFollowUpBounded(note,4000U)];
+        [records appendString:@"\n"];
+        if ([[conclusion objectForKey:@"conclusionIdentifier"] isKindOfClass:[NSString class]] && [inv length]>0U)
+            report=PCInvestigationConclusionReport(inv,[conclusion objectForKey:@"conclusionIdentifier"],&reportState);
+        if ([report length]>0U) [records appendFormat:@"INVESTIGATION REPORT (written by the model with the conclusion)\n%@\n\n",PCUIFollowUpBounded(report,MAX((NSUInteger)20000U,remaining/3U))];
+    }
+    [records appendFormat:@"CONVERSATION (with any earlier follow-up questions and answers)\n%@\n",PCUIFollowUpConversation(history,lineage,([[conclusion objectForKey:@"objective"] length]>0U ? [conclusion objectForKey:@"objective"] : objective),MAX((NSUInteger)20000U,(remaining>[records length] ? (remaining-[records length])/2U : 0U)))];
+    {
+        NSMutableString *rest=[NSMutableString string];
+        NSArray *findings=[snapshot objectForKey:@"findings"], *hypotheses=[snapshot objectForKey:@"hypotheses"], *evidence=[snapshot objectForKey:@"evidence"];
+        if ([findings count]>0U) { [rest appendString:@"FINDINGS (claim, status)\n"]; for (NSDictionary *row in findings) [rest appendFormat:@"- %@ (%@)\n",PCUIFollowUpBounded([row objectForKey:@"claim"],3000U),PCUIFollowUpBounded([row objectForKey:@"status"],80U)]; [rest appendString:@"\n"]; }
+        if ([hypotheses count]>0U) { [rest appendString:@"HYPOTHESES (claim, maturity)\n"]; for (NSDictionary *row in hypotheses) [rest appendFormat:@"- %@ (%@) %@\n",PCUIFollowUpBounded([row objectForKey:@"claim"],3000U),PCUIFollowUpBounded([row objectForKey:@"maturity"],80U),PCUIFollowUpBounded([row objectForKey:@"reason"],2000U)]; [rest appendString:@"\n"]; }
+        if ([evidence count]>0U) { [rest appendString:@"EVIDENCE (summary, kind, validity)\n"]; for (NSDictionary *row in evidence) [rest appendFormat:@"- %@ [%@, %@]\n",PCUIFollowUpBounded([row objectForKey:@"summary"],1500U),PCUIFollowUpBounded([row objectForKey:@"kind"],80U),PCUIFollowUpBounded([row objectForKey:@"validity"],80U)]; [rest appendString:@"\n"]; }
+        if ([records length]<remaining) [records appendString:PCUIFollowUpBounded(rest,remaining-[records length])];
+    }
+    return [NSString stringWithFormat:@"INVESTIGATION RECORDS (read only; the investigation has ended)\n\n%@\nFOLLOW-UP QUESTION\n%@\n",records,question];
+}
+
+- (NSDictionary *)answerFollowUpQuestion:(NSString *)question
+{
+    NSString *lineage=nil, *objective=nil, *history, *error=nil, *answer=nil, *path;
+    NSError *historyError=nil;
+    NSDate *asked=[NSDate date];
+    BOOL stopped=NO;
+    id provider;
+    NSUInteger budget=400000U;
+    if (![[question stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length]) return PCUIUnavailable(@"Type a question about this investigation, then Send.");
+    history=(_historyRoot ?: [PCWorkspaceIdentity historyRootForWorkspaceRoot:_workspaceRoot error:&historyError]);
+    if (history==nil) return PCUIUnavailable([historyError localizedDescription] ?: @"The retained history location is unavailable.");
+    provider=[self providerWithError:&error];
+    if (provider==nil) return PCUIUnavailable(error ?: @"No model is configured.");
+    if (![provider respondsToSelector:@selector(answerWithoutToolsInstruction:context:usage:error:)]) return PCUIUnavailable(@"The configured provider cannot answer follow-up questions.");
+    if ([provider respondsToSelector:@selector(contextLimitTokens)] && [provider contextLimitTokens]>0U)
+        budget=MIN((NSUInteger)400000U,MAX((NSUInteger)40000U,[provider contextLimitTokens]*2U));   /* about 4 characters a token, half the window */
+    @synchronized(self) {
+        if (_running || _followUpActive || _lineage==nil || !_haveSnapshot || _snapshot==NULL ||
+            ((pc_cond_record *)_snapshot)->state!=PC_ST_ENDED || ((pc_cond_record *)_snapshot)->end_reason!=PC_END_CONCLUDED) return PCUIUnavailable(@"The selected investigation is no longer the concluded one; nothing was sent.");
+        lineage=[[_lineage copy] autorelease];
+        objective=[[[[self taskPresentationSnapshotUnderLock] objectForKey:@"task_objective"] copy] autorelease];
+        _followUpActive=YES; _followUpStopped=NO; [_followUpProvider release]; _followUpProvider=[provider retain];
+    }
+    @try {
+        answer=[provider answerWithoutToolsInstruction:PCUIFollowUpInstruction
+                                               context:PCUIFollowUpContext(_workspaceRoot,history,lineage,objective,question,budget)
+                                                 usage:NULL error:&error];
+    } @finally {
+        @synchronized(self) { stopped=_followUpStopped; _followUpActive=NO; _followUpStopped=NO; [_followUpProvider release]; _followUpProvider=nil; }
+    }
+    /* a Stop accepted at any point (while the records were read, before the request went out) is honoured: nothing is shown or kept */
+    if (stopped) return PCUIUnavailable(@"Stopped. The question was not answered; the investigation is unchanged.");
+    if (answer==nil) {
+        if ([error isEqual:@"PROVIDER_REQUEST_CANCELLED"]) return PCUIUnavailable(@"Stopped. The question was not answered; the investigation is unchanged.");
+        return PCUIUnavailable([NSString stringWithFormat:@"The question was not answered (%@). The investigation is unchanged; send the question again to retry.",(error ?: @"no answer")]);
+    }
+    path=PCUIFollowUpPath(history,lineage);
+    {   /* kept for the conversation and later questions; a failure to keep it is said, the answer still shown */
+        NSMutableArray *all=[NSMutableArray arrayWithArray:[[self class] followUpsInHistoryRoot:history lineage:lineage]];
+        NSData *data;
+        [all addObject:[NSDictionary dictionaryWithObjectsAndKeys:question,@"question",answer,@"answer",asked,@"asked",[NSDate date],@"answered",nil]];
+        data=[NSPropertyListSerialization dataFromPropertyList:all format:NSPropertyListXMLFormat_v1_0 errorDescription:NULL];
+        if (path==nil || data==nil || ![data writeToFile:path atomically:YES])
+            answer=[answer stringByAppendingString:@"\n\n(This answer could not be saved with the investigation's follow-up questions.)"];
+    }
+    return [NSDictionary dictionaryWithObjectsAndKeys:[NSNumber numberWithBool:YES],@"ok",answer,@"answer",@"FOLLOW_UP",@"terminal_kind",[NSNumber numberWithBool:YES],@"deferred_intake_chain_stopped",nil];
 }
 
 - (BOOL)selectRecoverableLineageIdentifier:(NSString *)identifier error:(NSString **)error
@@ -1224,6 +1637,7 @@ static NSString *PCW36Place(NSString *path)
         [p setObject:[NSNumber numberWithBool:PCUIBlankResumeEligible(r)] forKey:@"blank_resume_eligible"];
     }
     else if (r->state==PC_ST_ENDED && r->end_reason==PC_END_USER) [p setObject:@"USER" forKey:@"reason_name"];
+    else if (r->state==PC_ST_ENDED && r->end_reason==PC_END_CONCLUDED) [p setObject:@"CONCLUDED" forKey:@"reason_name"];
     [p setObject:[NSNumber numberWithInt:_scientificOutcomeCode] forKey:@"scientific_outcome_code"];
     [p setObject:[NSNumber numberWithInt:(code==(int)PCUIStateInterrupted ? 1 : 0)] forKey:@"interruption_code"];   /* PC_EX_INT_PROCESS_DEATH */
     if (r->state==PC_ST_ACTIVE && _supervisionSettlementHeld) {
@@ -1344,6 +1758,8 @@ static NSString *PCW36Place(NSString *path)
     if (_running || !_haveSnapshot || _snapshot==NULL) return nil;
     r=(const pc_cond_record *)_snapshot;
     if (r->state == PC_ST_ENDED && r->end_reason==PC_END_USER) return [NSDictionary dictionaryWithObjectsAndKeys:@"ENDED",@"state",@"USER",@"reason",(_lineage?:@""),@"lineageIdentifier",([[self taskPresentationSnapshotUnderLock] objectForKey:@"task_objective"] ?: @"Objective unavailable"),@"prompt",@"Send a message to reopen this investigation.",@"resume_note",nil];
+    /* 21 Dec (owner): a concluded investigation that was selected (or found on its own) stays ended; Send asks it a follow-up question */
+    if (r->state == PC_ST_ENDED && r->end_reason==PC_END_CONCLUDED && _lineage!=nil) return [NSDictionary dictionaryWithObjectsAndKeys:@"ENDED",@"state",@"CONCLUDED",@"reason",_lineage,@"lineageIdentifier",([[self taskPresentationSnapshotUnderLock] objectForKey:@"task_objective"] ?: @"Objective unavailable"),@"prompt",@"Send a question about this investigation; it is answered from its records.",@"resume_note",nil];
     if (r->state != PC_ST_PAUSED && r->state != PC_ST_WAITING && r->state != PC_ST_ACTIVE) return nil;
     info=[NSMutableDictionary dictionaryWithObjectsAndKeys:PCUIString(pc_xp_state_name(PCUIDisplayCode(r,NO,_supervisionSettlementHeld))),@"state",
         (_lineage != nil ? _lineage : @""),@"lineageIdentifier",([[self taskPresentationSnapshotUnderLock] objectForKey:@"task_objective"] ?: @"Objective unavailable"),@"prompt",nil];

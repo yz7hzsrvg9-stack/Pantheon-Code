@@ -17,6 +17,7 @@ enum PharosManual {
     struct Input {
         let label: String, executable: Data, info: Data
         let slices: [MachOArchitectures.Slice]
+        let pefArchitecture: PharosPEF.Architecture?
     }
     static func read(_ url: URL) throws -> Input {
         var directory: ObjCBool = false
@@ -41,7 +42,10 @@ enum PharosManual {
             // records synthetic metadata so it can use the same validation path.
             info = try PropertyListSerialization.data(fromPropertyList:["CFBundlePackageType":"KEXT", "CFBundleExecutable":"manual-executable"], format:.xml, options:0)
         }
-        return Input(label:url.lastPathComponent, executable:executable, info:info, slices:try MachOArchitectures.enumerate(executable))
+        if !directory.boolValue, let pef = try PharosPEF.detect(executable) {
+            return Input(label:url.lastPathComponent,executable:executable,info:info,slices:[],pefArchitecture:pef)
+        }
+        return Input(label:url.lastPathComponent,executable:executable,info:info,slices:try MachOArchitectures.enumerate(executable),pefArchitecture:nil)
     }
     static func makePacket(input: Input, index: UInt32, base: URL, address: UInt64? = nil) throws -> URL {
         let slice = try GeneralMachOSlice.select(input.executable,index:index)

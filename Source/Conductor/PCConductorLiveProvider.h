@@ -23,6 +23,7 @@ NSDictionary *PCCLiveParseDecision(NSDictionary *response, BOOL chat, BOOL enfor
     BOOL _codingTask;
     NSString *_pricingKey;
     NSString *_apiKey;
+    NSDictionary *_additionalHeaders;
     NSString *_protocol;
     NSString *_ownerToken;
     NSString *_requestToken;
@@ -53,6 +54,8 @@ NSDictionary *PCCLiveParseDecision(NSDictionary *response, BOOL chat, BOOL enfor
 - (id)initWithEndpointURL:(NSURL *)url protocol:(NSString *)protocol model:(NSString *)model apiKey:(NSString *)apiKey
           reasoningEffort:(NSString *)effort captureRequests:(BOOL)capture;
 - (void)setContextLimitTokens:(NSUInteger)tokens;
+/* Provider account headers (PCAIProviderRegistry), sent with every request on both protocols; nil or empty sends none. */
+- (void)setAdditionalHeaders:(NSDictionary *)headers;
 - (void)setCodingTask:(BOOL)coding;
 - (NSUInteger)contextLimitTokens;
 - (NSDictionary *)contextLimitMeasurement;
@@ -66,4 +69,10 @@ NSDictionary *PCCLiveParseDecision(NSDictionary *response, BOOL chat, BOOL enfor
 - (void)endBoundRun;
 /* Only the conductor's final segment close may publish completion. */
 - (void)sealResourceSegmentAndEndBoundRun;
+/* 21 Dec (owner): a follow-up question about an investigation that has ended.  One request, with no tools offered, so the
+ * model can only answer in words.  It is not bound to a lineage: it takes no lease, writes no record and charges no
+ * resource ledger, so nothing of the investigation changes.  One attempt, no retries; a cancellation recorded before it is sent (Stop) means nothing is sent; the transport, cancellation
+ * (-cancelActiveRequest) and the response parser are the decision path's own.  Returns the answer text, or nil with *error.  *usage (optional) is the
+ * provider's validated usage for the accepted response, when it reported any.  Call it off the main thread. */
+- (NSString *)answerWithoutToolsInstruction:(NSString *)instruction context:(NSString *)context usage:(NSDictionary **)usage error:(NSString **)error;
 @end

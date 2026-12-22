@@ -22,7 +22,7 @@ BOOL PCPharosRequestMatchesIntent(NSDictionary *requestTuple, NSDictionary *plan
 /* Physical index and bounds in the exact previously witnessed executable. */
 NSDictionary *PCPharosSelectPhysicalSlice(NSData *executable, long long requestedIndex, NSString **diagnostic);
 NSString *PCPharosProfileForSlice(NSData *executable, NSDictionary *slice);
-/* Independently derive original locations from witnessed MH_OBJECT bytes;
+/* Independently derive original locations from witnessed Mach-O or PEF bytes;
  * an unresolved selector is NSNull, while malformed input fails the batch. */
 NSArray *PCPharosOriginalLocations(NSData *executable, NSDictionary *slice, NSArray *selectors, NSString **diagnostic);
 /* The caller must first authenticate the retained report and establish the
@@ -30,3 +30,8 @@ NSArray *PCPharosOriginalLocations(NSData *executable, NSDictionary *slice, NSAr
 NSDictionary *PCPharosReadPage(NSDictionary *authenticatedReport, NSDictionary *context,
                               NSString *functionID, NSUInteger startLine,
                               NSUInteger maxLines, NSString **diagnostic);
+
+BOOL PCPharosIsPEFProfile(NSString *profile);
+BOOL PCPharosIsSupportedProfile(NSString *profile);
+NSData *PCPharosPEFMetadata(void);
+NSDictionary *PCPharosInspectPEF(NSData *data);

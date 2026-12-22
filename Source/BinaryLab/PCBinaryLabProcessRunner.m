@@ -163,9 +163,10 @@ PCBinaryLabProcessResult PCBinaryLabRunProcess(const char *executable,
         PCBLLimit(RLIMIT_NOFILE, (unsigned long)effective.maxOpenFiles), nil];
     /* Zero CPU seconds means no CPU ceiling, not a zero-second rlimit. */
     if (effective.cpuSeconds>0U) [resourceLimits addObject:PCBLLimit(RLIMIT_CPU, (unsigned long)effective.cpuSeconds)];
-#ifdef RLIMIT_NPROC
-    [resourceLimits addObject:PCBLLimit(RLIMIT_NPROC, (unsigned long)effective.maxProcesses)];
-#endif
+    /* Authority tiers (19 Dec 2026): RLIMIT_NPROC is NOT applied.  On Darwin it counts every process of the real user ID, not the
+     * run's own descendants, so a ceiling of 8 (or 2) is already exceeded in any desktop session and the child's first fork() fails
+     * (gcc could never start cc1: "fork: Operation timed out").  Containment of a run's process tree is the launcher's
+     * process-group termination and terminate_residual_group; maxProcesses is kept in the struct for layout and is unused. */
     arguments = PCBLStringArray(argv);
     if ([arguments count] > 0U) arguments = [arguments subarrayWithRange:NSMakeRange(1U, [arguments count] - 1U)];
     options = [NSDictionary dictionaryWithObjectsAndKeys:

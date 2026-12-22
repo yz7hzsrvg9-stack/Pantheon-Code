@@ -66,6 +66,9 @@ extern NSString * const PCConductorUnavailableSuffix;   /* @"unavailable in this
 @optional
 /* Reserved: no conductor tool asks for it yet (web research maps to the capability authority).  Same contract. */
 - (void)conductorPresenterRequestWebResearchApproval:(NSMutableDictionary *)request;
+/* Authority tiers (19 Dec 2026): Medium's veto of ONE command naming target_paths outside the workspace.  Delivered on the main thread;
+ * keys tool, arguments (executable, arguments, working_directory, target_paths, reason), target_paths; the delegate sets approved. */
+- (void)conductorPresenterRequestCommandTargetApproval:(NSMutableDictionary *)request;
 @end
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -89,6 +92,12 @@ extern NSString * const PCConductorUnavailableSuffix;   /* @"unavailable in this
 - (BOOL)submitUserInput:(NSString *)text identifier:(NSString **)identifier task:(NSString **)task reason:(NSString **)reason;
 /* YES only when a run was addressed. */
 - (BOOL)requestUserStop;
+/* Held close: cancel what the retained conductor still owns without latching a Stop.  YES when a conductor was addressed. */
+- (BOOL)requestHeldCloseCancellation;
+/* Increases whenever a conductor lifecycle begins (start or reopen); compared, never interpreted. */
+- (unsigned long)conductorLifecycleGeneration;
+/* The lifecycle generation whose custody the last -requestUserStop found (0: no custody was held). */
+- (unsigned long)stopAddressedGeneration;
 - (BOOL)hasExecutionCustody;
 - (BOOL)hasPendingClose;
 - (NSDictionary *)retryPendingClose;

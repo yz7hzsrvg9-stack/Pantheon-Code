@@ -2743,7 +2743,7 @@ static NSString *PCBLPharosSemanticFingerprint(NSDictionary *parameters)
     index=[parameters objectForKey:@"slice_index"]; selectors=[parameters objectForKey:@"functions"];
     if (!PCBLNonEmptyString([parameters objectForKey:@"source_evidence_id"]) ||
         !PCBLPharosDigest([parameters objectForKey:@"executable_sha256"]) || !PCBLPharosDigest([parameters objectForKey:@"info_plist_sha256"]) ||
-        ![[NSArray arrayWithObjects:@"pharos.ppc32be.macosx.v1",@"pharos.ppc64be.macosx.v1",@"pharos.i386.macosx.v1",@"pharos.x86_64.macosx.v1",nil] containsObject:[parameters objectForKey:@"profile_id"]] || ![index isKindOfClass:[NSNumber class]] || ![selectors isKindOfClass:[NSArray class]]) return nil;
+        !PCPharosIsSupportedProfile([parameters objectForKey:@"profile_id"]) || ![index isKindOfClass:[NSNumber class]] || ![selectors isKindOfClass:[NSArray class]]) return nil;
     arguments=[NSDictionary dictionaryWithObjectsAndKeys:@"/",@"kext_absolute_path",[parameters objectForKey:@"source_evidence_id"],@"source_evidence_id",index,@"slice_index",selectors,@"functions",nil];
     normalized=PCPharosNormalizeArguments(arguments,NULL);
     if (normalized==nil || [index longLongValue]<0LL || ![[normalized objectForKey:@"functions"] isEqual:selectors]) return nil;
@@ -6117,7 +6117,7 @@ static BOOL PCBLReplayCoverageEquivalent(NSDictionary *prior, NSDictionary *fres
         (report=[PCJSON parseStrictJSONData:bytes error:&parseError])==nil)
         return PABLPreflightHostFault(@"BINARY_LAB_HOST_OPERATION_FAILED",@"PHAROS_REPORT_INTEGRITY",[self pcblHostFacts],@"The retained Pharos report is unavailable or has changed; its C cannot be read.");
     source=[report objectForKey:@"input"];
-    if (![[report objectForKey:@"operation"] isEqual:@"KEXT_FUNCTION_DECOMPILATION"] || ![[NSArray arrayWithObjects:@"pharos.ppc32be.macosx.v1",@"pharos.ppc64be.macosx.v1",@"pharos.i386.macosx.v1",@"pharos.x86_64.macosx.v1",nil] containsObject:[report objectForKey:@"profile_id"]] ||
+    if (![[report objectForKey:@"operation"] isEqual:@"KEXT_FUNCTION_DECOMPILATION"] || !PCPharosIsSupportedProfile([report objectForKey:@"profile_id"]) ||
         ![[report objectForKey:@"request_sha256"] isEqual:[details objectForKey:@"requestSHA256"]] ||
         ![[report objectForKey:@"acquisition_packet_id"] isEqual:[details objectForKey:@"packetID"]] ||
         ![source isKindOfClass:[NSDictionary class]] || ![[source objectForKey:@"evidence_id"] isEqual:[sources objectAtIndex:0]])
@@ -6214,7 +6214,7 @@ static NSString *PCBLPharosSourceDirectory(NSString *ownedRoot,NSString *candida
     PCPharosPreparationOutcome normalizedOutcome=PCPharosPreparationHostFailure;
     NSDictionary *normalized=PCPharosNormalizeArgumentsWithOutcome(arguments,NULL,&normalizedOutcome), *record, *details, *payload=nil, *components, *slice, *assessment;
     NSString *evidenceID, *root=nil, *bundle, *exePath, *exeHash, *actualHash;
-    BOOL importedFile=NO;
+    BOOL importedFile=NO, standalone=NO;
     NSData *bytes; struct stat witnessed; pc_bfr_failure readFailure=PC_BFR_OK; NSString *integrityCode=nil;
     if (normalized==nil) return PCBLPharosWitnessFailure(normalizedOutcome==PCPharosPreparationInvalidInput ? normalizedOutcome : PCPharosPreparationHostFailure,
         outcome,failureFacts,@"SOURCE_ARGUMENTS",nil,@"NORMALIZATION_FAILED");
@@ -6268,9 +6268,25 @@ static NSString *PCBLPharosSourceDirectory(NSString *ownedRoot,NSString *candida
         if ([[payload objectForKey:@"sourceIsDirectory"] boolValue] && [[payload objectForKey:@"artifactClass"] isEqual:@"KEXT_BUNDLE"])
             root=[payload objectForKey:@"workspaceAbsolutePath"];
     }
-    root=PCBLPharosSourceDirectory(_workspaceRoot,root,YES,outcome,failureFacts); if (root==nil) return nil;
-    bundle=PCBLPharosSourceDirectory(root,[normalized objectForKey:@"kext_absolute_path"],NO,outcome,failureFacts); if (bundle==nil) return nil;
-    components=[owner pharosComponentsForRetainedKextAtPath:bundle outcome:outcome failureFacts:failureFacts]; if (components==nil) return nil;
+    if (importedFile) {
+        NSString *candidate=[normalized objectForKey:@"kext_absolute_path"];
+        NSString *relative=[details objectForKey:@"canonicalWorkspaceRelativePath"];
+        NSString *canonical=[self canonicalWorkspaceFile:relative];
+        if (canonical!=nil && [canonical isEqualToString:[candidate stringByStandardizingPath]]) {
+            NSString *parent=PCBLPharosSourceDirectory(_workspaceRoot,[candidate stringByDeletingLastPathComponent],YES,outcome,failureFacts);
+            if (parent==nil) return nil;
+            standalone=YES;
+            bundle=canonical;
+            components=[NSDictionary dictionaryWithObjectsAndKeys:canonical,@"executable_path",
+                [record objectForKey:@"subjectSHA256"],@"executable_sha256",
+                PCBLPharosHashData(PCPharosPEFMetadata()),@"info_plist_sha256",nil];
+        }
+    }
+    if (!standalone) {
+        root=PCBLPharosSourceDirectory(_workspaceRoot,root,YES,outcome,failureFacts); if (root==nil) return nil;
+        bundle=PCBLPharosSourceDirectory(root,[normalized objectForKey:@"kext_absolute_path"],NO,outcome,failureFacts); if (bundle==nil) return nil;
+        components=[owner pharosComponentsForRetainedKextAtPath:bundle outcome:outcome failureFacts:failureFacts]; if (components==nil) return nil;
+    }
     if (payload!=nil && (![root isEqualToString:bundle] ||
         ![[payload objectForKey:@"destinationExecutableSHA256"] isEqual:[components objectForKey:@"executable_sha256"]] ||
         ![[payload objectForKey:@"destinationInfoPlistSHA256"] isEqual:[components objectForKey:@"info_plist_sha256"]]))
@@ -6309,12 +6325,13 @@ static NSString *PCBLPharosSourceDirectory(NSString *ownedRoot,NSString *candida
     if (actualHash==nil) return PCBLPharosWitnessReadFailure(outcome,failureFacts,@"SOURCE_EXECUTABLE_RECHECK",exePath,readFailure);
     if (![actualHash isEqualToString:exeHash]) return PCBLPharosWitnessReadFailure(outcome,failureFacts,@"SOURCE_EXECUTABLE_CHANGED",exePath,PC_BFR_UNSTABLE);
     slice=PCPharosSelectPhysicalSlice(bytes,[[normalized objectForKey:@"slice_index"] longLongValue],NULL);
-    if (slice==nil || PCPharosOriginalLocations(bytes,slice,[normalized objectForKey:@"functions"],NULL)==nil)
+    NSString *profile=PCPharosProfileForSlice(bytes,slice);
+    if (slice==nil || standalone!=PCPharosIsPEFProfile(profile) || PCPharosOriginalLocations(bytes,slice,[normalized objectForKey:@"functions"],NULL)==nil)
         return PCBLPharosWitnessFailure(PCPharosPreparationInvalidInput,outcome,failureFacts,@"SOURCE_PHYSICAL_SLICE",exePath,@"SLICE_OR_LOCATIONS_INVALID");
     NSDictionary *result=[NSDictionary dictionaryWithObjectsAndKeys:evidenceID,@"evidence_id",bundle,@"bundle_path",exePath,@"executable_path",
-        [components objectForKey:@"info_plist_path"],@"info_plist_path",exeHash,@"executable_sha256",
+        ([components objectForKey:@"info_plist_path"] ?: @""),@"info_plist_path",exeHash,@"executable_sha256",
         [components objectForKey:@"info_plist_sha256"],@"info_plist_sha256",[slice objectForKey:@"slice_index"],@"slice_index",
-        [slice objectForKey:@"macho_file_type"],@"macho_file_type",PCPharosProfileForSlice(bytes,slice),@"profile_id",nil];
+        [slice objectForKey:@"macho_file_type"],@"macho_file_type",profile,@"profile_id",nil];
     if (outcome!=NULL) *outcome=result!=nil ? PCPharosPreparationOK : PCPharosPreparationHostFailure;
     return result;
     } @catch (NSException *exception) {
@@ -6472,6 +6489,7 @@ static NSDictionary *PCBLPharosValidatePacketReturn(NSString *workspaceRoot, NSS
     functions=([request isKindOfClass:[NSDictionary class]] ? [request objectForKey:@"functions"] : nil);
     if (![source isKindOfClass:[NSDictionary class]] || ![[source objectForKey:@"slice_index"] isKindOfClass:[NSNumber class]] || ![functions isKindOfClass:[NSArray class]] || [functions count]==0U) goto invalid;
     slice=PCPharosSelectPhysicalSlice(executable,[[source objectForKey:@"slice_index"] longLongValue],&parseError); if (slice==nil) goto invalid;
+    if (PCPharosIsPEFProfile(PCPharosProfileForSlice(executable,slice)) && ![plist isEqualToData:PCPharosPEFMetadata()]) goto invalid;
     selectors=[NSMutableArray array];
     for (i=0U;i<[functions count];i++) { id row=[functions objectAtIndex:i], selector=([row isKindOfClass:[NSDictionary class]] ? [row objectForKey:@"selector"] : nil); if (selector==nil) goto invalid; [selectors addObject:selector]; }
     { NSArray *resolved=PCPharosOriginalLocations(executable,slice,selectors,&parseError); if (resolved==nil) goto invalid;
@@ -11509,15 +11527,20 @@ static NSDictionary *PCBLPacketTopologyRefusal(NSArray *operations, NSString *ex
                 ![[witness objectForKey:@"executable_sha256"] isEqual:[tuple objectForKey:@"executable_sha256"]] || ![[witness objectForKey:@"info_plist_sha256"] isEqual:[tuple objectForKey:@"info_plist_sha256"]] ||
                 ![[witness objectForKey:@"slice_index"] isEqual:[tuple objectForKey:@"slice_index"]] || ![[witness objectForKey:@"profile_id"] isEqual:[tuple objectForKey:@"profile_id"]] ||
                 ![[witness objectForKey:@"evidence_id"] isEqual:[tuple objectForKey:@"source_evidence_id"]])
-                return PABLPreflightHostFault(@"PHAROS_PACKET_BINDING_INVALID",@"PHAROS_PACKET_SOURCE_BOUND",[self pcblHostFacts],@"The active request, report contract and current retained KEXT do not agree.");
-            if (lstat([[witness objectForKey:@"executable_path"] fileSystemRepresentation],&exeStat)!=0 || lstat([[witness objectForKey:@"info_plist_path"] fileSystemRepresentation],&plistStat)!=0 ||
-                !S_ISREG(exeStat.st_mode) || !S_ISREG(plistStat.st_mode) || exeStat.st_size<0 || plistStat.st_size<0 ||
-                (unsigned long long)exeStat.st_size>(unsigned long long)NSUIntegerMax || (unsigned long long)plistStat.st_size>(unsigned long long)NSUIntegerMax)
-                return PABLPreflightHostFault(@"PHAROS_SOURCE_READ_FAILED",@"PHAROS_SOURCE_READABLE",[self pcblHostFacts],@"The retained KEXT components could not be witnessed.");
-            @try { executable=PCBLReadBoundRegularFile([witness objectForKey:@"executable_path"],(NSUInteger)exeStat.st_size,YES,NULL); plist=PCBLReadBoundRegularFile([witness objectForKey:@"info_plist_path"],(NSUInteger)plistStat.st_size,YES,NULL); }
+                return PABLPreflightHostFault(@"PHAROS_PACKET_BINDING_INVALID",@"PHAROS_PACKET_SOURCE_BOUND",[self pcblHostFacts],@"The active request, report contract and current retained source do not agree.");
+            BOOL pef=PCPharosIsPEFProfile([witness objectForKey:@"profile_id"]);
+            if (lstat([[witness objectForKey:@"executable_path"] fileSystemRepresentation],&exeStat)!=0 || !S_ISREG(exeStat.st_mode) ||
+                exeStat.st_size<0 || (unsigned long long)exeStat.st_size>(unsigned long long)NSUIntegerMax ||
+                (!pef && (lstat([[witness objectForKey:@"info_plist_path"] fileSystemRepresentation],&plistStat)!=0 ||
+                    !S_ISREG(plistStat.st_mode) || plistStat.st_size<0 || (unsigned long long)plistStat.st_size>(unsigned long long)NSUIntegerMax)))
+                return PABLPreflightHostFault(@"PHAROS_SOURCE_READ_FAILED",@"PHAROS_SOURCE_READABLE",[self pcblHostFacts],@"The retained source components could not be witnessed.");
+            @try {
+                executable=PCBLReadBoundRegularFile([witness objectForKey:@"executable_path"],(NSUInteger)exeStat.st_size,YES,NULL);
+                plist=pef ? PCPharosPEFMetadata() : PCBLReadBoundRegularFile([witness objectForKey:@"info_plist_path"],(NSUInteger)plistStat.st_size,YES,NULL);
+            }
             @catch (NSException *exception) { (void)exception; executable=nil; plist=nil; }
             if (executable==nil || plist==nil || ![PCBLPharosHashData(executable) isEqual:[tuple objectForKey:@"executable_sha256"]] || ![PCBLPharosHashData(plist) isEqual:[tuple objectForKey:@"info_plist_sha256"]])
-                return PABLPreflightHostFault(@"PHAROS_SOURCE_CHANGED",@"PHAROS_SOURCE_UNCHANGED",[self pcblHostFacts],@"The retained KEXT changed while preparing the packet.");
+                return PABLPreflightHostFault(@"PHAROS_SOURCE_CHANGED",@"PHAROS_SOURCE_UNCHANGED",[self pcblHostFacts],@"The retained source changed while preparing the packet.");
             packetID=PCIdentityMintAtRoot(@"ACQ2",_storageRoot); opID=PCIdentityMintAtRoot(@"OP",_storageRoot);
             if (packetID==nil || opID==nil) return PABLHostFaultUnknown(@"IDENTITY_RESERVATION_FAILED",@"BINARY_LAB_IDENTITY_RESERVED",[self pcblHostFacts],@"The packet identities could not be reserved.");
             operation=[NSDictionary dictionaryWithObjectsAndKeys:opID,@"operationID",@"KEXT_FUNCTION_DECOMPILATION",@"primitiveType",[contract objectForKey:@"contractID"],@"contractID",tuple,@"pharosParameters",nil];
@@ -11577,7 +11600,8 @@ static NSDictionary *PCBLPacketTopologyRefusal(NSArray *operations, NSString *ex
                 !PCPharosRequestMatchesIntent([request objectForKey:@"pharosParameters"],[contractParameters objectForKey:@"pharosParameters"],arguments) ||
                 witness==nil || ![[witness objectForKey:@"executable_sha256"] isEqual:[[request objectForKey:@"pharosParameters"] objectForKey:@"executable_sha256"]] ||
                 ![[witness objectForKey:@"info_plist_sha256"] isEqual:[[request objectForKey:@"pharosParameters"] objectForKey:@"info_plist_sha256"]] ||
-                ![[witness objectForKey:@"slice_index"] isEqual:[[request objectForKey:@"pharosParameters"] objectForKey:@"slice_index"]]) return nil;
+                ![[witness objectForKey:@"slice_index"] isEqual:[[request objectForKey:@"pharosParameters"] objectForKey:@"slice_index"]] ||
+                ![[witness objectForKey:@"profile_id"] isEqual:[[request objectForKey:@"pharosParameters"] objectForKey:@"profile_id"]]) return nil;
             if ([request objectForKey:@"pending_model_review_packet_identifier"]!=nil) {
                 BOOL uncertain=YES; NSDictionary *pending=[self confirmIntentLayerPendingAcquisitionPacketForRequestIdentifier:requestIdentifier uncertain:&uncertain];
                 if (uncertain || ![[pending objectForKey:@"mintedByTransaction"] isEqual:transactionIdentifier]) return nil;
@@ -25148,7 +25172,7 @@ static NSString *PCBLUserTestStepsRefusal(NSArray *steps, NSArray *filesChanged,
             [step rangeOfString:@"//"].location!=NSNotFound || [step rangeOfString:@"/./"].location!=NSNotFound || [step rangeOfString:@"/../"].location!=NSNotFound ||
             [step hasSuffix:@"/."] || [step hasSuffix:@"/.."] || [step rangeOfCharacterFromSet:[NSCharacterSet newlineCharacterSet]].location!=NSNotFound)
             return @"files_changed entries must be exact absolute file paths.";
-        if ([step isEqual:targetPath]) return @"files_changed must not list target_path; the candidate is installed and put back separately.";
+        if (targetPath!=nil && [step isEqual:targetPath]) return @"files_changed must not list target_path when expected_target_sha256 is supplied; the candidate is installed and put back separately.";
     }
     if ([[NSSet setWithArray:filesChanged] count]!=[filesChanged count]) return @"files_changed must not list the same file twice.";
     for (step in steps) {
@@ -25277,7 +25301,8 @@ static NSString *PCBLUserTestStepsRefusal(NSArray *steps, NSArray *filesChanged,
     if (filesChanged==nil) filesChanged=[NSArray array];
     NSMutableArray *testStepRecords=[NSMutableArray array];
     {
-        NSString *stepRefusal=PCBLUserTestStepsRefusal(steps,filesChanged,restartKind,targetPath,testStepRecords);
+        /* Only an install (expected_target_sha256) backs up and puts back target_path; without one, steps that change it must list it in files_changed. */
+        NSString *stepRefusal=PCBLUserTestStepsRefusal(steps,filesChanged,restartKind,(PCBLIsSHA256String(expectedTargetSHA256) ? targetPath : nil),testStepRecords);
         if (stepRefusal==nil && summary!=nil && (![summary isKindOfClass:[NSString class]] || [summary length]>300U || [summary rangeOfCharacterFromSet:[NSCharacterSet newlineCharacterSet]].location!=NSNotFound))
             stepRefusal=@"summary must be one plain sentence of at most 300 characters.";
         if (stepRefusal!=nil) return PABLModelRefusal(@"BINARY_LAB_ARGUMENT_INVALID", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION, stepRefusal);
@@ -25857,7 +25882,8 @@ static NSString *PCBLUserTestStepsRefusal(NSArray *steps, NSArray *filesChanged,
             }
             [entry appendString:@"fi\n"];
         }
-        if ([filesChanged count]>0U) [entry appendString:@"if [ \"$MODE\" != CONTINUE ]; then echo 'Saving copies of the files this test changes...'; /bin/sh Scripts/FILES.command save > Results/FILES-SAVED.txt 2>&1 || { /bin/cat Results/FILES-SAVED.txt; echo 'A copy could not be saved, so the test stopped before changing anything. Return the Results folder to Pantheon Code.'; exit 2; }; fi\n"];
+        /* Backup is made here, as the user, before FILES.command (root) can create it: RUN ME writes Backup/ATTEMPT-OPEN as the user. */
+        if ([filesChanged count]>0U) [entry appendString:@"if [ \"$MODE\" != CONTINUE ]; then echo 'Saving copies of the files this test changes...'; /bin/mkdir -p Backup || exit 2; /bin/sh Scripts/FILES.command save > Results/FILES-SAVED.txt 2>&1 || { /bin/cat Results/FILES-SAVED.txt; echo 'A copy could not be saved, so the test stopped before changing anything. Return the Results folder to Pantheon Code.'; exit 2; }; fi\n"];
         if (canPutBack) [entry appendString:@"if [ \"$MODE\" != CONTINUE ]; then /bin/mkdir -p Backup && /bin/date > Backup/ATTEMPT-OPEN || exit 2; fi\n"];
         [entry appendString:@"if [ \"$MODE\" != CONTINUE ]; then steps_BEFORE_INSTALL; fi\n"];
         if (automationPrepared) {

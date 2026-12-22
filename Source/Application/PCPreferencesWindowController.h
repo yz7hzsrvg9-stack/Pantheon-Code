@@ -22,6 +22,7 @@ extern const unsigned short PCRemoteObserverLoopbackPort;
     NSPopUpButton *_providerPopup;
     NSTextField *_baseURLField;
     NSSecureTextField *_apiKeyField;
+    NSTextField *_workspaceIDLabel, *_workspaceIDField;   /* shown only for a provider that accepts one */
     NSComboBox *_modelComboBox;
     NSPopUpButton *_effortPopup, *_contextLimitPopup;
     NSArray *_effortSelectionIdentity;

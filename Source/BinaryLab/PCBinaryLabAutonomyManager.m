@@ -181,7 +181,7 @@ static BOOL PCAutoFileExists(NSString *path)
             networkProbe, @"network_probe",
             [NSNumber numberWithBool:tempCreated], @"diagnostic_temp_created",
             [NSNumber numberWithBool:cleanupComplete], @"diagnostic_cleanup_complete",
-            @"setrlimit CPU/DATA/STACK/FSIZE/NOFILE/NPROC are attempted by the dedicated runner and reported per execution", @"resourceLimitPolicy",
+            @"setrlimit CPU/DATA/STACK/FSIZE/NOFILE are attempted by the dedicated runner and reported per execution; NPROC is not applied (per-user on Darwin, it would block every fork)", @"resourceLimitPolicy",
             @"fork/exec; rebuilt environment; intentional file descriptors; processGroup timeout", @"processIsolation",
             @"Authored analysers have no raw network authorisation path; source policy is a filter, not proof.", @"raw network policy",
             @"Leopard containment is residual-risk defence-in-depth and is not equivalent to a modern macOS sandbox.", @"residualRisk",nil];

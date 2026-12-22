@@ -137,7 +137,7 @@ static NSArray *PCSOSchemaKeysForToolName(NSString *toolName,
             @"path", @"kind", @"scanPolicy", @"interestingEntries",
             @"scannedEntries", @"maximumEntries", @"complete", @"truncated",
             @"resourceLimitHit", @"archiveSymbolTableCandidate", @"machO",
-            @"uuidAuthority", nil];
+            @"uuidAuthority", @"pef", nil];
     }
 
     if ([toolName isEqualToString:@"binary_lab_compare_ppc_code_semantics"]) {

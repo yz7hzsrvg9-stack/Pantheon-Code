@@ -493,6 +493,7 @@ static BOOL PCW33WriteExclusive(NSData *data, NSString *path)
 
         [split setVertical:NO];   /* owner, 15 Dec: the list on top, its details underneath, both full width */
         [split setDividerStyle:NSSplitViewDividerStyleThin];
+        [split setDelegate:(id)self];   /* 21 Dec (owner): the details keep a usable height (see splitView:resizeSubviewsWithOldSize:) */
         [split setAutoresizingMask:
             NSViewWidthSizable | NSViewHeightSizable];
 
@@ -614,6 +615,43 @@ static BOOL PCW33WriteExclusive(NSData *data, NSString *path)
     }
 
     return self;
+}
+
+/* 21 Dec (owner): "clicking on individual runs ... why can I not see the detail just by clicking on it?"  The pane is built
+ * 118 points tall, so the divider was placed below the bottom of its 88-point split and the details were laid out with no
+ * height; as the window grew, the split kept that zero share and the details were never seen.  Each part now keeps a
+ * minimum height: the list's share is kept as the pane resizes, and neither part can be dragged or resized to nothing. */
+static const CGFloat PCTasksListMinimum = 100.0, PCTasksDetailMinimum = 120.0;
+
+- (CGFloat)splitView:(NSSplitView *)splitView constrainMinCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    (void)splitView; (void)index;
+    return MAX(proposed, PCTasksListMinimum);
+}
+
+- (CGFloat)splitView:(NSSplitView *)splitView constrainMaxCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    (void)index;
+    return MIN(proposed, NSHeight([splitView bounds])-[splitView dividerThickness]-PCTasksDetailMinimum);
+}
+
+- (void)splitView:(NSSplitView *)splitView resizeSubviewsWithOldSize:(NSSize)oldSize
+{
+    NSArray *parts=[splitView subviews];
+    NSView *list, *detail;
+    CGFloat width=NSWidth([splitView bounds]), divider=[splitView dividerThickness];
+    CGFloat total=MAX((CGFloat)0.0, NSHeight([splitView bounds])-divider), oldTotal=oldSize.height-divider, listHeight, detailMinimum, listMinimum;
+    if ([parts count]!=2U) { [splitView adjustSubviews]; return; }
+    list=[parts objectAtIndex:0]; detail=[parts objectAtIndex:1];
+    /* the list keeps its share of the height; a pane too short for both minimums splits what there is */
+    /* a part with no height (as built) starts again from the list a little under half */
+    listHeight=(oldTotal>0.0 && NSHeight([list frame])>=1.0 && NSHeight([detail frame])>=1.0 ? floor(NSHeight([list frame])*total/oldTotal) : floor(total*0.45));
+    detailMinimum=MIN(PCTasksDetailMinimum, floor(total*0.4)); listMinimum=MIN(PCTasksListMinimum, floor(total*0.4));
+    if (listHeight>total-detailMinimum) listHeight=total-detailMinimum;
+    if (listHeight<listMinimum) listHeight=listMinimum;
+    if (listHeight>total) listHeight=total;
+    [list setFrame:NSMakeRect(0.0, 0.0, width, listHeight)];
+    [detail setFrame:NSMakeRect(0.0, listHeight+divider, width, total-listHeight)];
 }
 
 - (void)setHistorySelectionDelegate:(id <PCTasksPaneHistorySelectionDelegate>)delegate

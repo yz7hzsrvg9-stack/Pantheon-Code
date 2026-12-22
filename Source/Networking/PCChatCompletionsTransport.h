@@ -34,6 +34,8 @@
                    error:(NSString **)errorMessage;
 + (NSData *)postJSONData:(NSData *)jsonData toHost:(NSString *)host port:(int)port path:(NSString *)path bearerAPIKey:(NSString *)apiKey statusCode:(int *)outStatusCode error:(NSString **)errorMessage retryAfter:(NSString **)outRetryAfter;
 + (NSData *)postJSONData:(NSData *)jsonData toHost:(NSString *)host port:(int)port path:(NSString *)path bearerAPIKey:(NSString *)apiKey statusCode:(int *)outStatusCode error:(NSString **)errorMessage retryAfter:(NSString **)outRetryAfter failure:(PCHTTPFailure *)outFailure;
+/* headers: extra request headers beside Authorization and Content-Type; nil or empty sends none. */
++ (NSData *)postJSONData:(NSData *)jsonData toHost:(NSString *)host port:(int)port path:(NSString *)path bearerAPIKey:(NSString *)apiKey headers:(NSDictionary *)headers statusCode:(int *)outStatusCode error:(NSString **)errorMessage retryAfter:(NSString **)outRetryAfter failure:(PCHTTPFailure *)outFailure;
 
 
 

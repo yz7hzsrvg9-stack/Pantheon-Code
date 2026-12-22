@@ -20,13 +20,22 @@ static BOOL PCPEqual(id a, id b) {
     x = [a dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO]; y = [b dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
     return x != nil && y != nil && [x isEqualToData:y];
 }
+BOOL PCPharosIsPEFProfile(NSString *profile) {
+    return PCPEqual(profile,@"pharos.ppc32be.pef.v1") || PCPEqual(profile,@"pharos.m68k.pef.v1");
+}
+NSData *PCPharosPEFMetadata(void) {
+    return [@"<plist version=\"1.0\"><dict/></plist>\n" dataUsingEncoding:NSUTF8StringEncoding];
+}
 static NSDictionary *PCPProfile(NSString *profile) {
+    if (PCPEqual(profile,@"pharos.ppc32be.pef.v1")) return [NSDictionary dictionaryWithObjectsAndKeys:@"PowerPC:BE:32:default",@"language",@"default",@"compiler",nil];
+    if (PCPEqual(profile,@"pharos.m68k.pef.v1")) return [NSDictionary dictionaryWithObjectsAndKeys:@"68000:BE:32:default",@"language",@"default",@"compiler",nil];
     if (PCPEqual(profile,@"pharos.ppc32be.macosx.v1")) return [NSDictionary dictionaryWithObjectsAndKeys:@"PowerPC:BE:32:default",@"language",@"macosx",@"compiler",nil];
     if (PCPEqual(profile,@"pharos.ppc64be.macosx.v1")) return [NSDictionary dictionaryWithObjectsAndKeys:@"PowerPC:BE:64:default",@"language",@"macosx",@"compiler",nil];
     if (PCPEqual(profile,@"pharos.i386.macosx.v1")) return [NSDictionary dictionaryWithObjectsAndKeys:@"x86:LE:32:default",@"language",@"gcc",@"compiler",nil];
     if (PCPEqual(profile,@"pharos.x86_64.macosx.v1")) return [NSDictionary dictionaryWithObjectsAndKeys:@"x86:LE:64:default",@"language",@"gcc",@"compiler",nil];
     return nil;
 }
+BOOL PCPharosIsSupportedProfile(NSString *profile) { return PCPProfile(profile)!=nil; }
 static BOOL PCPHex(id value, unsigned int maxDigits, BOOL emptyAllowed) {
     const char *p; size_t n, i;
     if (!PCPString(value, NO)) return NO; p = [value UTF8String]; if (p == NULL) return NO;
@@ -71,6 +80,14 @@ static BOOL PCPSelector(id value) {
 static BOOL PCPSelectorForProfile(NSDictionary *selector, NSString *profile) {
     BOOL wide=PCPEqual(profile,@"pharos.ppc64be.macosx.v1") || PCPEqual(profile,@"pharos.x86_64.macosx.v1");
     if (!PCPSelector(selector) || PCPProfile(profile)==nil) return NO;
+    if (PCPharosIsPEFProfile(profile)) {
+        NSString *section=[selector objectForKey:@"section"];
+        unsigned long n;
+        if (!PCPEqual([selector objectForKey:@"kind"],@"SECTION_OFFSET") ||
+            !PCPEqual([selector objectForKey:@"segment"],@"PEF") || [section length]>5U) return NO;
+        n=strtoul([section UTF8String],NULL,10);
+        return n>=1UL && n<=32767UL && PCPEqual(section,[NSString stringWithFormat:@"%lu",n]) && PCPHex([selector objectForKey:@"section_offset"],8,NO);
+    }
     if (PCPEqual([selector objectForKey:@"kind"],@"LINKED_VA")) return PCPHex([selector objectForKey:@"linked_va"],wide ? 16 : 8,NO);
     if (PCPEqual([selector objectForKey:@"kind"],@"SECTION_OFFSET")) return PCPHex([selector objectForKey:@"section_offset"],wide ? 16 : 8,NO);
     return YES;
@@ -150,7 +167,7 @@ NSDictionary *PCPharosNormalizeArgumentsWithOutcome(NSDictionary *arguments, NSS
     if (outcome!=NULL) *outcome=PCPharosPreparationOK;
     return [NSDictionary dictionaryWithObjectsAndKeys:path,@"kext_absolute_path",evidence,@"source_evidence_id",slice,@"slice_index",normal,@"functions",nil];
 invalid:
-    if (diagnostic!=NULL) *diagnostic=@"Specify a retained KEXT, current source evidence, physical slice and nonempty exact selectors with valid addresses.";
+    if (diagnostic!=NULL) *diagnostic=@"Specify a retained KEXT or imported PEF file, current source evidence, slice index and nonempty exact selectors with valid offsets or addresses.";
     return nil;
 }
 NSDictionary *PCPharosNormalizeArguments(NSDictionary *arguments, NSString **diagnostic) {
@@ -195,10 +212,12 @@ NSData *PCPharosBuildRequestWithOutcome(NSDictionary *arguments, NSDictionary *s
         ![index isKindOfClass:[NSNumber class]] || CFGetTypeID((CFTypeRef)index)==CFBooleanGetTypeID() || CFNumberIsFloatType((CFNumberRef)index) ||
         [index compare:[NSNumber numberWithInt:0]]==NSOrderedAscending || [index compare:[NSNumber numberWithUnsignedLongLong:0xffffffffULL]]==NSOrderedDescending ||
         ![fileType isKindOfClass:[NSNumber class]] || CFGetTypeID((CFTypeRef)fileType)==CFBooleanGetTypeID() || CFNumberIsFloatType((CFNumberRef)fileType) ||
-        [fileType compare:[NSNumber numberWithInt:1]]==NSOrderedAscending || [fileType compare:[NSNumber numberWithUnsignedLongLong:0xffffffffULL]]==NSOrderedDescending ||
+        [fileType compare:[NSNumber numberWithInt:(PCPharosIsPEFProfile(profile) ? 0 : 1)]]==NSOrderedAscending || [fileType compare:[NSNumber numberWithUnsignedLongLong:0xffffffffULL]]==NSOrderedDescending ||
         ([[normalized objectForKey:@"slice_index"] longLongValue]>=0LL && ![[normalized objectForKey:@"slice_index"] isEqual:index]) ||
         !PCPPlainString([owner objectForKey:@"acquisitionPacketIdentifier"],YES) || !PCPPlainString([owner objectForKey:@"evidenceRequestIdentifier"],YES) ||
         !PCPPlainString([owner objectForKey:@"contractSetID"],YES) || !PCPPlainString(label,NO)) goto invalidRequest;
+    if (PCPharosIsPEFProfile(profile) && ([fileType unsignedIntValue]!=0U || [index unsignedIntValue]!=0U ||
+        !PCPEqual([sourceWitness objectForKey:@"info_plist_sha256"],PCPDigest(PCPharosPEFMetadata())))) goto invalidRequest;
     source=[NSDictionary dictionaryWithObjectsAndKeys:[sourceWitness objectForKey:@"evidence_id"],@"evidence_id",[sourceWitness objectForKey:@"executable_sha256"],@"executable_sha256",
         [sourceWitness objectForKey:@"info_plist_sha256"],@"info_plist_sha256",index,@"slice_index",nil];
     selectors=[normalized objectForKey:@"functions"]; functions=[NSMutableArray array]; terminal=[NSMutableArray array];
@@ -286,6 +305,44 @@ static NSString *PCPProfileAt(const unsigned char *b, unsigned long long size) {
     if (cpu==0x01000007U && !be && wide) return @"pharos.x86_64.macosx.v1";
     return nil;
 }
+/* A PEF section number is one-based in selectors. Leave its loaded address
+ * to the worker, which witnesses the actual file-backed Ghidra mapping. */
+static NSString *PCPPEFSections(NSData *data, NSMutableArray *code) {
+    const unsigned char *bytes=[data bytes]; NSUInteger length=[data length], i;
+    unsigned int count, instantiated; unsigned long long totalMemory=0ULL;
+    NSString *profile;
+    if (length<40U || memcmp(bytes,"Joy!peff",8)!=0 || PCPReadBE32(bytes+12)!=1U) return nil;
+    if (memcmp(bytes+8,"pwpc",4)==0) profile=@"pharos.ppc32be.pef.v1";
+    else if (memcmp(bytes+8,"m68k",4)==0) profile=@"pharos.m68k.pef.v1";
+    else return nil;
+    count=(unsigned int)PCPReadInteger(bytes+32,2,YES);
+    instantiated=(unsigned int)PCPReadInteger(bytes+34,2,YES);
+    if (count==0U || count>32767U || instantiated>count || count>(length-40U)/28U) return nil;
+    for (i=0U;i<count;i++) {
+        const unsigned char *h=bytes+40U+i*28U;
+        unsigned int total=PCPReadBE32(h+8), unpacked=PCPReadBE32(h+12), size=PCPReadBE32(h+16), offset=PCPReadBE32(h+20), kind=h[24];
+        BOOL loaded=(kind<=3U || kind==6U);
+        if (kind>8U || loaded!=(i<instantiated) || (size>0U && (offset>length || size>length-offset))) return nil;
+        if (loaded) {
+            totalMemory+=total;
+            if (unpacked>total || totalMemory>1073741824ULL || (kind!=2U && size!=unpacked)) return nil;
+        }
+        if (code!=nil && (kind==0U || kind==6U) && size>0U)
+            [code addObject:[NSDictionary dictionaryWithObjectsAndKeys:[NSNumber numberWithUnsignedInteger:i+1U],@"section_index",
+                [NSNumber numberWithUnsignedInt:offset],@"file_offset",[NSNumber numberWithUnsignedInt:size],@"size",nil]];
+    }
+    return profile;
+}
+NSDictionary *PCPharosInspectPEF(NSData *data) {
+    if ([data length]<8U || memcmp([data bytes],"Joy!peff",8)!=0) return nil;
+    NSMutableArray *code=[NSMutableArray array];
+    NSString *profile=PCPPEFSections(data,code);
+    if (profile==nil) return [NSDictionary dictionaryWithObject:[NSNumber numberWithBool:NO] forKey:@"supported"];
+    NSUInteger count=[code count];
+    if (count>64U) [code removeObjectsInRange:NSMakeRange(64U,count-64U)];
+    return [NSDictionary dictionaryWithObjectsAndKeys:[NSNumber numberWithBool:YES],@"supported",profile,@"profile_id",code,@"code_sections",
+        [NSNumber numberWithUnsignedInteger:count],@"code_section_count",nil];
+}
 NSDictionary *PCPharosSelectPhysicalSlice(NSData *data, long long index, NSString **diagnostic) {
     const unsigned char *b; unsigned long long length, offset=0ULL, size, tableEnd=0ULL, stride=0ULL;
     unsigned int magic, count=0U, i, selected=0U, found=0U, ppcCount=0U, ppcIndex=0U; BOOL fat=NO, be=YES, wide=NO;
@@ -293,6 +350,11 @@ NSDictionary *PCPharosSelectPhysicalSlice(NSData *data, long long index, NSStrin
     if (diagnostic!=NULL) *diagnostic=nil;
     if (![data isKindOfClass:[NSData class]] || [data length]<28U || index < -1LL || index > 0xffffffffLL) goto invalid;
     b=(const unsigned char *)[data bytes]; length=(unsigned long long)[data length]; size=length; magic=PCPReadBE32(b);
+    if (memcmp(b,"Joy!peff",8)==0) {
+        if ((index!=-1LL && index!=0LL) || PCPPEFSections(data,nil)==nil) goto invalid;
+        return [NSDictionary dictionaryWithObjectsAndKeys:[NSNumber numberWithInt:0],@"slice_index",[NSNumber numberWithInt:0],@"offset",
+            [NSNumber numberWithUnsignedLongLong:length],@"size",[NSNumber numberWithInt:0],@"macho_file_type",nil];
+    }
     if (magic==0xcafebabeU || magic==0xbebafecaU || magic==0xcafebabfU || magic==0xbfbafecaU) {
         fat=YES; be=(magic==0xcafebabeU || magic==0xcafebabfU); wide=(magic==0xcafebabfU || magic==0xbfbafecaU); stride=wide ? 32ULL : 20ULL;
         count=(unsigned int)PCPReadInteger(b+4,4,be);
@@ -331,7 +393,7 @@ NSDictionary *PCPharosSelectPhysicalSlice(NSData *data, long long index, NSStrin
         [NSNumber numberWithUnsignedInt:type],@"macho_file_type",nil]; }
 invalid:
     (void)fat;
-    if (diagnostic!=NULL) *diagnostic=@"The physical index is invalid, ambiguous, malformed or not a supported Mach-O slice.";
+    if (diagnostic!=NULL) *diagnostic=@"The physical index is invalid, ambiguous, malformed or not a supported Mach-O slice or PEF file.";
     return nil;
 }
 NSString *PCPharosProfileForSlice(NSData *data, NSDictionary *slice) {
@@ -340,6 +402,7 @@ NSString *PCPharosProfileForSlice(NSData *data, NSDictionary *slice) {
     verified=PCPharosSelectPhysicalSlice(data,[[slice objectForKey:@"slice_index"] longLongValue],NULL);
     if (![verified isEqual:slice]) return nil;
     offset=[[slice objectForKey:@"offset"] unsignedLongLongValue]; size=[[slice objectForKey:@"size"] unsignedLongLongValue];
+    if ([[slice objectForKey:@"macho_file_type"] unsignedIntValue]==0U) return PCPPEFSections(data,nil);
     return PCPProfileAt((const unsigned char *)[data bytes]+offset,size);
 }
 
@@ -369,6 +432,28 @@ NSArray *PCPharosOriginalLocations(NSData *data, NSDictionary *slice, NSArray *s
     if (![actual isEqual:slice] || (profile=PCPharosProfileForSlice(data,slice))==nil) goto invalid;
     be=[profile hasPrefix:@"pharos.ppc"]; wide=PCPEqual(profile,@"pharos.ppc64be.macosx.v1") || PCPEqual(profile,@"pharos.x86_64.macosx.v1");
     fileType=[[actual objectForKey:@"macho_file_type"] unsignedIntValue];
+    if (PCPharosIsPEFProfile(profile)) {
+        NSMutableArray *code=[NSMutableArray array];
+        NSMutableDictionary *byNumber=[NSMutableDictionary dictionary];
+        NSNumber *key;
+        if (PCPPEFSections(data,code)==nil) goto invalid;
+        for (NSDictionary *section in code) [byNumber setObject:section forKey:[section objectForKey:@"section_index"]];
+        result=[NSMutableArray arrayWithCapacity:[selectors count]];
+        for (NSDictionary *selector in selectors) {
+            if (!PCPSelectorForProfile(selector,profile)) goto invalid;
+            key=[NSNumber numberWithInt:[[selector objectForKey:@"section"] intValue]];
+            NSDictionary *section=[byNumber objectForKey:key];
+            unsigned long long off=strtoull([[selector objectForKey:@"section_offset"] UTF8String],NULL,16);
+            unsigned long long size=[[section objectForKey:@"size"] unsignedLongLongValue];
+            unsigned long long width=be ? 4ULL : 2ULL;
+            if (section==nil || off%width!=0ULL || off>size || size-off<width) { [result addObject:[NSNull null]]; continue; }
+            [result addObject:[NSDictionary dictionaryWithObjectsAndKeys:key,@"section_index",@"PEF",@"segment",[selector objectForKey:@"section"],@"section",
+                [selector objectForKey:@"section_offset"],@"section_offset",
+                [NSString stringWithFormat:@"0x%llx",[[section objectForKey:@"file_offset"] unsignedLongLongValue]+off],@"file_offset",
+                @"",@"linked_va",@"ram",@"analysis_address_space",nil]];
+        }
+        return result;
+    }
     b=(const unsigned char *)[data bytes]; length=(unsigned long long)[data length]; start=[[slice objectForKey:@"offset"] unsignedLongLongValue]; size=[[slice objectForKey:@"size"] unsignedLongLongValue];
     if (start>length || size>length-start || size<28ULL) goto invalid;
     end=start+size; ncmd=(unsigned int)PCPReadInteger(b+start+16,4,be); pos=start+(wide ? 32ULL : 28ULL); commandEnd=pos+PCPReadInteger(b+start+20,4,be);
@@ -460,7 +545,7 @@ NSArray *PCPharosOriginalLocations(NSData *data, NSDictionary *slice, NSArray *s
     }
     return result;
 invalid:
-    if (diagnostic!=NULL) *diagnostic=@"The witnessed Mach-O layout or exact selector is malformed or unsupported.";
+    if (diagnostic!=NULL) *diagnostic=@"The witnessed executable layout or exact selector is malformed or unsupported.";
     return nil;
 }
 
@@ -469,7 +554,7 @@ NSDictionary *PCPharosValidateReturn(NSData *requestBytes, NSData *reportBytes, 
     NSArray *functions, *results, *originals; NSMutableSet *ids; NSString *parseError=nil, *requestHash;
     unsigned long long number, fileType, requestIndex, resultIndex; NSUInteger i; BOOL engineQualified, hasCompleted=NO, importTaint=NO;
     NSArray *common=[NSArray arrayWithObjects:@"acquisition_packet_id",@"evidence_request_id",@"contract_set_id",@"profile_id",nil];
-    NSDictionary *profileSpec; NSString *profile; BOOL powerPC, wide;
+    NSDictionary *profileSpec; NSString *profile; BOOL powerPC, wide, pef;
     if (diagnostic != NULL) *diagnostic=nil;
     request=[PCJSON parseStrictJSONData:requestBytes numericTokens:&requestTokens error:&parseError];
     report=[PCJSON parseStrictJSONData:reportBytes numericTokens:&reportTokens error:&parseError];
@@ -479,6 +564,7 @@ NSDictionary *PCPharosValidateReturn(NSData *requestBytes, NSData *reportBytes, 
                 PCPEqual([request objectForKey:@"operation"],@"KEXT_FUNCTION_DECOMPILATION") && PCPEqual([report objectForKey:@"operation"],@"KEXT_FUNCTION_DECOMPILATION") &&
                 PCPProfile([request objectForKey:@"profile_id"])!=nil, @"Unsupported Pharos operation or version.");
     profile=[request objectForKey:@"profile_id"]; profileSpec=PCPProfile(profile); powerPC=[profile hasPrefix:@"pharos.ppc"];
+    pef=PCPharosIsPEFProfile(profile);
     wide=PCPEqual(profile,@"pharos.ppc64be.macosx.v1") || PCPEqual(profile,@"pharos.x86_64.macosx.v1");
     PCP_REQUIRE(PCPEqual(profile,([witness objectForKey:@"profile_id"] ?: @"pharos.ppc32be.macosx.v1")), @"Pharos architecture does not match the witnessed slice.");
     for (i=0U; i<[common count]; i++) { NSString *key=[common objectAtIndex:i]; PCP_REQUIRE(PCPString([request objectForKey:key],YES) && PCPEqual([request objectForKey:key],[report objectForKey:key]), @"Pharos owner identity mismatch."); }
@@ -498,8 +584,9 @@ NSDictionary *PCPharosValidateReturn(NSData *requestBytes, NSData *reportBytes, 
     PCP_REQUIRE(PCPNumber(requestTokens,[NSArray arrayWithObjects:@"source",@"slice_index",nil],0,0xffffffffULL,&requestIndex) &&
                 PCPNumber(reportTokens,[NSArray arrayWithObjects:@"input",@"slice_index",nil],0,0xffffffffULL,&resultIndex) && requestIndex == resultIndex &&
                 [[witness objectForKey:@"slice_index"] isKindOfClass:[NSNumber class]] && [[witness objectForKey:@"slice_index"] unsignedLongLongValue] == requestIndex &&
-                PCPNumber(reportTokens,[NSArray arrayWithObjects:@"input",@"macho_file_type",nil],1,0xffffffffULL,&fileType) &&
+                PCPNumber(reportTokens,[NSArray arrayWithObjects:@"input",@"macho_file_type",nil],(pef ? 0 : 1),(pef ? 0 : 0xffffffffULL),&fileType) &&
                 [[witness objectForKey:@"macho_file_type"] isKindOfClass:[NSNumber class]] && [[witness objectForKey:@"macho_file_type"] unsignedLongLongValue] == fileType, @"Pharos physical slice or file type mismatch.");
+    if (pef) PCP_REQUIRE(requestIndex==0ULL && PCPEqual([source objectForKey:@"info_plist_sha256"],PCPDigest(PCPharosPEFMetadata())), @"Invalid PEF source metadata.");
     engine=[report objectForKey:@"engine"]; host=[report objectForKey:@"analysis_host"];
     PCP_REQUIRE(PCPObject(engine,[NSArray arrayWithObjects:@"pharos_version",@"ghidra_version",@"ghidra_revision",@"runtime_id",@"java_version",@"java_arch",@"language_id",@"compiler_spec",nil]) &&
                 PCPObject(host,[NSArray arrayWithObjects:@"macos_version",@"architecture",nil]) && PCPString([engine objectForKey:@"pharos_version"],YES) &&
@@ -538,13 +625,15 @@ NSDictionary *PCPharosValidateReturn(NSData *requestBytes, NSData *reportBytes, 
                     PCPHex([location objectForKey:@"file_offset"],16,NO) && PCPHex([location objectForKey:@"linked_va"],wide ? 16 : 8,YES) && PCPString([location objectForKey:@"analysis_address_space"],YES) &&
                     PCPHex([location objectForKey:@"analysis_entry"],16,NO), @"Malformed Pharos resolved location.");
         { NSEnumerator *e=[[NSArray arrayWithObjects:@"segment",@"section",@"section_offset",@"file_offset",@"linked_va",@"analysis_address_space",@"analysis_entry",nil] objectEnumerator]; NSString *key;
-          while ((key=[e nextObject]) != nil) PCP_REQUIRE(PCPEqual([location objectForKey:key],[expected objectForKey:key]), @"Pharos original location mismatch."); }
+          while ((key=[e nextObject]) != nil) if (!(pef && [key isEqual:@"analysis_entry"])) PCP_REQUIRE(PCPEqual([location objectForKey:key],[expected objectForKey:key]), @"Pharos original location mismatch."); }
         basis=[location objectForKey:@"boundary_basis"];
         PCP_REQUIRE(PCPString(basis,YES) && ([[NSArray arrayWithObjects:@"ghidra_analysis",@"created_at_requested_entry",@"unresolved",nil] containsObject:basis]) &&
                     ([c length]==0U || ![basis isEqualToString:@"unresolved"]) && (!powerPC || (strtoull([[location objectForKey:@"analysis_entry"] UTF8String],NULL,16) & 3ULL)==0ULL), @"Invalid Pharos function boundary.");
-        if (fileType==1U) PCP_REQUIRE([[location objectForKey:@"linked_va"] length]==0U, @"Object file cannot supply linked virtual address.");
+        if (pef) PCP_REQUIRE(PCPHex([location objectForKey:@"analysis_entry"],8,NO) &&
+            (strtoull([[location objectForKey:@"analysis_entry"] UTF8String],NULL,16)&1ULL)==0ULL, @"Invalid PEF analysis entry.");
+        if (fileType<=1U) PCP_REQUIRE([[location objectForKey:@"linked_va"] length]==0U, @"Object file cannot supply linked virtual address.");
         else PCP_REQUIRE(PCPHex([location objectForKey:@"linked_va"],wide ? 16 : 8,NO), @"Linked image must supply a linked virtual address.");
-        if ([[selector objectForKey:@"kind"] isEqualToString:@"SECTION_OFFSET"]) PCP_REQUIRE(fileType==1U && PCPEqual([selector objectForKey:@"segment"],[location objectForKey:@"segment"]) && PCPEqual([selector objectForKey:@"section"],[location objectForKey:@"section"]) && PCPEqual([selector objectForKey:@"section_offset"],[location objectForKey:@"section_offset"]), @"Pharos section selector mismatch.");
+        if ([[selector objectForKey:@"kind"] isEqualToString:@"SECTION_OFFSET"]) PCP_REQUIRE(fileType<=1U && PCPEqual([selector objectForKey:@"segment"],[location objectForKey:@"segment"]) && PCPEqual([selector objectForKey:@"section"],[location objectForKey:@"section"]) && PCPEqual([selector objectForKey:@"section_offset"],[location objectForKey:@"section_offset"]), @"Pharos section selector mismatch.");
         if ([[selector objectForKey:@"kind"] isEqualToString:@"LINKED_VA"]) PCP_REQUIRE(fileType!=1U && PCPEqual([selector objectForKey:@"linked_va"],[location objectForKey:@"linked_va"]) && PCPEqual([location objectForKey:@"linked_va"],[location objectForKey:@"analysis_entry"]), @"Pharos linked address mismatch.");
     }
     PCP_REQUIRE(!(hasCompleted && (importTaint || [[witness objectForKey:@"known_import_taint"] boolValue] || !PCPEqual([witness objectForKey:@"import_coverage"],@"verified_complete"))), @"Unresolved or unverified import cannot be completed.");

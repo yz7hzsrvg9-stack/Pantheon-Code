@@ -123,6 +123,8 @@
     NSArray *_w56RecordedConversation; NSString *_w56RecordedKey; NSString *_w56PublishedActionNeeded;   /* the page's conversation from the task's records, and its cache key */
     NSDictionary *_w57PositionSource, *_w57Position; NSString *_w57ReportKey, *_w57Report;   /* W57: the page's view of the Overview reading, and the report shown with a conclusion */
     NSMutableDictionary *_w57StepTexts; NSString *_w57StoryKey; NSArray *_w57Story; id _w57PublishedPosition; unsigned long _w57PositionStamp; BOOL _w57StoryOlder;   /* W57: Pantheon's step texts, read once per record */
+    NSString *_w58WaitKind, *_w58WaitText, *_w58PublishedWaitKind, *_w58PublishedWaitText; NSString *_w58PacketKey, *_w58PacketName; BOOL _w58PacketPharos;
+    NSString *_w59PromptNote, *_w59ResultMessage; BOOL _w59SendHeld;   /* W59: a message typed while a test is outstanding opens Record Result */   /* W58: what the task waits for, as the bar says it */
     PCProblemsPane *_problemsPane;
     PCBuildHistoryPane *_buildHistoryPane;
     PCChangesPane *_changesPane;

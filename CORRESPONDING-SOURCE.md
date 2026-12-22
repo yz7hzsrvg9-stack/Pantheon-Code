@@ -1,8 +1,8 @@
-# Source accompanying the 1.0 binaries
+# Source accompanying the 1.1 binaries
 
-Distribute `Pantheon-Code-1.0-Source.zip` with the application downloads. It contains the original Pantheon Code and Pharos project sources, exporter, build and installation scripts, original library configuration, complete prepared wolfSSL source, licence texts and certificate provenance. The binary packaging scripts put this archive on the installation medium as `Corresponding-Source.zip`.
+Distribute `Pantheon-Code-1.1-Source.zip` with the application downloads. It contains the original Pantheon Code and Pharos project sources, exporter, build and installation scripts, original library configuration, complete prepared wolfSSL source, licence texts and certificate provenance. The binary packaging scripts put this archive on the installation medium as `Corresponding-Source.zip`.
 
-For Pharos, also distribute `Pharos-1.0-Engine-Sources.tar.gz` with the download. The disk image includes this engine-source archive too. It contains the following exact upstream source snapshots, their download hashes, this project's engine preparation scripts and the bundled Java release metadata:
+For Pharos, also distribute `Pharos-1.0-Engine-Sources.tar.gz` with the download (the engine is unchanged since 1.0). The disk image includes this engine-source archive too. It contains the following exact upstream source snapshots, their download hashes, this project's engine preparation scripts and the bundled Java release metadata:
 
 - Ghidra 12.2 revision `8ca9077040cc43cd790babcfccf19475622a3e9a`: https://github.com/NationalSecurityAgency/ghidra/tree/8ca9077040cc43cd790babcfccf19475622a3e9a .
 - Eclipse Temurin 25.0.5.1+2 OpenJDK source `1513e3f76ff3526c24d7d8610b38872fd653ab1f`: https://github.com/adoptium/jdk25u/tree/1513e3f76ff3526c24d7d8610b38872fd653ab1f .

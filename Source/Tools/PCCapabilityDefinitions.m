@@ -460,22 +460,39 @@ static NSDictionary *PCRequiredJournaledRecord(NSString *name)
 + (NSArray *)commandToolDefinitions
 {
     NSDictionary *executable = [self stringPropertyDescription:
-        @"Approved classic-Mac inspection executable name such as otool, nm, lipo, file, strings or c++filt. Do not pass shell syntax. Normal Xcode builds use build_project rather than run_command."];
+        @"The program to run, without shell syntax. At Low authority: an inspection tool name (otool, nm, lipo, file, strings, c++filt and the others listed below). At Medium and High: any program, given as a tool name from /usr/bin, /bin, /usr/sbin, /sbin or /Developer/usr/bin (for example gcc-4.0, make, ld, /bin/sh), a workspace-relative path to a program built in the workspace, or an absolute path. Xcode projects still build with build_project."];
     NSDictionary *arguments = [NSDictionary dictionaryWithObjectsAndKeys:
         @"array", @"type",
         [self stringPropertyDescription:@"One literal command argument. Do not combine shell pipelines or redirections into an argument."], @"items",
         nil];
     NSDictionary *workingDirectory = [self stringPropertyDescription:
         @"Optional workspace-relative working directory. Defaults to '.'."];
+    NSDictionary *targetPaths = [NSDictionary dictionaryWithObjectsAndKeys:
+        @"array", @"type",
+        [self stringPropertyDescription:@"One absolute path to a specific folder or file outside the workspace that this command will change, such as the game installation being repaired."], @"items",
+        @"Optional, Medium and High authority only. Every location outside the workspace this command will write. At High authority they are granted automatically; at Medium authority the user approves or declines this command. Never system storage, a whole volume, a user or top-level personal folder, ~/Library or Pantheon itself.", @"description",
+        nil];
+    NSDictionary *reason = [self stringPropertyDescription:
+        @"Optional one-sentence reason for the command, shown to the user when Medium authority asks for approval of target_paths."];
 
     return [NSArray arrayWithObject:
         [self toolDefinitionNamed:@"run_command"
                       description:
-            @"Run one structured, audited classic-Mac inspection command inside the opened workspace. This is not an unrestricted shell and is not the normal build path. The Agent command policy rejects sudo and non-allowlisted executables, returns bounded redacted output previews, exit status, duration, working directory and task association, with raw local logs subject to capture status."
+            @"Run one structured, audited command (not a shell: pass a script as /bin/sh <script>). What it may do follows the user's authority setting. "
+             "Low (investigative): read-only inspection tools only (nm, otool, lipo, file, strings, grep, find, diff, cmp, arch, uname, sw_vers, which, c++filt, ps); "
+             "recommend changes, do not implement them. "
+             "Medium and High: any executable, including compilers, linkers, make, scripts and programs built in the workspace, run inside Pantheon's containment: "
+             "it may write only in the workspace, the temporary folders and any approved target_paths; it has no network access and cannot use sudo, su, "
+             "launchctl, shutdown, diskutil, kill or osascript, or any setuid program. To inspect local processes at any level, run /bin/ps directly (not from a script): it runs read-only outside containment. "
+             "A refusal by containment (\"Operation not permitted\") is not evidence about the system. Do the work yourself with this tool; do not ask the user to type commands into Terminal. "
+             "Ask the user only for what a person must do (listen, look, operate another computer). "
+             "Returns bounded redacted output previews, exit status, duration, working directory, the containment applied and task association, with raw local logs subject to capture status."
                        properties:[NSDictionary dictionaryWithObjectsAndKeys:
                            executable, @"executable",
                            arguments, @"arguments",
                            workingDirectory, @"working_directory",
+                           targetPaths, @"target_paths",
+                           reason, @"reason",
                            nil]
                          required:[NSArray arrayWithObject:@"executable"]]];
 }

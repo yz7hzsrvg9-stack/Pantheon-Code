@@ -13,8 +13,11 @@ import Foundation
     @Published var outcomeSummary = ""
     @Published var errorMessage: String?
     @Published var isDropTargeted = false
+    @Published var hasPendingPEF = false
     private var packet: PharosPacket.Admitted?
     private var service: PharosService?
+    private var pefService: PharosPEFService?
+    private var pefInput: (PharosManual.Input, PharosPEF.Architecture, UInt64?)?
     private var startedAt: Date?
     private var timer: Timer?
     private var quitReply: (() -> Void)?
@@ -29,11 +32,11 @@ import Foundation
     func chooseBinary() {
         guard !working && !opening else { return }
         let panel = NSOpenPanel()
-        panel.message = "Choose a Mach-O executable or KEXT bundle."
+        panel.message = "Choose a Mach-O executable, KEXT bundle or PEF file."
         panel.canChooseDirectories = true; panel.canChooseFiles = true; panel.allowsMultipleSelection = false
         panel.treatsFilePackagesAsDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        opening = true; errorMessage = nil; readyFolder = nil; packet = nil
+        opening = true; errorMessage = nil; readyFolder = nil; packet = nil; pefInput = nil; hasPendingPEF = false
         specimen = ""; functionCount = 0; outcomeSummary = ""; phase = "Reading binary…"
         DispatchQueue.global(qos:.userInitiated).async {
             do {
@@ -50,9 +53,10 @@ import Foundation
                         guard alert.runModal() == .alertFirstButtonReturn else { self.opening = false; self.phase = "Binary selection cancelled."; return }
                         selection = popup.indexOfSelectedItem
                     }
-                    let slice = input.slices[selection]
                     let entries = NSAlert(); entries.messageText = "Choose analysis entries"
-                    entries.informativeText = "Leave blank to analyse named code entries, or enter a hexadecimal Mach-O address to analyse one entry."
+                    entries.informativeText = input.pefArchitecture == nil
+                        ? "Leave blank to analyse named code entries, or enter a hexadecimal Mach-O address to analyse one entry."
+                        : "Leave blank to analyse functions found by Ghidra, or enter a hexadecimal analysis address to analyse one entry."
                     entries.addButton(withTitle:"Continue"); entries.addButton(withTitle:"Cancel")
                     let field = NSTextField(frame:NSRect(x:0,y:0,width:260,height:24))
                     field.placeholderString = "Optional address, for example 0x1000"
@@ -62,6 +66,12 @@ import Foundation
                     let digits = text.hasPrefix("0x") ? String(text.dropFirst(2)) : text
                     let address = digits.isEmpty ? nil : UInt64(digits,radix:16)
                     guard text.isEmpty || address != nil else { self.opening = false; self.phase = "Binary could not be opened."; self.errorMessage = "Enter a valid hexadecimal address."; return }
+                    if let architecture = input.pefArchitecture {
+                        self.pefInput = (input,architecture,address); self.hasPendingPEF = true; self.opening = false
+                        self.specimen = "\(input.label) (PEF \(architecture.label), manual)"
+                        self.phase = "Ready to analyse the PEF file."; return
+                    }
+                    let slice = input.slices[selection]
                     self.phase = "Preparing \(slice.architecture.rawValue) request…"
                     DispatchQueue.global(qos:.userInitiated).async {
                         do {
@@ -82,7 +92,7 @@ import Foundation
     }
     func open(_ folder: URL) {
         guard !working && !opening else { return }
-        opening = true; errorMessage = nil; readyFolder = nil; packet = nil
+        opening = true; errorMessage = nil; readyFolder = nil; packet = nil; pefInput = nil; hasPendingPEF = false
         specimen = ""; functionCount = 0; outcomeSummary = ""; phase = "Checking request and retained input…"
         DispatchQueue.global(qos:.userInitiated).async {
             do {
@@ -102,6 +112,7 @@ import Foundation
         }
     }
     func analyse() {
+        if pefInput != nil { analysePEF(); return }
         guard let packet, !working, !opening, readyFolder == nil else { return }
         do {
             let support = try FileManager.default.url(for:.applicationSupportDirectory, in:.userDomainMask, appropriateFor:nil, create:true)
@@ -110,7 +121,7 @@ import Foundation
             guard let resources = Bundle.main.resourceURL else { throw PharosService.Failure.workDirectory }
             let job = try PharosService(packet:packet, engineRoot:resources.appendingPathComponent("Engine", isDirectory:true),
                                         exporterDirectory:resources.appendingPathComponent("Exporter", isDirectory:true), privateBase:base)
-            service = job; working = true; errorMessage = nil; phase = "Preparing the request…"; elapsed = 0; startedAt = Date()
+            pefService = nil; service = job; working = true; errorMessage = nil; phase = "Preparing the request…"; elapsed = 0; startedAt = Date()
             timer?.invalidate(); timer = Timer.scheduledTimer(withTimeInterval:1, repeats:true) { [weak self] _ in
                 DispatchQueue.main.async {
                     guard let self, let start = self.startedAt else { return }; self.elapsed = Int(Date().timeIntervalSince(start))
@@ -137,11 +148,39 @@ import Foundation
             })
         } catch { errorMessage = error.localizedDescription; phase = "Pharos could not start." }
     }
-    func stop() { guard working else { return }; phase = "Stopping…"; service?.stop() }
+    private func analysePEF() {
+        guard let (input, architecture, address) = pefInput, !working, !opening, readyFolder == nil else { return }
+        do {
+            let support = try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+            let base = support.appendingPathComponent("Pharos/Manual Jobs",isDirectory:true)
+            try FileManager.default.createDirectory(at:base,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+            guard let resources = Bundle.main.resourceURL else { throw PharosPEF.Invalid.engine }
+            let job = PharosPEFService(); pefService = job; service = nil
+            working = true; errorMessage = nil; phase = "Preparing the PEF file…"; elapsed = 0; startedAt = Date()
+            timer?.invalidate(); timer = Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in
+                DispatchQueue.main.async { guard let self, let start = self.startedAt else { return }; self.elapsed = Int(Date().timeIntervalSince(start)) }
+            }
+            job.start(data:input.executable,label:input.label,architecture:architecture,address:address,
+                engineRoot:resources.appendingPathComponent("Engine"),exporterDirectory:resources.appendingPathComponent("Exporter"),base:base,
+                onActivity:{ message in DispatchQueue.main.async { if self.working { self.phase = message } } },
+                onFinish:{ result in DispatchQueue.main.async {
+                    self.timer?.invalidate(); self.timer = nil; self.working = false
+                    switch result {
+                    case .success(let report):
+                        self.readyFolder = report.folder; self.pefInput = nil; self.hasPendingPEF = false
+                        self.outcomeSummary = "\(report.completed) of \(report.count) functions produced experimental C · import coverage unknown"
+                        self.phase = "Ready for return"
+                    case .failure(let error): self.phase = "PEF analysis is not ready."; self.errorMessage = error.localizedDescription
+                    }
+                    if let reply = self.quitReply { self.quitReply = nil; reply() }
+                } })
+        } catch { errorMessage = error.localizedDescription; phase = "Pharos could not start." }
+    }
+    func stop() { guard working else { return }; phase = "Stopping…"; if let pefService { pefService.stop() } else { service?.stop() } }
     func stopForQuit(_ reply: @escaping () -> Void) { guard working else { reply(); return }; quitReply = reply; stop() }
     func showReturn() { if let folder = readyFolder { NSWorkspace.shared.activateFileViewerSelecting([folder]) } }
-    func showLogs() { if let url = service?.logURL { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
-    var hasLogs: Bool { service?.logURL != nil }
+    func showLogs() { if let url = pefService?.logURL ?? service?.logURL { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+    var hasLogs: Bool { pefService?.logURL != nil || service?.logURL != nil }
     private func showReady(_ report: Data, folder: URL) {
         do {
             let parsed = try PharosContract.parseStrictObject(report)

@@ -1,16 +1,19 @@
 /*
  * PCConductorPermission.h -- portable (C89) permission-mode ceiling of the conductor.
  *
- * PORT NOTE.  Faithful port of the retiring session's D18-08 grant table (PCPermissionModeGrantsCapabilityClass in PCAgentSession.m):
- *   LOW     observe_runtime and web_research; other Session classes need approval.
- *   MEDIUM  all Session classes except debug and binary_lab; those need approval.
- *   HIGH    every class.
- * Two conductor-specific decisions, stated rather than hidden:
- *   (1) binary_lab is admitted in every mode; setting a mode connects workspace, evidence and external routes.
- *       Individual capabilities retain their own authority and destination rules, including retained investigation storage.
- *   (2) Mode UNSET (the default) leaves the conductor's pre-existing ceiling untouched, so nothing changes until a host sets a mode.
+ * Authority tiers (owner decision, 19 December 2026; replaces the D18-08 port):
+ *   LOW     Investigative.  observe_runtime, web_research, binary_lab, debug and command (read-only allowlist form).  Pantheon examines,
+ *           analyses and recommends; it cannot edit, build, test or launch, and is never offered an approval to: the user raises
+ *           the setting to proceed.
+ *   MEDIUM  Partly supervised.  Every class.  Commands run contained to the workspace; a command that names target_paths outside
+ *           it (it materially affects the machine) needs the user's yes for that one call.
+ *   HIGH    Autonomous.  Every class.  Commands run contained to the workspace plus the target_paths they name, without asking;
+ *           a packet compiled for this Mac is run by the host without the user.
+ *   In every tier commands stay contained (no network, no sudo, no writes outside the authorised locations, protected system and
+ *   personal locations never grantable); see PCToolExecutor's command scope.
+ * Mode UNSET (the default) leaves the conductor's pre-existing ceiling untouched, so nothing changes until a host sets a mode.
  * The mode only moves the CEILING; an eligible capability is still withheld unless its owner route is connected (PCConductorGatewayCore.h).
- * A class the mode does not grant is admitted only through an explicit user approval (approved_mask), never by prompt interpretation.
+ * approved_mask is retained for the host's existing per-epoch approvals; no tier requests one for a class it does not grant.
  * UNVERIFIED on the native toolchain; the C is tested on Linux.
  */
 #ifndef PC_CONDUCTOR_PERMISSION_H

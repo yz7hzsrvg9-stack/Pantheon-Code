@@ -8,7 +8,7 @@ typedef struct PCBinaryLabProcessLimits {
     unsigned long stackBytes;
     unsigned long outputBytes;
     unsigned int maxOpenFiles;
-    unsigned int maxProcesses;
+    unsigned int maxProcesses;   /* unused since 19 Dec 2026: RLIMIT_NPROC is per-user on Darwin (see PCBinaryLabRunProcess) */
 } PCBinaryLabProcessLimits;
 
 typedef struct PCBinaryLabProcessResult {

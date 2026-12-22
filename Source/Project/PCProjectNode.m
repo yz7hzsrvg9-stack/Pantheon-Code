@@ -258,6 +258,7 @@ static NSString *PCProjectNodeOwnedWorkspacePath(
 }
 
 - (NSString *)childrenLoadError { return _childrenLoadError; }
+- (BOOL)childrenLoaded { return _childrenLoaded; }
 
 - (NSUInteger)numberOfChildren
 {

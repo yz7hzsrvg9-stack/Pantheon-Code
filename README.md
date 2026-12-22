@@ -1,6 +1,6 @@
 # Pantheon Code
 
-**Version 1.0**
+**Version 1.1** — see [what's new](CHANGELOG.md).
 
 **A native agentic IDE and autonomous technical investigation environment for PowerPC and Intel Macs running Mac OS X Leopard.**
 

@@ -44,16 +44,16 @@ const pc_tx_field_spec pc_pharos_fields[] = {
 };
 const int pc_pharos_field_count = (int)(sizeof(pc_pharos_fields) / sizeof(pc_pharos_fields[0]));
 const pc_tx_field_presentation pc_pharos_presentation[] = {
-    {"", "Request offline experimental decompilation of exact selected functions in one retained PPC32, PPC64, i386 or x86-64 KEXT slice. Pantheon issues a Pharos acquisition and waits for its bound return.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
-    {"kext_absolute_path", "Absolute path to the retained KEXT specimen bound to the source evidence.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
-    {"source_evidence_id", "Current evidence identifier for the retained KEXT or for its exact executable imported with binary_lab_import; the bundle path must contain that same executable.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
-    {"slice_index", "Physical universal-file table index. A thin executable has index 0. -1 selects the unique supported slice, or the unique PPC32 slice when several supported slices are present; specify an index to select another architecture.", 1, -1LL, 4294967295LL, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"", "Request offline experimental decompilation of exact selected functions in one retained Mach-O KEXT slice or standalone PowerPC or CFM-68K PEF file. Pantheon issues a Pharos acquisition and waits for its bound return.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"kext_absolute_path", "Absolute path to the retained KEXT bundle or imported standalone PEF file bound to the source evidence.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"source_evidence_id", "Current evidence identifier for the retained KEXT, its exact executable, or the standalone PEF imported with binary_lab_import.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"slice_index", "Physical universal-file table index. A thin executable or PEF has index 0. -1 selects the unique supported slice, or the unique PPC32 slice when several supported slices are present; specify an index to select another architecture.", 1, -1LL, 4294967295LL, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
     {"functions", "Nonempty ordered array of exact selectors from this executable and slice. Every selector includes every field; unused strings are empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
-    {"functions[].kind", "SYMBOL, LINKED_VA or SECTION_OFFSET.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"functions[].kind", "SYMBOL, LINKED_VA or SECTION_OFFSET. For PEF use SECTION_OFFSET in a stored code section.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
     {"functions[].symbol", "Exact original defined symbol for SYMBOL; otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
     {"functions[].linked_va", "Preferred linked address in unsigned decimal or hexadecimal for LINKED_VA; otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
-    {"functions[].segment", "Exact section-record segment name for SECTION_OFFSET, including an empty name when applicable; otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
-    {"functions[].section", "Exact section-record section name for SECTION_OFFSET; otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"functions[].segment", "Exact Mach-O segment name for SECTION_OFFSET, or PEF for a PEF file. Otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
+    {"functions[].section", "Exact Mach-O section name, or the decimal one-based PEF section number from binary_lab_inspect_debug_material. Otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L},
     {"functions[].section_offset", "Unsigned section-relative byte offset in decimal or hexadecimal for SECTION_OFFSET; otherwise empty.", 0, 0L, 0L, PC_TX_T_ABSENT, 0, PC_TX_SENTINEL_NONE, 0L}
 };
 const int pc_pharos_presentation_count = (int)(sizeof(pc_pharos_presentation) / sizeof(pc_pharos_presentation[0]));

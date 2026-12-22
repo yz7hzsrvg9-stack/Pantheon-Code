@@ -48,7 +48,7 @@ To make a clean Release build and a ZIP containing the app, licence documents an
 
 ```sh
 sh Tools/package-pantheon-release.sh /absolute/path/to/output \
-  /absolute/path/to/Pantheon-Code-1.0-Source.zip ppc
+  /absolute/path/to/Pantheon-Code-1.1-Source.zip ppc
 ```
 
 Use `i386` or `universal` as appropriate. The public source archive supplied to the command must be the archive from which this tree was extracted.
@@ -110,7 +110,7 @@ From the Pharos directory, use an empty output directory:
 
 ```sh
 ./scripts/package-release.sh "$PWD/PreparedEngine" /absolute/path/to/output \
-  /absolute/path/to/Pantheon-Code-1.0-Source.zip \
+  /absolute/path/to/Pantheon-Code-1.1-Source.zip \
   /absolute/path/to/Pharos-1.0-Engine-Sources.tar.gz
 ```
 
@@ -122,4 +122,4 @@ No paid Apple developer membership is required for this path. The resulting app 
 
 ### Use with Pantheon Code
 
-In Pantheon Code, enable **Pharos KEXT decompilation** in Preferences > General. Transfer an issued Pharos acquisition packet to the Apple Silicon Mac and open it in Pharos, then return its results to Pantheon Code. Pharos can also open a Mach-O file or KEXT bundle directly using **Open Binary…**.
+In Pantheon Code, enable **Pharos KEXT decompilation** in Preferences > General. Transfer an issued Pharos acquisition packet to the Apple Silicon Mac and open it in Pharos, then return its results to Pantheon Code. Pharos can also open a Mach-O file, KEXT bundle or classic Mac OS PEF file directly using **Open Binary…**.

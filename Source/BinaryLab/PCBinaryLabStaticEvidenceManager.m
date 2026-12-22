@@ -1,3 +1,4 @@
+#import "PCPharosContract.h"
 #import "PCBinaryLabStaticEvidenceManager.h"
 #import "PCBundleExecutableName.h"   /* Rev5 W1-12-001 */
 #import "PCTargetABI.h"
@@ -1449,6 +1450,11 @@ static PCPPCInstruction *PCStaticDecodePPCWords(NSData *data, unsigned int *coun
     if ([data length] >= 8U && memcmp([data bytes], "!<arch>\n", 8U) == 0)
         return PCStaticOK(@"binary_lab_inspect_debug_material",
             [NSDictionary dictionaryWithObjectsAndKeys:path,@"path",@"BSD_AR_ARCHIVE",@"kind",[NSNumber numberWithBool:YES],@"archiveSymbolTableCandidate",[NSNumber numberWithBool:YES],@"complete",nil]);
+    NSDictionary *pef=PCPharosInspectPEF(data);
+    if (pef!=nil)
+        return PCStaticOK(@"binary_lab_inspect_debug_material",
+            [NSDictionary dictionaryWithObjectsAndKeys:path,@"path",@"PEF",@"kind",pef,@"pef",
+             [NSNumber numberWithBool:YES],@"complete",[NSNumber numberWithBool:NO],@"truncated",nil]);
     macho = PCInspectMachOData(data);
     return PCStaticOK(@"binary_lab_inspect_debug_material",
         [NSDictionary dictionaryWithObjectsAndKeys:path,@"path",macho,@"machO",@"UUID_BUILD_IDENTITY_COMPONENT",@"uuidAuthority",[NSNumber numberWithBool:YES],@"complete",[NSNumber numberWithBool:NO],@"truncated",nil]);

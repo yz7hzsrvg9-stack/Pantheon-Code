@@ -94,6 +94,12 @@ typedef enum { PCChangeLedgerBindingNotAdmitted = 0, PCChangeLedgerBindingBound 
     BOOL _binaryLabEngagedForTask;
     int _binaryLabHostOpenMutation;   /* G5C16 SP3 item 4: pc_refusal_mutation of the last failed Binary Lab host open / re-bind through this executor (NONE when none failed) */
     BOOL _agentWritesAuthorized;   /* D18-10: the task's real write authority, for the execution-edge recheck */
+    int _agentCommandScope;        /* Authority tiers: 0 read-only allowlist (Low/unset), 1 contained to the workspace (Medium), 2 + this call's target_paths (Medium approved), 3 + targets remembered for the task (High) */
+    int _containmentProbeState;    /* Authority tiers: 0 not yet probed, 1 established, -1 not established (_containmentProbeDetail says why) */
+    NSString *_containmentProbeDetail;
+    NSMutableArray *_rememberedCommandTargets;   /* Authority tiers: external locations granted at High, kept while authority stays High in one epoch */
+    unsigned long _rememberedTargetsRevision;    /* Authority tiers: the conductor permission revision those grants belong to */
+    NSArray *_approvedCommandTargets;            /* Authority tiers: scope 2 only, the canonical locations the user approved for this call */
     BOOL _binaryLabStorageBindingFailed;   /* G5C16 F37-13: bindLineageStorageForHistoryRoot: returned NO (latched) */
     PCChangeLedgerBinding _changeLedgerBinding;   /* G5C16 B-19 */
 }
@@ -214,6 +220,19 @@ typedef enum { PCChangeLedgerBindingNotAdmitted = 0, PCChangeLedgerBindingBound 
 - (BOOL)recoveredUserTestTransaction:(NSString *)transaction matchesResult:(NSDictionary *)result reason:(NSString **)reason;
 /* (C03 §4.6): the lineage owner whose held lease epoch fences every local-material store write. */
 - (void)setAgentWritesAuthorized:(BOOL)authorized;
+/* Authority tiers (19 Dec 2026): the command scope for the next dispatched call, set by the conductor at admission (see _agentCommandScope). */
+- (void)setAgentCommandScope:(int)scope;
+- (void)setAgentCommandScope:(int)scope authorityRevision:(unsigned long)revision approvedTargets:(NSArray *)approved;
+/* Authority tiers: the canonical locations outside the workspace a run_command call names in target_paths; nil with *refusal when one is
+ * malformed or protected.  The conductor asks Medium's question only about these. */
+- (NSArray *)externalCommandTargetsForArguments:(NSDictionary *)arguments refusal:(NSDictionary **)refusal;
+/* Authority tiers: at High authority the host runs an acquisition packet compiled for THIS Mac (its recorded product version, build,
+ * architecture and hardware model all equal this Mac's) as the user would, contained, so the waiting acquisition returns without the
+ * user.  relativeFolder is the packet's workspace folder (99-Working/AcquisitionPackets/<name>).  Preparing validates the packet and
+ * establishes containment and returns a plan, or nil with *reason (another machine's packet, already run, ...); the conductor then
+ * rechecks its authority and runs the plan. */
+- (NSDictionary *)prepareAcquisitionPacketOnThisMacInFolder:(NSString *)relativeFolder reason:(NSString **)reason;
+- (NSDictionary *)runPreparedAcquisitionPacket:(NSDictionary *)plan;
 - (void)setCodingTask:(BOOL)coding;
 /* 13 Dec (owner): the scope of report_problems for a Development task: its lineage, the qualified IDs it has already
  * reported (from its committed results), and the IDs a Fix binding in its first intent allows it to update or close. */

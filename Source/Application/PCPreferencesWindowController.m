@@ -219,6 +219,7 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
 - (BOOL)savePricing:(id)sender;
 - (void)loadAIPreferences;
 - (void)updateSavePresentation;
+- (NSString *)enteredWorkspaceID;
 - (void)providerChanged:(id)sender;
 - (NSString *)selectedProviderFromPopup;
 - (void)loadProviderFieldsForProvider:(NSString *)provider;
@@ -490,9 +491,17 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
     _priceInputField=[[NSTextField alloc] initWithFrame:NSMakeRect(136,142,120,24)]; [[_priceInputField cell] setPlaceholderString:@"Input"]; [content addSubview:_priceInputField];
     _priceOutputField=[[NSTextField alloc] initWithFrame:NSMakeRect(264,142,120,24)]; [[_priceOutputField cell] setPlaceholderString:@"Output"]; [content addSubview:_priceOutputField];
     _priceCurrencyField=[[NSTextField alloc] initWithFrame:NSMakeRect(392,142,100,24)]; [[_priceCurrencyField cell] setPlaceholderString:@"Currency"]; [content addSubview:_priceCurrencyField];
+    _workspaceIDLabel=[[NSTextField alloc] initWithFrame:NSMakeRect(20,0,108,22)];
+    [_workspaceIDLabel setEditable:NO]; [_workspaceIDLabel setBordered:NO]; [_workspaceIDLabel setDrawsBackground:NO]; [_workspaceIDLabel setSelectable:NO];
+    [_workspaceIDLabel setStringValue:@"Workspace ID:"]; [_workspaceIDLabel setHidden:YES]; [content addSubview:_workspaceIDLabel];
+    _workspaceIDField=[[NSTextField alloc] initWithFrame:NSMakeRect(136,0,280,24)];
+    [[_workspaceIDField cell] setPlaceholderString:@"Optional"]; [_workspaceIDField setDelegate:self]; [_workspaceIDField setHidden:YES];
+    [_workspaceIDField setToolTip:@"Needed only when the API key belongs to the whole organisation rather than one workspace. Leave blank otherwise."];
+    [content addSubview:_workspaceIDField];
     [_providerPopup setNextKeyView:_baseURLField];
     [_baseURLField setNextKeyView:_apiKeyField];
-    [_apiKeyField setNextKeyView:_modelFilterField];
+    [_apiKeyField setNextKeyView:_workspaceIDField];
+    [_workspaceIDField setNextKeyView:_modelFilterField];
     [_modelFilterField setNextKeyView:_modelComboBox];
     [_modelComboBox setNextKeyView:_refreshModelsButton];
     [_refreshModelsButton setNextKeyView:_effortPopup];
@@ -540,16 +549,17 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
         if (![sub isKindOfClass:[NSTextField class]]) continue;
         NSTextField *field=(NSTextField *)sub; NSString *label=[field stringValue]; CGFloat y=-1.0;
         if ([label isEqual:@"AI Configuration"]) { [field setStringValue:@"Connection"]; [field setFrame:NSMakeRect(24,520,562,22)]; continue; }
-        if ([label isEqual:@"Provider:"]) y=486; else if ([label isEqual:@"Base URL:"]) { y=451; [field setStringValue:@"Endpoint:"]; }
-        else if ([label isEqual:@"API Key:"]) y=416; else if ([label isEqual:@"API Protocol:"]) { y=381; [field setStringValue:@"API:"]; }
+        if ([label isEqual:@"Provider:"]) y=486; else if ([label isEqual:@"Base URL:"]) { y=458; [field setStringValue:@"Endpoint:"]; }
+        else if ([label isEqual:@"API Key:"]) y=430; else if ([label isEqual:@"Workspace ID:"]) y=374; else if ([label isEqual:@"API Protocol:"]) { y=402; [field setStringValue:@"API:"]; }
         else if ([label isEqual:@"Model:"]) y=286; else if ([label isEqual:@"Reasoning Effort:"]) { y=246; [field setStringValue:@"Reasoning effort:"]; }
         else if ([label isEqual:@"Context Limit:"]) { y=211; [field setStringValue:@"Context limit:"]; }
         else if ([label isEqual:@"Prices / million:"]) { y=141; [field setStringValue:@"Price per million:"]; }
         if (y>=0) { [field setFrame:NSMakeRect(20,y,160,22)]; [field setAlignment:NSRightTextAlignment]; [field setFont:[NSFont systemFontOfSize:13.0]]; }
         else if ([label hasPrefix:@"Larger limits"]) [field setFrame:NSMakeRect(190,162,396,44)];   /* 13 Dec: three lines; its last was cut off */
     }
-    [_providerPopup setFrame:NSMakeRect(190,482,260,26)]; [_baseURLField setFrame:NSMakeRect(190,447,396,24)];
-    [_apiKeyField setFrame:NSMakeRect(190,412,280,24)]; [_responsesButton setFrame:NSMakeRect(190,377,130,22)]; [_chatCompletionsButton setFrame:NSMakeRect(325,377,220,22)];
+    [_providerPopup setFrame:NSMakeRect(190,482,260,26)]; [_baseURLField setFrame:NSMakeRect(190,454,396,24)];
+    [_apiKeyField setFrame:NSMakeRect(190,426,280,24)]; [_responsesButton setFrame:NSMakeRect(190,398,130,22)]; [_chatCompletionsButton setFrame:NSMakeRect(325,398,220,22)];
+    [_workspaceIDField setFrame:NSMakeRect(190,370,280,24)];
     /* 13 Dec (owner): model names were cut off ("deepinfra/deepse…").  The box and its list take the whole row; Filter and
      * Refresh Models sit on the Model heading's line instead. */
     [_modelComboBox setFrame:NSMakeRect(190,282,396,26)]; [_modelFilterField setFrame:NSMakeRect(338,319,120,24)]; [_refreshModelsButton setFrame:NSMakeRect(462,317,124,28)];
@@ -972,7 +982,7 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
     [_chatCompletionsButton setState:(responses ? NSOffState : NSOnState)];
     [_responsesButton setState:(responses ? NSOnState : NSOffState)];
     if (_apiKeyReadFailed) { PCPreferencesSetSessionValue(self, @"savedConnection", nil); return; }
-    PCPreferencesSetSessionValue(self, @"savedConnection", [NSArray arrayWithObjects:provider, PCNormalizedConnectionBaseURL([_baseURLField stringValue]), (responses ? PCAIProtocolResponses : PCAIProtocolChatCompletions), [_apiKeyField stringValue], nil]);
+    PCPreferencesSetSessionValue(self, @"savedConnection", [NSArray arrayWithObjects:provider, PCNormalizedConnectionBaseURL([_baseURLField stringValue]), (responses ? PCAIProtocolResponses : PCAIProtocolChatCompletions), [_apiKeyField stringValue], [self enteredWorkspaceID], nil]);
     [self updateSavePresentation];
 
     if ([provider isEqualToString:PCAIProviderCustom]) {
@@ -988,12 +998,19 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
 - (void)updateSavePresentation
 {
     NSArray *saved=PCPreferencesSessionValue(self, @"savedConnection");
-    if ([saved count]!=4U) return;
+    if ([saved count]!=5U) return;
     NSString *protocol=([_responsesButton state]==NSOnState ? PCAIProtocolResponses : PCAIProtocolChatCompletions);
-    BOOL changed=!PCConnectionStringEqual([saved objectAtIndex:0], [self selectedProviderFromPopup]) || !PCConnectionStringEqual([saved objectAtIndex:1], PCNormalizedConnectionBaseURL([_baseURLField stringValue])) || !PCConnectionStringEqual([saved objectAtIndex:2], protocol) || !PCConnectionStringEqual([saved objectAtIndex:3], [[_apiKeyField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]);
+    BOOL changed=!PCConnectionStringEqual([saved objectAtIndex:0], [self selectedProviderFromPopup]) || !PCConnectionStringEqual([saved objectAtIndex:1], PCNormalizedConnectionBaseURL([_baseURLField stringValue])) || !PCConnectionStringEqual([saved objectAtIndex:2], protocol) || !PCConnectionStringEqual([saved objectAtIndex:3], [[_apiKeyField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]) || !PCConnectionStringEqual([saved objectAtIndex:4], [self enteredWorkspaceID]);
     [_saveAIButton setTitle:(changed ? @"Save and Relaunch" : @"Save")];
     if (changed) [self setStatus:@"Pantheon Code relaunches to apply this; your workspace reopens and no task starts."];
     else if ([[_statusLabel stringValue] isEqual:@"Pantheon Code relaunches to apply this; your workspace reopens and no task starts."]) [self setStatus:@""];
+}
+
+/* Blank unless the selected provider accepts a workspace ID. */
+- (NSString *)enteredWorkspaceID
+{
+    if (![PCAIProviderRegistry providerAcceptsWorkspaceID:[self selectedProviderFromPopup]]) return @"";
+    return [PCAIProviderRegistry normalizedWorkspaceID:[_workspaceIDField stringValue]];
 }
 
 - (NSString *)selectedProviderFromPopup
@@ -1023,6 +1040,9 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
     [_baseURLField setDrawsBackground:custom];
     [_baseURLField setSelectable:YES];
     [_apiKeyField setStringValue:(key != nil ? key : @"")];
+    BOOL workspace = [PCAIProviderRegistry providerAcceptsWorkspaceID:provider];
+    [_workspaceIDField setStringValue:[PCAIProviderRegistry workspaceIDForProvider:provider]];
+    [_workspaceIDLabel setHidden:!workspace]; [_workspaceIDField setHidden:!workspace];
     [self populateModelComboBoxForProvider:provider preservingValue:model];
 }
 
@@ -1140,9 +1160,10 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
 
     [_activeModelDiscovery release];
     [self clearDiscoveryContext];
-    PCPreferencesSetSessionValue(self, @"operation", [NSDictionary dictionaryWithObjectsAndKeys:provider, @"provider", PCNormalizedConnectionBaseURL(baseURL), @"baseURL", apiKey, @"apiKey", ([_responsesButton state]==NSOnState ? PCAIProtocolResponses : PCAIProtocolChatCompletions), @"protocol", nil]);
+    PCPreferencesSetSessionValue(self, @"operation", [NSDictionary dictionaryWithObjectsAndKeys:provider, @"provider", PCNormalizedConnectionBaseURL(baseURL), @"baseURL", apiKey, @"apiKey", ([_responsesButton state]==NSOnState ? PCAIProtocolResponses : PCAIProtocolChatCompletions), @"protocol", [self enteredWorkspaceID], @"workspaceID", nil]);
     _activeModelDiscovery = [[PCModelDiscoveryOperation alloc]
         initWithBaseURL:baseURL apiKey:apiKey delegate:self];
+    [_activeModelDiscovery setAdditionalHeaders:[PCAIProviderRegistry modelListHeadersForProvider:provider workspaceID:[self enteredWorkspaceID]]];
     [_modelDiscoveryQueue addOperation:_activeModelDiscovery];
 }
 
@@ -1250,7 +1271,8 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
         !PCConnectionStringEqual(PCNormalizedConnectionBaseURL(oldBaseURL),
                                  PCNormalizedConnectionBaseURL(baseURL)) ||
         !PCConnectionStringEqual(oldProtocol, protocol) ||
-        !PCConnectionStringEqual(oldAPIKey, apiKey);
+        !PCConnectionStringEqual(oldAPIKey, apiKey) ||
+        !PCConnectionStringEqual([PCAIProviderRegistry workspaceIDForProvider:provider], [self enteredWorkspaceID]);
 
     if (connectionIdentityChanged) {
         NSInteger restartChoice = NSRunAlertPanel(
@@ -1305,6 +1327,7 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
     [self refreshEffortForCurrentModel];
     [PCAIProviderRegistry setReasoningEffort:[[_effortPopup selectedItem] representedObject] forProvider:provider model:model];
     [PCAIProviderRegistry setContextLimitTokens:[[[_contextLimitPopup selectedItem] representedObject] unsignedIntegerValue] forProvider:provider model:model];
+    [PCAIProviderRegistry setWorkspaceID:[self enteredWorkspaceID] forProvider:provider];
     [PCAIProviderRegistry setSelectedModel:model forProvider:provider];
     [PCAIProviderRegistry setSelectedProtocol:protocol];
     [PCAIProviderRegistry setSelectedProvider:provider];
@@ -1384,13 +1407,14 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
 
     [_activeModelDiscovery release];
     [self clearDiscoveryContext];
-    PCPreferencesSetSessionValue(self, @"operation", [NSDictionary dictionaryWithObjectsAndKeys:provider, @"provider", PCNormalizedConnectionBaseURL(baseURL), @"baseURL", apiKey, @"apiKey", model, @"model", protocol, @"protocol", nil]);
+    PCPreferencesSetSessionValue(self, @"operation", [NSDictionary dictionaryWithObjectsAndKeys:provider, @"provider", PCNormalizedConnectionBaseURL(baseURL), @"baseURL", apiKey, @"apiKey", model, @"model", protocol, @"protocol", [self enteredWorkspaceID], @"workspaceID", nil]);
     _activeModelDiscovery = [[PCModelDiscoveryOperation alloc]
         initForConnectionTestWithBaseURL:baseURL
                                   apiKey:apiKey
                                    model:model
                                 protocol:protocol
                                 delegate:self];
+    [_activeModelDiscovery setAdditionalHeaders:[PCAIProviderRegistry requestHeadersForProvider:provider workspaceID:[self enteredWorkspaceID]]];
     [_modelDiscoveryQueue addOperation:_activeModelDiscovery];
 }
 
@@ -1407,6 +1431,7 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
     contextMatches = ![operation isCancelled] && [[context objectForKey:@"provider"] isEqualToString:[self selectedProviderFromPopup]] &&
         [[context objectForKey:@"baseURL"] isEqualToString:PCNormalizedConnectionBaseURL([_baseURLField stringValue])] &&
         [discoveryKey isEqualToString:[[_apiKeyField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]] &&
+        [[context objectForKey:@"workspaceID"] isEqualToString:[self enteredWorkspaceID]] &&
         ([context objectForKey:@"model"]==nil || (([_responsesButton state] == NSOnState) != ([_chatCompletionsButton state] == NSOnState) && [[context objectForKey:@"model"] isEqualToString:[[_modelComboBox stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]] &&
         [[context objectForKey:@"protocol"] isEqualToString:([_responsesButton state]==NSOnState ? PCAIProtocolResponses : PCAIProtocolChatCompletions)]));
     result = [[[operation result] retain] autorelease];
@@ -1720,7 +1745,7 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
 {
     if ([notification object] == _modelComboBox) [self refreshEffortForCurrentModel];
     if ([notification object] == _modelComboBox || [notification object] == _baseURLField) [self loadSelectedPricing:nil];
-    if ([notification object] == _baseURLField || [notification object] == _apiKeyField) [self updateSavePresentation];
+    if ([notification object] == _baseURLField || [notification object] == _apiKeyField || [notification object] == _workspaceIDField) [self updateSavePresentation];
     if (([notification object] == _baseURLField || [notification object] == _apiKeyField) && PCPreferencesSessionValue(self, @"catalogue")!=nil)
         [self populateModelComboBoxForProvider:[self selectedProviderFromPopup] preservingValue:[_modelComboBox stringValue] preserveBlank:YES];
     if ([notification object] == _remoteObserverAccessCodeField ||
@@ -1883,6 +1908,7 @@ static NSString *PCNormalizedNgrokRequestedURL(NSString *value)
     [_providerPopup release];
     [_baseURLField release];
     [_apiKeyField release];
+    [_workspaceIDLabel release]; [_workspaceIDField release];
     [_effortPopup release]; [_contextLimitPopup release]; [_effortSelectionIdentity release];
     [_modelComboBox release];
     [_priceCurrencyField release]; [_priceInputField release]; [_priceOutputField release];

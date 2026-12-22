@@ -157,6 +157,7 @@ static int PCCJournalFence(void *context) { return pc_ln_fence_check((const pc_l
 @interface NSObject (PCConductorApprovalCallbacks)
 - (void)conductorRequestWebResearchApproval:(NSMutableDictionary *)request;
 - (void)conductorRequestTaskApproval:(NSMutableDictionary *)request;
+- (void)conductorRequestCommandTargetApproval:(NSMutableDictionary *)request;
 @end
 
 @interface PCConductor (DevelopmentFindings)
@@ -886,6 +887,7 @@ typedef struct {
 } PCCPendingWaitObservation;
 
 @interface PCConductor (Private)
+- (BOOL)requestStopLatching:(BOOL)latch;   /* requestStopIfActive / requestOwnedWorkCancellation */
 - (NSDictionary *)recoveredBuildForName:(NSString *)name call:(NSString *)call turn:(unsigned int)turn hash:(NSString *)hash error:(NSString **)error;
 - (NSArray *)requestApprovalForClasses:(NSArray *)classNames expectedMode:(pc_perm_mode)mode revision:(unsigned long)revision;
 - (BOOL)recoverPreparedSupervisorUnderLocks:(NSString **)error;
@@ -912,6 +914,7 @@ typedef struct {
 - (NSString *)describeStatus:(PCLineageOwnerStatus)st reason:(NSString *)reason;
 - (pc_pend_run_decision)refreshPendingOperationsModelYielded:(BOOL)yielded failure:(NSString **)failure;
 - (BOOL)reconcilePendingOperations:(NSString **)error intake:(BOOL)performIntake;
+- (void)runThisMacAcquisitionPacketIfHighAuthority;
 - (pc_pend_run_decision)refreshPendingOperationsModelYielded:(BOOL)yielded failure:(NSString **)failure waitObservation:(PCCPendingWaitObservation *)observation intake:(BOOL)intake;
 - (BOOL)enterGlobalWait;
 - (int)reconcileTerminalReceiptsDefect:(NSString **)defect;
@@ -1064,6 +1067,8 @@ static void PCCFinishLifecycleStart(void *opaque)
     /* A resource-bearing conductor owns a lifecycle retain until checked
      * close finishes. An object reaching dealloc therefore has no live run. */
     [_workspaceRoot release];
+    [_hostRunAcquisitionPackets release];
+    [_commandTargetApprovedList release];
     [_historyRoot release];
     [_provider release];
     [_activityDelegate release];
@@ -1212,7 +1217,16 @@ static BOOL PCCControlResourceHistoryUnknown(PCLineageOwner *owner, NSString *st
 - (NSString *)lineageIdentifier { return _lineageIdentifier; }
 - (NSString *)stateRoot { return _stateRoot; }
 - (PCLineageOwner *)lineageOwner { return _owner; }
-- (BOOL)requestStopIfActive
+- (BOOL)requestStopIfActive { return [self requestStopLatching:YES]; }
+- (BOOL)requestOwnedWorkCancellation { return [self requestStopLatching:NO]; }   /* held close (20-12, Astra): no latched Stop */
+- (void)endRunnableExecution
+{
+    /* 20-12 (Astra): the run loop has returned; a Stop latched now (or just before) would have no loop to consume it,
+     * would outlive the close and pause the next continuation (the CORE2-04 / C03-03 hazard at the end of a run). */
+    @synchronized(self) { _stopRetired=YES; _stopRequested=NO; }
+}
+
+- (BOOL)requestStopLatching:(BOOL)latch
 {
     BOOL accepted=NO;
     PCCStopCleanup cleanup;
@@ -1221,7 +1235,7 @@ static BOOL PCCControlResourceHistoryUnknown(PCLineageOwner *owner, NSString *st
         if (!_closedForDealloc && !_teardownInProgress) {
             /* Audit CORE2-04: a Stop reaching a record already PAUSED or ENDED has no run to stop; latching it would cancel
              * the user's next Send on this retained conductor. */
-            if (!_recordLoaded || (_record.state!=PC_ST_PAUSED && _record.state!=PC_ST_ENDED)) _stopRequested = YES;
+            if (latch && !_stopRetired && (!_recordLoaded || (_record.state!=PC_ST_PAUSED && _record.state!=PC_ST_ENDED))) _stopRequested = YES;
             accepted=YES;
             cleanup.provider=[_provider retain]; cleanup.executor=[_executor retain];
         }
@@ -1493,8 +1507,7 @@ recover_current:
     pol->connected.notebook_write = 1;
     pol->connected.acquisition_route = 1;   /* S4: the six owner-backed acquisition/user-test/request/repair capabilities, with owner-receipt recovery */
     @synchronized(self) { mode = (pc_perm_mode)_permissionMode; approved = _approvedClassMask; }
-    if (mode==PC_PERM_LOW && _approvalSource!=nil && [_approvalSource respondsToSelector:@selector(conductorRequestTaskApproval:)])
-        approved |= (1U<<PC_PCLASS_EDIT)|(1U<<PC_PCLASS_BUILD)|(1U<<PC_PCLASS_COMMAND)|(1U<<PC_PCLASS_TEST)|(1U<<PC_PCLASS_RUNTIME_ACTION);
+    /* Authority tiers (19 Dec 2026): Low is investigative, so its engineering classes are no longer offered for a later approval. */
     if (pc_perm_apply(mode, approved, &pol->authority)) {
         pol->connected.archive_package = 1;
         pol->connected.workspace_effect = 1;
@@ -2115,7 +2128,7 @@ recover_current:
 {
     PCCCloseCleanup cleanup; BOOL admitted=NO, result=NO;
     memset(&cleanup,0,sizeof(cleanup)); cleanup.conductor=self; [self retain];
-    @synchronized(self) { if (!_lifecycleStarting && !_closeInProgress) { _lifecycleStarting=YES; admitted=YES; } }
+    @synchronized(self) { if (!_lifecycleStarting && !_closeInProgress) { _lifecycleStarting=YES; admitted=YES; _stopRetired=NO; } }   /* a run may follow: Stop latches again */
     if (!admitted) { [self release]; if (error!=NULL) *error=@"The conductor lifecycle is busy."; return NO; }
     @try { result=[self startInvestigationWithCommissionBody:commission error:error]; }
     @finally { PCCFinishLifecycleStart(&cleanup); }
@@ -2330,7 +2343,7 @@ recover_current:
 {
     PCCCloseCleanup cleanup; BOOL admitted=NO, result=NO; NSString *localError=nil;
     memset(&cleanup,0,sizeof(cleanup)); cleanup.conductor=self; [self retain];
-    @synchronized(self) { if (!_lifecycleStarting && !_closeInProgress) { _lifecycleStarting=YES; admitted=YES; } }
+    @synchronized(self) { if (!_lifecycleStarting && !_closeInProgress) { _lifecycleStarting=YES; admitted=YES; _stopRetired=NO; } }   /* a run may follow: Stop latches again */
     if (!admitted) { [self release]; if (error!=NULL) *error=@"The conductor lifecycle is busy."; return NO; }
     @try { result=[self resumeLineageBody:lineageIdentifier forUserControl:controlOnly reentryText:text identifier:identifier error:&localError]; }
     @finally { PCCFinishLifecycleStart(&cleanup); }
@@ -3231,6 +3244,25 @@ static NSString *PCCGenericPayloadPreview(id payload)
     return @"Payload preview unavailable; see retained result.";
 }
 
+/* Incomplete operations (20 Dec 2026): a command that ended without confirmed settlement, complete capture or a durable
+ * audit is a recorded outcome:
+ * failed, outcome unknown.  The model is told so in every projection of it, and the investigation continues. */
+static BOOL PCCIncompleteCommandResult(NSString *tool, NSDictionary *result)
+{
+    return [tool isEqual:@"run_command"] && [result isKindOfClass:[NSDictionary class]] &&
+        [[NSArray arrayWithObjects:@"COMMAND_PROCESS_SETTLEMENT_UNCONFIRMED",@"COMMAND_OUTPUT_CAPTURE_INCOMPLETE",@"COMMAND_HOST_OPERATION_FAILED",@"COMMAND_IDENTITY_RESERVATION_FAILED",nil] containsObject:[result objectForKey:@"code"]] && [[result objectForKey:@"provenance"] isEqual:@"HOST"];
+}
+static NSString *PCCIncompleteCommandAccount(NSDictionary *result)
+{
+    id facts=[result objectForKey:@"host_facts"];
+    id command=([facts isKindOfClass:[NSDictionary class]] ? [facts objectForKey:@"command_identifier"] : nil);
+    return [NSString stringWithFormat:@"INCOMPLETE OPERATION. Command %@ did not finish in a confirmed state (%@). "
+        "It is recorded as failed with an unknown outcome and was not re-run. Its output may be incomplete: do not treat it as a result. "
+        "Its evidence record stays readable as a record of what happened but cannot count towards verification. "
+        "Files it may have changed were not checked. If its result is still needed, run a corrected command that waits for any background process it starts.",
+        ([command isKindOfClass:[NSString class]] ? command : @"(identifier unavailable)"), [result objectForKey:@"code"]];
+}
+
 /* A display projection only. The committed envelope remains the authority. */
 static NSDictionary *PCCOutcomeView(NSString *tool, NSDictionary *envelope, BOOL liveCommandPreview)
 {
@@ -3420,6 +3452,8 @@ static NSDictionary *PCCOutcomeView(NSString *tool, NSDictionary *envelope, BOOL
             if (shown<[rows count]) [outcome setObject:@"Additional entries omitted; retrieve the full original result." forKey:[key stringByAppendingString:@"_omission"]];
         }
     }
+    if ([tool isEqual:@"binary_lab_inspect_debug_material"] && [[payload objectForKey:@"pef"] isKindOfClass:[NSDictionary class]])
+        [outcome setObject:[payload objectForKey:@"pef"] forKey:@"pef"];
     if ([tool isEqual:@"binary_lab_inspect_debug_material"] && [[payload objectForKey:@"machO"] isKindOfClass:[NSDictionary class]]) {
         NSDictionary *m=[payload objectForKey:@"machO"]; NSMutableDictionary *small=[NSMutableDictionary dictionary];
         for (NSString *key in [NSArray arrayWithObjects:@"recognized",@"reason",@"kind",@"complete",@"declaredArchitectureCount",@"droppedSliceCount",@"fatTableTruncated",nil]) if([m objectForKey:key]!=nil) [small setObject:[m objectForKey:key] forKey:key];
@@ -3490,6 +3524,7 @@ static NSDictionary *PCCOutcomeView(NSString *tool, NSDictionary *envelope, BOOL
     if (([tool isEqual:@"binary_lab_analyze_ppc_metadata_correspondence"] || [tool isEqual:@"binary_lab_analyze_ppc_standalone_correspondence"]) &&
         [[payload objectForKey:@"analysisValid"] isKindOfClass:[NSNumber class]] && CFGetTypeID((CFTypeRef)[payload objectForKey:@"analysisValid"])==CFBooleanGetTypeID() && [[payload objectForKey:@"analysisValid"] boolValue])
         [view setObject:@"analysisValid means the report was published. Some candidate section comparisons may be unavailable." forKey:@"detail"];
+    if (PCCIncompleteCommandResult(tool,envelope)) [status setObject:PCCIncompleteCommandAccount(envelope) forKey:@"incomplete_operation"];
     return view;
 }
 /* An excerpt of the owner-returned content; its position is labelled and no conclusion is inferred from it.  13 Dec
@@ -3657,7 +3692,7 @@ static NSString *PCCCompactResultJSONBuild(NSDictionary *outcome, NSString *hand
             for (NSUInteger limit=512U; limit>=32U; limit/=2U) {
                 NSMutableDictionary *essential=[NSMutableDictionary dictionaryWithObject:[NSNumber numberWithBool:NO] forKey:@"ok"];
                 if ([status objectForKey:@"scientific_commit"]!=nil) [essential setObject:[status objectForKey:@"scientific_commit"] forKey:@"scientific_commit"];
-                for (NSString *key in [NSArray arrayWithObjects:@"code",@"message",@"error",@"failure",@"outcomeClass",@"outcome_class",@"replayed",@"replay_origin",@"provenance",@"disposition",@"mutation",@"invariant",nil]) {
+                for (NSString *key in [NSArray arrayWithObjects:@"code",@"message",@"error",@"failure",@"outcomeClass",@"outcome_class",@"replayed",@"replay_origin",@"provenance",@"disposition",@"mutation",@"invariant",@"incomplete_operation",nil]) {
                     id value=[status objectForKey:key];
                     if ([value isKindOfClass:[NSString class]]) [essential setObject:(([key isEqual:@"message"] || [key isEqual:@"error"] || [key isEqual:@"failure"]) ? PCCGenericText(value,limit) : value) forKey:key];
                     else if ([value isKindOfClass:[NSNumber class]]) [essential setObject:value forKey:key];
@@ -3878,7 +3913,7 @@ static NSString *PCCInvestigationResultBuild(NSDictionary *outcome, NSString *ha
             for (NSUInteger limit=512U; limit>=32U; limit/=2U) {
                 NSMutableDictionary *essential=[NSMutableDictionary dictionaryWithObject:[NSNumber numberWithBool:NO] forKey:@"ok"];
                 if ([status objectForKey:@"scientific_commit"]!=nil) [essential setObject:[status objectForKey:@"scientific_commit"] forKey:@"scientific_commit"];
-                for (NSString *key in [NSArray arrayWithObjects:@"code",@"message",@"error",@"failure",@"outcomeClass",@"outcome_class",@"replayed",@"replay_origin",@"provenance",@"disposition",@"mutation",@"invariant",nil]) {
+                for (NSString *key in [NSArray arrayWithObjects:@"code",@"message",@"error",@"failure",@"outcomeClass",@"outcome_class",@"replayed",@"replay_origin",@"provenance",@"disposition",@"mutation",@"invariant",@"incomplete_operation",nil]) {
                     id value=[status objectForKey:key];
                     if ([value isKindOfClass:[NSString class]]) [essential setObject:(([key isEqual:@"message"] || [key isEqual:@"error"] || [key isEqual:@"failure"]) ? PCCGenericText(value,limit) : value) forKey:key];
                     else if ([value isKindOfClass:[NSNumber class]]) [essential setObject:value forKey:key];
@@ -4214,6 +4249,14 @@ static NSString *PCCQualifiedTurnDisplay(NSString *root, NSString *body, unsigne
     if ((ps==PC_PAGE_OK || ps==PC_PAGE_E_TOO_LARGE) && pi.total_bytes!=recordedBytes) { free(page); if(error)*error=@"CONTINUATION_RESULT_LENGTH_MISMATCH"; return nil; }
     if (ps == PC_PAGE_OK && pi.complete) {
         answer=PCCStr(page);
+        id parsed=(answer!=nil ? [PCJSON parseJSONString:answer error:NULL] : nil);   /* incomplete command: add the account */
+        if ([parsed isKindOfClass:[NSDictionary class]] && PCCIncompleteCommandResult([parsed objectForKey:@"action"],parsed)) {
+            NSMutableDictionary *annotated=[NSMutableDictionary dictionaryWithDictionary:parsed];
+            [annotated setObject:PCCIncompleteCommandAccount(parsed) forKey:@"incomplete_operation"];
+            NSString *encoded=PCCOrderedJSON(annotated);
+            answer=((encoded!=nil && [encoded lengthOfBytesUsingEncoding:NSUTF8StringEncoding]<=PCC_INLINE_RESULT_MAX) ? encoded :
+                (PCCResultJSON(coding,PCCOutcomeView(@"run_command",parsed,NO),PCCStr(handle),recorded,pi.total_bytes,nil,PCC_INLINE_RESULT_MAX) ?: answer));
+        }
     }
     else if (ps == PC_PAGE_OK || ps == PC_PAGE_E_TOO_LARGE) {
         NSDictionary *priorFacts=PCCReadCommittedTurnFacts(_stateRoot,turnBody,turn);
@@ -5674,6 +5717,7 @@ static NSString *PCCOwnerAction(NSString *capability, const pc_tx_txn *txn, cons
             (fact.state!=PC_CALL_DONE && fact.state!=PC_CALL_FAILED) ||
             ((fact.state==PC_CALL_DONE)!=[ok boolValue]) ||
             (!admissionRefusal && PCRefusalMutationOf(result)==PC_MUT_UNKNOWN &&
+             !([name isEqual:@"run_command"] && fact.state==PC_CALL_FAILED && PCCIncompleteCommandResult(name,result)) &&
              !([name isEqual:@"run_command"] && fact.state==PC_CALL_FAILED &&
                [_executor prebindCompletedCommandEvidence:result arguments:[call objectForKey:@"arguments"] callID:PCCStr(callID) turn:turn hash:PCCStr(fact.args_sha256) investigation:PCCStr(_record.investigation_id)])) ||
             (![ok boolValue] && !admissionRefusal && !PCRefusalDeclarationIsComplete(result,NULL))) goto unavailable;
@@ -7104,12 +7148,10 @@ static BOOL PCCNativeReplayable(NSDictionary *decision)
         capturedMode=(pc_perm_mode)_permissionMode; capturedRevision=_permissionRevision;
         capturedLineage=[_lineageIdentifier copy]; declined=(_approvedClassMask & PCC_ENGINEERING_DECLINED)!=0U;
         pc_perm_apply(capturedMode, _approvedClassMask, &current.authority);
-        needsApproval=(required>=0 && capturedMode==PC_PERM_LOW && !_stopRequested &&
-            (pc_cgw_class_refusal(capability, &current, NULL, NULL)!=0 ||
-             (!current.authority.allow_writes && (PCCanonicalCapabilityRequiresIntent(capability,"edit") || PCCanonicalCapabilityRequiresIntent(capability,"revert")))));
+        /* Authority tiers (19 Dec 2026): no tier asks here.  Low refuses what it does not grant (the user raises the setting);
+         * Medium's only veto is the per-call target approval taken by the gateway before this point. */
+        needsApproval=NO; (void)declined;
     }
-    if (needsApproval && !declined)
-        [self requestApprovalForClasses:[NSArray arrayWithObjects:@"edit",@"build",@"command",@"test",@"runtime_action",nil] expectedMode:capturedMode revision:capturedRevision];
     @synchronized(self) {
         if (stopped!=NULL) *stopped=_stopRequested;
         if (needsApproval && (capturedMode!=(pc_perm_mode)_permissionMode || capturedRevision!=_permissionRevision ||
@@ -7134,7 +7176,19 @@ static BOOL PCCNativeReplayable(NSDictionary *decision)
                    (current.authority.allow_writes ||
                     (!PCCanonicalCapabilityRequiresIntent(capability, "edit") &&
                      !PCCanonicalCapabilityRequiresIntent(capability, "revert"))));
-        if (allowed) { [_executor setAgentWritesAuthorized:(current.authority.allow_writes ? YES : NO)]; [outcome setDispatched:YES]; }
+        if (allowed) {
+            /* Authority tiers: the command scope for this one call.  0 = read-only allowlist (Low, unset); 1 = contained to the
+             * workspace (Medium without a target approval); 2 = contained to the workspace and the call's target_paths (High, or a
+             * Medium call the user approved).  The approval is consumed by this dispatch whatever the tool. */
+            int commandScope=0;
+            if (_permissionMode==PC_PERM_HIGH) commandScope=3;   /* High also remembers granted targets for the task */
+            else if (_permissionMode==PC_PERM_MEDIUM)
+                commandScope=((_commandTargetApprovedForNextDispatch && _commandTargetApprovalRevision==(unsigned long long)_permissionRevision) ? 2 : 1);
+            [_executor setAgentCommandScope:commandScope authorityRevision:_permissionRevision
+                            approvedTargets:(commandScope==2 ? _commandTargetApprovedList : nil)];
+            [_executor setAgentWritesAuthorized:(current.authority.allow_writes ? YES : NO)]; [outcome setDispatched:YES];
+        }
+        _commandTargetApprovedForNextDispatch=NO; [_commandTargetApprovedList release]; _commandTargetApprovedList=nil;
         if (allowed && [tool isEqual:@"check_file"]) [_executor clearCheckStop];   /* 13 Dec (Sol/Astra): under the lock Stop takes; a Stop after this ends the check */
     }
     [capturedLineage release];
@@ -8048,6 +8102,7 @@ static NSDictionary *PCCReadUnavailableForUserEndResult(NSString *name, NSString
 
 - (pc_cond_state)runTurns:(unsigned int)maxTurns
 {
+    @synchronized(self) { _stopRetired=NO; }   /* a loop is running again: Stop latches (20-12) */
     if ((_userControlOnly && !_userEndSettlementOnly) || _lifecyclePublicationError != nil) return (_recordLoaded ? _record.state : PC_ST_ENDED);
     unsigned int done = 0U;
     BOOL activeInterval=NO;
@@ -9238,9 +9293,10 @@ static NSDictionary *PCCReadUnavailableForUserEndResult(NSString *name, NSString
                 pc_call_fact fact; char intentName[64], *decisionBytes=NULL; size_t decisionLength=0U;
                 const pc_ln_lease *lease=(const pc_ln_lease *)[_owner lineageLeaseHandle];
                 id crossingToken=[result objectForKey:@"c02_crossing_token"];
+                BOOL incomplete=PCCIncompleteCommandResult(safeName,result);   /* a recorded outcome: reused as is */
                 BOOL proven=([crossingToken isKindOfClass:[NSNumber class]] && [crossingToken unsignedLongValue]==PC_TX_CROSSING_TOKEN &&
                     [[result objectForKey:@"capability"] isEqual:@"run_command"] && [[result objectForKey:@"action"] isEqual:@"run_command"] &&
-                    [PCTransactionAdapter commandPrelaunchRefusalProofValid:source] && [_executor commandOwnerCustodySettled] &&
+                    (incomplete || ([PCTransactionAdapter commandPrelaunchRefusalProofValid:source] && [_executor commandOwnerCustodySettled])) &&
                     lease!=NULL && pc_ln_fence_check(lease)==PC_LN_OK &&
                     pc_calls_call_fact(&_record,[_stateRoot fileSystemRepresentation],[callID UTF8String],&fact)==PC_IO_OK &&
                     fact.turn==turn && fact.cls==PC_EFFECT_EXTERNAL && fact.state==PC_CALL_FAILED && fact.test_proof_required && strcmp(fact.tool,"run_command")==0);
@@ -9255,7 +9311,7 @@ static NSDictionary *PCCReadUnavailableForUserEndResult(NSString *name, NSString
                         proven=(arguments!=nil && [PCCSha256(arguments) isEqual:PCCStr(fact.args_sha256)]);
                     }
                     free(decisionBytes);
-                    if (proven) for (NSString *key in [NSArray arrayWithObjects:@"code",@"provenance",@"disposition",@"mutation",@"mutation_records",@"invariant",@"host_facts",@"emitter",nil])
+                    if (proven && !incomplete) for (NSString *key in [NSArray arrayWithObjects:@"code",@"provenance",@"disposition",@"mutation",@"mutation_records",@"invariant",@"host_facts",@"emitter",nil])
                         if (![[source objectForKey:key] isEqual:[result objectForKey:key]]) { proven=NO; break; }
                 }
                 id code=[result objectForKey:@"code"];
@@ -9845,6 +9901,10 @@ unavailable:
     if (failure != NULL) *failure = nil;
     if ([[[self commissionIntent:NULL error:NULL] objectForKey:@"task_class"] isEqual:@"CODING"]) return PC_PEND_RUN_ACTIVE;
     if (_executor == nil) { if (failure != NULL) *failure = @"PENDING_EXECUTOR_UNAVAILABLE"; return PC_PEND_RUN_FAILED_UNKNOWN; }
+    /* Authority tiers (owner decision, 19 Dec 2026): at High authority an acquisition packet compiled for THIS Mac is run by the host,
+     * once, as the user would have run it (contained; consent prompts read an empty input and decline).  Its Results folder is then
+     * taken in by the ordinary intake just below.  A packet for another machine, or any failure, leaves the wait exactly as it was. */
+    if (performIntake) [self runThisMacAcquisitionPacketIfHighAuthority];
     /* 1. host intake by the OWNERS (no model turn): the same kernel entry the model-facing import uses */
     intake = (performIntake ? [_executor binaryLabApplyReturnedEvidenceIntake] : nil);
     if (performIntake && (![intake isKindOfClass:[NSDictionary class]] || ![[intake objectForKey:@"ok"] boolValue])) {
@@ -10120,6 +10180,60 @@ static BOOL PCCDirectReplyWaitIdentity(const char *identity)
     pc_cond_event event; memset(&event,0,sizeof(event)); event.kind=PC_EV_PENDING_BEGIN; event.wait_kind=PC_WAIT_QUESTION; event.id=[identifier UTF8String];
     if (![self applyEvent:&event]) { if(error)*error=@"CHECK_WAIT_NOT_DURABLE"; return NO; }
     return YES;
+}
+
+- (void)runThisMacAcquisitionPacketIfHighAuthority
+{
+    NSDictionary *action, *result;
+    NSString *folder, *reason=nil;
+    NSDictionary *plan;
+    unsigned long revision;
+    BOOL high;
+    @synchronized(self) { high=((pc_perm_mode)_permissionMode==PC_PERM_HIGH && !_stopRequested); revision=_permissionRevision; }
+    if (!high || _executor==nil) return;
+    action=[_executor binaryLabUserActionProjection];
+    folder=([action isKindOfClass:[NSDictionary class]] && [[action objectForKey:@"kind"] isEqual:@"EXTERNAL_EVIDENCE"] ? [action objectForKey:@"folder"] : nil);
+    if (![folder isKindOfClass:[NSString class]] || [folder length]==0U) return;
+    @synchronized(self) {
+        if (_hostRunAcquisitionPackets==nil) _hostRunAcquisitionPackets=[[NSMutableSet alloc] init];
+        if ([_hostRunAcquisitionPackets containsObject:folder]) return;
+        [_hostRunAcquisitionPackets addObject:folder];   /* once per packet folder per conductor, whatever the outcome */
+    }
+    plan=[_executor prepareAcquisitionPacketOnThisMacInFolder:folder reason:&reason];   /* validation and the containment probe */
+    /* Still High in the same authority epoch, and not stopped, once preparation is done: the only gap left is the launch itself, as
+     * for any admitted dispatch. */
+    @synchronized(self) { high=((pc_perm_mode)_permissionMode==PC_PERM_HIGH && _permissionRevision==revision && !_stopRequested); }
+    if (!high) { @synchronized(self) { [_hostRunAcquisitionPackets removeObject:folder]; } return; }
+    result=(plan!=nil ? [_executor runPreparedAcquisitionPacket:plan] : nil);
+    if (result==nil) {
+        [self addBreadcrumbCode:@"ACQUISITION_NOT_RUN_BY_HOST" detail:[NSString stringWithFormat:@"%@ was left for the user: %@.",folder,(reason?:@"unavailable")] owner:@"CONDUCTOR"];
+        return;
+    }
+    if (![[result objectForKey:@"launched"] boolValue] && [result objectForKey:@"code"]!=nil)
+        [self addBreadcrumbCode:@"ACQUISITION_HOST_RUN_REFUSED" detail:[NSString stringWithFormat:@"%@: %@ %@",folder,[result objectForKey:@"code"],([result objectForKey:@"error"]?:@"")] owner:@"CONDUCTOR"];
+    else {
+        /* Astra round 12 (R12-1): the runner's own outcome, not the shell's exit status.  A leader exit 0 with a residual process, an
+         * incomplete capture, an unconfirmed settlement or a Stop is not a completed packet, and the investigation must not be told it is. */
+        id effective=[result objectForKey:@"execution_effective_status"], code=[result objectForKey:@"code"], record=[result objectForKey:@"result"];
+        id commandID=([record isKindOfClass:[NSDictionary class]] ? [record objectForKey:@"command_identifier"] : nil);
+        BOOL cancelled=[[result objectForKey:@"cancelled"] boolValue];
+        BOOL clean=(!cancelled && code==nil && [[result objectForKey:@"ok"] boolValue] && [effective isEqual:@"COMPLETED_CLEAN"]);
+        NSString *outcome;
+        /* Astra round 13 (R13-1): "stopped" only when the runner confirmed the Stop settled (its USER_PAUSE_REQUESTED result, or a
+         * cancellation with no failure code).  A cancellation that comes with any other code keeps that code and effective status:
+         * a Stop was requested, but whether the packet's processes stopped is not established. */
+        if (clean) outcome=@"it completed: exit status 0, every process it started finished, and its output was captured whole";
+        else if (cancelled && (code==nil || [code isEqual:@"USER_PAUSE_REQUESTED"]))
+            outcome=[NSString stringWithFormat:@"it was stopped before it finished, so it did not complete (%@)",(effective?:@"no effective status")];
+        else if ([code isKindOfClass:[NSString class]])
+            outcome=[NSString stringWithFormat:@"its outcome is NOT confirmed (%@; %@; exit status %@)%@, so do not treat it as completed",code,(effective?:@"no effective status"),([result objectForKey:@"status"]?:@"unknown"),
+                     (cancelled ? @"; a Stop was requested, but whether its processes stopped is not established" : @"")];
+        else outcome=[NSString stringWithFormat:@"it did not complete cleanly (%@; exit status %@)",(effective?:@"no effective status"),([result objectForKey:@"status"]?:@"unknown")];
+        [self addBreadcrumbCode:(clean ? @"ACQUISITION_RUN_BY_HOST" : @"ACQUISITION_RUN_BY_HOST_NOT_CONFIRMED")
+                         detail:[NSString stringWithFormat:@"High authority: Pantheon ran %@/RUN ME.command on this Mac; %@ (command record %@). Whatever it wrote to Results is taken in, and checked, by the owner's intake; that check is separate from this run's outcome.",
+                                 folder,outcome,(commandID?:@"unavailable")]
+                          owner:@"CONDUCTOR"];
+    }
 }
 
 - (BOOL)reconcilePendingOperations:(NSString **)error
@@ -10578,6 +10692,49 @@ static NSArray *PCCConclusionCitationLimitations(NSDictionary *conclusion)
     return [[req objectForKey:@"approved"] boolValue];
 }
 
+/* Authority tiers (owner decision, 19 Dec 2026): the target veto for ONE run_command call, asked by the gateway after the class gate and
+ * before dispatch.  A call naming no target_paths is admitted (it is contained to the workspace).  A call naming target_paths:
+ * High admits it without asking (the user authorised the scope when choosing High); Medium asks the user for this call only, with the
+ * command, the paths and the model's reason; Low (and an unset mode) refuses, because Low cannot implement.  The answer is recorded
+ * for the dispatch that immediately follows (gatewayBeginDispatchForTool:...), which consumes it. */
+- (BOOL)gatewayCommandTargetApprovedForToolNamed:(NSString *)toolName arguments:(NSDictionary *)arguments
+{
+    NSArray *external;
+    NSDictionary *targetRefusal=nil;
+    NSMutableDictionary *req;
+    pc_perm_mode pm;
+    unsigned long long revision;
+    BOOL approved=NO, stopped;
+    id declared=([arguments isKindOfClass:[NSDictionary class]] ? [arguments objectForKey:@"target_paths"] : nil);
+    @synchronized(self) {
+        _commandTargetApprovedForNextDispatch=NO; [_commandTargetApprovedList release]; _commandTargetApprovedList=nil;
+        pm=(pc_perm_mode)_permissionMode; revision=(unsigned long long)_permissionRevision;
+    }
+    if (![toolName isEqual:@"run_command"]) return YES;
+    /* Low (and unset): investigative; any target declaration is refused here, valid or not, as before the tiers changed. */
+    if (pm!=PC_PERM_MEDIUM && pm!=PC_PERM_HIGH)
+        return !([declared isKindOfClass:[NSArray class]] ? [declared count]>0U : declared!=nil);
+    /* Medium and High: only real, grantable locations outside the workspace need a decision.  A malformed or protected entry is not
+     * asked about: the contained executor (every Medium/High command runs there) refuses it with COMMAND_TARGET_NOT_GRANTABLE. */
+    external=(_executor!=nil ? [_executor externalCommandTargetsForArguments:arguments refusal:&targetRefusal] : nil);
+    if (external==nil || [external count]==0U) return YES;
+    if (pm==PC_PERM_HIGH) return YES;   /* High: the scope at admission grants (and remembers) them */
+    @synchronized(self) { stopped=_stopRequested; }   /* sampled after classification, immediately before asking */
+    if (pm==PC_PERM_MEDIUM && !stopped && _approvalSource!=nil && [_approvalSource respondsToSelector:@selector(conductorRequestCommandTargetApproval:)]) {
+        req=[NSMutableDictionary dictionaryWithObjectsAndKeys:toolName,@"tool",arguments,@"arguments",external,@"target_paths",
+            [NSNumber numberWithBool:NO],@"approved",nil];
+        [_approvalSource conductorRequestCommandTargetApproval:req];
+        approved=PCCExactJSONBool([req objectForKey:@"approved"],YES);
+        [self note:[NSString stringWithFormat:@"user %@ a command that changes %@",(approved ? @"approved" : @"declined"),[external componentsJoinedByString:@", "]]];
+    }
+    @synchronized(self) {
+        if (approved && (pc_perm_mode)_permissionMode==pm && (unsigned long long)_permissionRevision==revision && !_stopRequested) {
+            _commandTargetApprovedForNextDispatch=YES; _commandTargetApprovalRevision=revision; _commandTargetApprovedList=[external copy];
+        } else approved=NO;
+    }
+    return approved;
+}
+
 - (BOOL)writesAdmitted
 {
     int pm;
@@ -10990,6 +11147,10 @@ static void PCCDiscoveryDamaged(NSMutableArray *out, NSString *identifier, NSStr
                 if (receipt!=1) PCCDiscoveryDamaged(out,lid,@"USER_END_RECEIPT_UNAVAILABLE",error);
                 else [out addObject:[NSDictionary dictionaryWithObjectsAndKeys:lid,@"lineageIdentifier",@"ENDED",@"state",@"USER",@"end_reason",PCCStr(rec.objective),@"objective",[NSNumber numberWithUnsignedInt:rec.turns_used],@"turnsUsed",nil]];
             }
+            /* 21 Dec (owner): a concluded investigation stays ended, but it is listed, so it can be selected to read its history and
+             * ask follow-up questions about it (answered from its records, never by reopening it: the conductor still refuses to). */
+            else if (rec.end_reason==PC_END_CONCLUDED)
+                [out addObject:[NSDictionary dictionaryWithObjectsAndKeys:lid,@"lineageIdentifier",@"ENDED",@"state",@"CONCLUDED",@"end_reason",PCCStr(rec.objective),@"objective",[NSNumber numberWithUnsignedInt:rec.turns_used],@"turnsUsed",nil]];
             continue;
         }
         NSMutableDictionary *entry=[NSMutableDictionary dictionaryWithObjectsAndKeys:lid, @"lineageIdentifier", PCCStr(pc_cond_state_name(rec.state)), @"state",
@@ -11623,7 +11784,7 @@ done:
 {
     pc_perm_mode pm = pc_perm_mode_from_name(PCCInputUTF8(mode));
     @synchronized(self) {
-        if ((int)pm != _permissionMode) { _approvedClassMask = 0U; _permissionRevision++; } /* approvals belong to this mode epoch */
+        if ((int)pm != _permissionMode) { _approvedClassMask = 0U; _permissionRevision++; _commandTargetApprovedForNextDispatch = NO; [_commandTargetApprovedList release]; _commandTargetApprovedList = nil; } /* approvals belong to this mode epoch */
         _permissionMode = (int)pm;
     }
 }

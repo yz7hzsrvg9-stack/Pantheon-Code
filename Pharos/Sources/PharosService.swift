@@ -81,9 +81,10 @@ final class PharosService {
                 self.lock.lock(); self.currentLogURL = log.url; let active = PharosWorker(); self.worker = active; let stopped = self.stopping; self.lock.unlock()
                 if stopped { active.stop() }
                 let job = self.store.currentURL
+                let loader = self.packet.prepared.fileType == 0 ? ["-loader", "PefLoader"]
+                    : ["-loader", "MachoLoader", "-loader-loadLibraries", "false", "-loader-linkExistingProjectLibraries", "false"]
                 let arguments = [work.appendingPathComponent("project").path, "Pharos-" + runID,
-                    "-import", job.appendingPathComponent("executable.thin").path,
-                    "-loader", "MachoLoader", "-loader-loadLibraries", "false", "-loader-linkExistingProjectLibraries", "false",
+                    "-import", job.appendingPathComponent("executable.thin").path] + loader + [
                     "-processor", self.packet.prepared.engine["language_id"] as! String,
                     "-cspec", self.packet.prepared.engine["compiler_spec"] as! String,
                     "-scriptPath", self.exporterDirectory.path, "-postScript", "PharosExport.java",
@@ -136,7 +137,7 @@ final class PharosService {
     }
 }
 
-private final class PharosLog {
+final class PharosLog {
     let url: URL
     private let fd: Int32
     private let lock = NSLock()

@@ -330,6 +330,7 @@ NSDictionary *PCCLiveParseDecision(NSDictionary *response, BOOL chat, BOOL enfor
 
 @implementation PCConductorLiveProvider
 - (void)setCodingTask:(BOOL)coding { _codingTask=coding; }
+- (void)setAdditionalHeaders:(NSDictionary *)headers { NSDictionary *copy=[headers copy]; [_additionalHeaders release]; _additionalHeaders=copy; }
 
 /* CC-8: these values are frozen for a run and may be restored from a committed anchor. */
 - (void)setContextLimitTokens:(NSUInteger)tokens { _contextLimitTokens=tokens; }
@@ -461,7 +462,7 @@ NSDictionary *PCCLiveParseDecision(NSDictionary *response, BOOL chat, BOOL enfor
 - (void)dealloc
 {
     [self endBoundRun];
-    [_host release]; [_path release]; [_model release]; [_pricingKey release]; [_protocol release]; [_apiKey release];
+    [_host release]; [_path release]; [_model release]; [_pricingKey release]; [_protocol release]; [_apiKey release]; [_additionalHeaders release];
     [_reasoningEffort release]; [_contextLastMeasurement release]; [_contextRefusedDigest release]; [_contextAttempts release];
     [_continuationTurns release]; [_continuationPrefix release]; [_continuationCurrent release]; [_continuationFallback release]; [_continuationDelivery release];
     [_retryCondition release];
@@ -774,11 +775,94 @@ static NSDictionary *PCCReplayGroup(NSDictionary *group, NSSet *snapshots, NSSet
     if(failure!=NULL) *failure=PCHTTPFailureNone;
     if ([_protocol isEqual:@"chat"] && _tls) {
         [PCChatCompletionsTransport setCurrentThreadRequestOwnerToken:_requestToken];
-        return [PCChatCompletionsTransport postJSONData:data toHost:_host port:_port path:_path bearerAPIKey:_apiKey statusCode:status error:error retryAfter:retryAfter failure:failure];
+        return [PCChatCompletionsTransport postJSONData:data toHost:_host port:_port path:_path bearerAPIKey:_apiKey headers:_additionalHeaders statusCode:status error:error retryAfter:retryAfter failure:failure];
     }
     [PCHTTPClient setCurrentThreadRequestOwnerToken:_requestToken];
     return [PCHTTPClient postToHost:_host port:_port path:_path headers:headers body:data useTLS:_tls statusCode:status error:error retryAfter:retryAfter failure:failure];
 }
+/* 21 Dec (owner): see the header.  The answer to a question about an ended investigation: no tools are offered, and a reply that
+ * still names a call is refused rather than acted on, so this path can do no work of any kind. */
+- (NSString *)answerWithoutToolsInstruction:(NSString *)instruction context:(NSString *)context usage:(NSDictionary **)usage error:(NSString **)error
+{
+    NSMutableDictionary *request, *headers;
+    NSData *requestData=nil, *responseData=nil;
+    NSDictionary *decision=nil, *validated=nil;
+    id parsed=nil;
+    NSString *json, *token, *text;
+    int status=0;
+    if (usage!=NULL) *usage=nil;
+    if (error!=NULL) *error=nil;
+    if (![instruction isKindOfClass:[NSString class]] || ![context isKindOfClass:[NSString class]] || [context length]==0U) { if (error) *error=@"The follow-up question could not be prepared."; return nil; }
+    request=[NSMutableDictionary dictionaryWithObjectsAndKeys:_model,@"model",nil];
+    if (_reasoningEffort!=nil) {
+        if ([_protocol isEqual:@"chat"]) [request setObject:_reasoningEffort forKey:@"reasoning_effort"];
+        else [request setObject:[NSDictionary dictionaryWithObject:_reasoningEffort forKey:@"effort"] forKey:@"reasoning"];
+    }
+    if ([_protocol isEqual:@"chat"])
+        [request setObject:[NSArray arrayWithObjects:[NSDictionary dictionaryWithObjectsAndKeys:@"system",@"role",instruction,@"content",nil],
+            [NSDictionary dictionaryWithObjectsAndKeys:@"user",@"role",context,@"content",nil],nil] forKey:@"messages"];
+    else { [request setObject:instruction forKey:@"instructions"]; [request setObject:context forKey:@"input"]; }
+    @try { json=[PCJSON stringify:request]; requestData=[json dataUsingEncoding:NSUTF8StringEncoding]; }
+    @catch (NSException *exception) { (void)exception; requestData=nil; }
+    if (requestData==nil) { if (error) *error=@"The follow-up question could not be encoded."; return nil; }
+    headers=[NSMutableDictionary dictionary]; if (_additionalHeaders!=nil) [headers addEntriesFromDictionary:_additionalHeaders];
+    [headers setObject:@"application/json" forKey:@"Content-Type"];
+    if ([_apiKey length]>0U) [headers setObject:[@"Bearer " stringByAppendingString:_apiKey] forKey:@"Authorization"];
+    {   /* a request identity of its own, so Stop (-cancelActiveRequest) can cancel it in flight */
+        CFUUIDRef uuid=CFUUIDCreate(NULL);
+        token=(uuid!=NULL ? [[(NSString *)CFUUIDCreateString(NULL,uuid) autorelease] stringByAppendingString:@"-follow-up"] : @"follow-up");
+        if (uuid!=NULL) CFRelease(uuid);
+    }
+    /* one attempt (owner, 21 Dec): a question that is not answered says so and can simply be sent again */
+    {
+        NSString *retryAfter=nil, *networkError=nil, *parseError=nil;
+        PCHTTPFailure failure=PCHTTPFailureNone;
+        BOOL cancelled;
+        /* the follow-up's provider is made for this one question, so a cancellation already recorded is its Stop: nothing is sent
+         * (Astra W61-2) */
+        [_retryCondition lock]; cancelled=_retryCancelled; if (!cancelled) { _requestToken=[token retain]; _requestInFlight=YES; } [_retryCondition unlock];
+        if (cancelled) { if (error) *error=@"PROVIDER_REQUEST_CANCELLED"; return nil; }
+        @try {
+            @try { responseData=[self sendFrozenRequestData:requestData headers:headers status:&status retryAfter:&retryAfter failure:&failure error:&networkError]; }
+            @catch (NSException *exception) { responseData=nil; networkError=[NSString stringWithFormat:@"PROVIDER_TRANSPORT_EXCEPTION (%@)",[exception name]]; }
+        } @finally {
+            [_retryCondition lock];
+            @try {
+                _requestInFlight=NO;
+                if ([_protocol isEqual:@"chat"] && _tls) [PCChatCompletionsTransport retireCancelledRequestForOwnerToken:_requestToken];
+                else [PCHTTPClient retireCancelledRequestForOwnerToken:_requestToken];
+                [_requestToken release]; _requestToken=nil;
+            } @finally { [_retryCondition unlock]; }
+            [PCHTTPClient setCurrentThreadRequestOwnerToken:nil]; [PCChatCompletionsTransport setCurrentThreadRequestOwnerToken:nil];
+        }
+        [_retryCondition lock]; cancelled=_retryCancelled; [_retryCondition unlock];
+        if (cancelled) { if (error) *error=@"PROVIDER_REQUEST_CANCELLED"; return nil; }
+        if (responseData!=nil && status>=200 && status<300 && failure!=PCHTTPFailureNone) responseData=nil;
+        parsed=(responseData!=nil && !PCCLiveDepthExceeded(responseData) ? [PCJSON parseJSONData:responseData error:&parseError] : nil);
+        if (responseData==nil || status<200 || status>=300) {
+            id providerError=([parsed isKindOfClass:[NSDictionary class]] ? [parsed objectForKey:@"error"] : nil);
+            NSString *detail=([providerError isKindOfClass:[NSDictionary class]] ? [providerError objectForKey:@"message"] : providerError);
+            if (error) *error=[NSString stringWithFormat:@"PROVIDER_HTTP_%d: %@",status,(PCCLiveString(detail) ? detail : (networkError ?: @"No successful HTTP response"))];
+            return nil;
+        }
+    }
+    if (![parsed isKindOfClass:[NSDictionary class]]) { if (error) *error=@"PROVIDER_RESPONSE_JSON_INVALID"; return nil; }
+    decision=PCCLiveParseDecision(parsed,[_protocol isEqual:@"chat"],YES,error);
+    if (decision==nil) return nil;
+    if ([decision objectForKey:@"technical_rejection"]!=nil || [[decision objectForKey:@"calls"] count]>0U) {
+        if (error) *error=@"The model tried to take an action instead of answering. An ended investigation only answers questions; nothing was done.";
+        return nil;
+    }
+    text=[decision objectForKey:@"text"];
+    if (![text isKindOfClass:[NSString class]] || [[text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length]==0U) {
+        if (error) *error=@"The model returned no answer.";
+        return nil;
+    }
+    validated=PCCLiveValidatedUsage([parsed objectForKey:@"usage"],responseData);
+    if (usage!=NULL) *usage=validated;
+    return text;
+}
+
 - (NSDictionary *)decideWithContext:(NSString *)context toolNames:(NSArray *)toolNames error:(NSString **)error
 {
     return [self decideWithContext:context toolNames:toolNames control:nil error:error];
@@ -916,7 +1000,8 @@ static NSDictionary *PCCReplayGroup(NSDictionary *group, NSSet *snapshots, NSSet
     char requestDigest[PC_SHA256_HEX]; requestDigest[0]='\0';
     if (_contextRefusedDigest!=nil) { pc_sha256_hex([requestData bytes],[requestData length],requestDigest); if ([_contextRefusedDigest isEqual:[NSString stringWithUTF8String:requestDigest]]) { if(error) *error=@"CONTEXT_RETRY_UNCHANGED"; return nil; } }
 
-    NSMutableDictionary *headers=[NSMutableDictionary dictionaryWithObjectsAndKeys:@"application/json",@"Content-Type",nil];
+    NSMutableDictionary *headers=[NSMutableDictionary dictionary]; if (_additionalHeaders!=nil) [headers addEntriesFromDictionary:_additionalHeaders];
+    [headers setObject:@"application/json" forKey:@"Content-Type"];
     if([_apiKey length]>0U) [headers setObject:[@"Bearer " stringByAppendingString:_apiKey] forKey:@"Authorization"];
     [_retryCondition lock]; _retryCancelled=(control!=nil && [control gatewayStopRequested]); [_retryCondition unlock];
     for (unsigned int number=1U;number<=3U;number++) {
@@ -1004,7 +1089,7 @@ static NSDictionary *PCCReplayGroup(NSDictionary *group, NSSet *snapshots, NSSet
             id providerError=[parsed objectForKey:@"error"]; id code=([providerError isKindOfClass:[NSDictionary class]] ? [providerError objectForKey:@"code"] : nil);
             id message=([providerError isKindOfClass:[NSDictionary class]] ? [providerError objectForKey:@"message"] : providerError);
             NSString *lower=([message isKindOfClass:[NSString class]] ? [message lowercaseString] : @"");
-            BOOL contextMessage=([lower rangeOfString:@"context"].location!=NSNotFound && ([lower rangeOfString:@"exceed"].location!=NSNotFound || [lower rangeOfString:@"too long"].location!=NSNotFound));
+            BOOL contextMessage=([lower rangeOfString:@"context"].location!=NSNotFound && ([lower rangeOfString:@"exceed"].location!=NSNotFound || [lower rangeOfString:@"too long"].location!=NSNotFound)) || [lower rangeOfString:@"prompt is too long"].location!=NSNotFound;
             if ([code isEqual:@"context_length_exceeded"] || [code isEqual:@"context_window_exceeded"] || [code isEqual:@"max_context_length_exceeded"] || ((status==400 || status==413) && contextMessage)) { [[_contextAttempts lastObject] setObject:@"PROVIDER_CONTEXT_REFUSAL" forKey:@"outcome"]; if (requestDigest[0]=='\0') pc_sha256_hex([requestData bytes],[requestData length],requestDigest); [_contextRefusedDigest release]; _contextRefusedDigest=[[NSString alloc] initWithUTF8String:requestDigest]; if (error) *error=@"CONTEXT_PROVIDER_REBASE_REQUIRED"; return nil; }
         }
         if(responseData!=nil && status>=200 && status<300) break; /* completed response wins the Stop handoff */

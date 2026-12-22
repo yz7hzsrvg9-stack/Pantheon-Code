@@ -129,6 +129,7 @@
     NSString *_recordWriteFailure; /* transient detail for decision/accounting record writers */
     NSString *_lifecyclePublicationError; /* transient scheduling hold, never a durable lifecycle state */
     volatile BOOL _stopRequested;
+    BOOL _stopRetired;   /* 20-12: YES once the adapter has ended runnable execution, until the next start/resume/run */
     NSMutableArray *_log;
     NSString *_lastResultText;
     NSString *_lastModelText;
@@ -175,6 +176,10 @@
     unsigned int _approvedClassMask;        /* S6: classes the user approved under the current mode (cleared on a mode change) */
     unsigned long _permissionRevision;       /* changes whenever the mode changes, including away-and-back */
     id _approvalSource;                     /* S6: assigned, not retained (the adapter): -conductorRequestTaskApproval: */
+    BOOL _commandTargetApprovedForNextDispatch; /* Authority tiers: Medium's per-call target approval, consumed by the next dispatch */
+    unsigned long long _commandTargetApprovalRevision;   /* Authority tiers: the permission revision the Medium approval was given under */
+    NSArray *_commandTargetApprovedList;   /* Authority tiers: the canonical external locations the Medium user approved */
+    NSMutableSet *_hostRunAcquisitionPackets;   /* Authority tiers: packets High has already run on this Mac in this session */
     NSDictionary *_lastConclusionFinding;   /* Gate 2 K: the Binary Lab owner's last ok:YES conclusion receipt that was NOT terminal (designation, reason, a6Conditions); presentation only, cleared on an accepted terminal */
     BOOL _findingPresentationUnavailable; /* bounded reopen projection only */
     NSString *_nonterminalText;             /* Owner reasons or a factual unavailable-corpus recheck notice, shown while terminal state cannot be confirmed. */
@@ -249,7 +254,8 @@
 /* ---- S6: the user's End Investigation (a lifecycle fact distinct from scientific completion), restart discovery, presented-input drain ----
  * -userEnd: writes the durable receipt then ends the record (PC_END_USER); idempotent for a user-ended record, refused for any other end.
  * -endLineageByUser: opens a retained lineage, ends it and closes.  +recoverableLineagesInHistoryRoot: is read-only (no lease): the non-ended
- * conductor lineages (state ACTIVE = interrupted by a crash) and the damaged records (never silently skipped).
+ * conductor lineages (state ACTIVE = interrupted by a crash) and the damaged records (never silently skipped); also the ended ones a user
+ * can select: user-ended (end_reason USER) and, since 21 Dec, concluded (end_reason CONCLUDED, selectable for follow-up questions only).
  * -takePresentedUserInputIdentifiers drains the identifiers of mid-run inputs the model was shown (the adapter posts its notification from them). */
 - (BOOL)userEnd:(NSString **)error;
 + (NSArray *)recoverableLineagesInHistoryRoot:(NSString *)historyRoot error:(NSString **)error;
@@ -302,6 +308,14 @@
 
 /* Safe from any thread: the loop pauses at the next turn boundary (USER pause). */
 - (BOOL)requestStopIfActive;
+/* Safe from any thread: requests cancellation of the provider request and of the build, command, runtime, research and
+ * Binary Lab work this conductor still owns, WITHOUT latching a Stop (for a held close: a latched Stop would pause the
+ * next continuation).  YES when the conductor could be addressed.  Cancellation does not by itself establish settlement. */
+- (BOOL)requestOwnedWorkCancellation;
+/* Called by the presenter when its run loop has returned (before it builds the result or closes): no loop remains to
+ * consume a Stop, so an outstanding one is retired and later Stops only cancel owned work until the next start, resume
+ * or -runTurns:.  Safe from any thread. */
+- (void)endRunnableExecution;
 - (void)setActivityDelegate:(id)delegate;
 
 /* Release leases and the executor binding.  Idempotent. */

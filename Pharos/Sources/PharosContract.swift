@@ -99,8 +99,10 @@ enum PharosContract {
         let req = try document(request), res = try document(result)
         let common: Set<String> = ["schema_version", "operation", "acquisition_packet_id", "evidence_request_id", "contract_set_id", "profile_id"]
         guard Set(req.keys) == common.union(["specimen_label", "source", "functions"]), Set(res.keys) == common.union(["request_sha256", "input", "engine", "analysis_host", "results"]) else { throw Invalid.document }
-        guard let architecture = MachOArchitectures.Architecture.from(profileID: try string(req["profile_id"])),
-              try string(res["profile_id"]) == architecture.profileID else { throw Invalid.document }
+        let profile = try string(req["profile_id"])
+        let pef = PharosPEF.Architecture.from(profile: profile)
+        let architecture = MachOArchitectures.Architecture.from(profileID: profile)
+        guard let language = pef?.language ?? architecture?.languageID, try string(res["profile_id"]) == profile else { throw Invalid.document }
         let digits = architecture == .ppc64 || architecture == .x86_64 ? 16 : 8
         for d in [req, res] {
             guard try integer(d["schema_version"], minimum: 1, maximum: 1) == 1, try string(d["operation"]) == operation else { throw Invalid.document }
@@ -116,7 +118,12 @@ enum PharosContract {
         for k in ["executable_sha256", "info_plist_sha256"] { _ = try hash(source[k]) }
         for k in ["evidence_id", "executable_sha256", "info_plist_sha256"] { guard try exact(string(source[k]), string(input[k])) else { throw Invalid.binding } }
         guard try integer(source["slice_index"], minimum: 0, maximum: UInt64(UInt32.max)) == integer(input["slice_index"], minimum: 0, maximum: UInt64(UInt32.max)) else { throw Invalid.binding }
-        let fileType = try integer(input["macho_file_type"], minimum: 1, maximum: UInt64(UInt32.max))
+        let fileType = try integer(input["macho_file_type"], minimum: 0, maximum: UInt64(UInt32.max))
+        guard (fileType == 0) == (pef != nil) else { throw Invalid.binding }
+        if pef != nil {
+            guard try integer(source["slice_index"], minimum: 0, maximum: 0) == 0,
+                  try hash(source["info_plist_sha256"]) == PharosPEF.digest(PharosPEF.packetMetadata) else { throw Invalid.binding }
+        }
         let engine = try object(res["engine"], ["pharos_version", "ghidra_version", "ghidra_revision", "runtime_id", "java_version", "java_arch", "language_id", "compiler_spec"])
         for (key, value) in engine { _ = try string(value, nonempty: key == "pharos_version") }
         let host = try object(res["analysis_host"], ["macos_version", "architecture"])
@@ -129,6 +136,10 @@ enum PharosContract {
             let id = try string(wanted["function_request_id"], nonempty: true)
             let selected = try selector(wanted["selector"], digits: digits)
             let returned = try selector(row["selector"], digits: digits)
+            if pef != nil {
+                guard selected["kind"] == "SECTION_OFFSET", selected["segment"] == "PEF",
+                      let name = selected["section"], let n = Int(name), (1...32767).contains(n), String(n) == name else { throw Invalid.document }
+            }
             guard ids.insert(Data(id.utf8)).inserted, try exact(string(row["function_request_id"]), id), selected.keys.allSatisfy({ exact(selected[$0]!, returned[$0]!) }) else { throw Invalid.binding }
             let status = try string(row["status"]), reason = try string(row["reason_code"]), diagnostic = try string(row["diagnostic"]), c = try string(row["c"])
             guard let limitations = row["limitations"] as? [String], limitations.allSatisfy({!$0.isEmpty}) else { throw Invalid.document }
@@ -142,14 +153,15 @@ enum PharosContract {
                 let va = try string(loc["linked_va"]), basis = try string(loc["boundary_basis"])
                 guard (va.isEmpty || hex(va, digits: digits)), ["ghidra_analysis", "created_at_requested_entry", "unresolved"].contains(basis), c.isEmpty || basis != "unresolved" else { throw Invalid.document }
                 guard let entry = UInt64(try string(loc["analysis_entry"]).dropFirst(2), radix: 16),
-                      (architecture == .i386 || architecture == .x86_64 || entry % 4 == 0) else { throw Invalid.document }
-                if fileType == 1 && !va.isEmpty { throw Invalid.binding }
-                if fileType != 1 && va.isEmpty { throw Invalid.binding }
+                      entry % (pef?.alignment ?? ((architecture == .i386 || architecture == .x86_64) ? 1 : 4)) == 0,
+                      (pef == nil || entry <= UInt64(UInt32.max)) else { throw Invalid.document }
+                if fileType <= 1 && !va.isEmpty { throw Invalid.binding }
+                if fileType > 1 && va.isEmpty { throw Invalid.binding }
                 if selected["kind"] == "SECTION_OFFSET" {
-                    guard fileType == 1, try exact(string(loc["segment"]), selected["segment"]!), try exact(string(loc["section"]), selected["section"]!), try exact(string(loc["section_offset"]), selected["section_offset"]!) else { throw Invalid.binding }
+                    guard fileType <= 1, try exact(string(loc["segment"]), selected["segment"]!), try exact(string(loc["section"]), selected["section"]!), try exact(string(loc["section_offset"]), selected["section_offset"]!) else { throw Invalid.binding }
                 }
                 if selected["kind"] == "LINKED_VA" {
-                    guard fileType != 1, va == selected["linked_va"], try string(loc["analysis_entry"]) == va else { throw Invalid.binding }
+                    guard fileType > 1, va == selected["linked_va"], try string(loc["analysis_entry"]) == va else { throw Invalid.binding }
                 }
             } else if !c.isEmpty || status == "COMPLETED" { throw Invalid.document }
             hasC = hasC || !c.isEmpty
@@ -158,7 +170,7 @@ enum PharosContract {
             noEngineOutcomes = noEngineOutcomes && c.isEmpty && ["FAILED", "UNSUPPORTED", "CANCELLED", "NOT_RUN"].contains(status) && ["ENGINE_UNAVAILABLE", "ENGINE_FAILED", "HOST_RESOURCE", "UNSUPPORTED_PROFILE", "UNSUPPORTED_FILE_TYPE", "USER_CANCELLED", "PRIOR_CANCELLATION", "CANCELLED_BEFORE_START", "INTERRUPTED"].contains(reason)
         }
         guard !importTainted || !hasCompleted else { throw Invalid.binding }
-        let fixed = ["ghidra_version": "12.2", "ghidra_revision": "8ca9077040cc43cd790babcfccf19475622a3e9a", "runtime_id": "temurin-25.0.5.1+2-macos-aarch64", "java_arch": "aarch64", "language_id": architecture.languageID, "compiler_spec": architecture.compilerSpec]
+        let fixed = ["ghidra_version": "12.2", "ghidra_revision": "8ca9077040cc43cd790babcfccf19475622a3e9a", "runtime_id": "temurin-25.0.5.1+2-macos-aarch64", "java_arch": "aarch64", "language_id": language, "compiler_spec": (architecture?.compilerSpec ?? "default")]
         var qualified = !(try string(engine["java_version"])).isEmpty
         for (k, v) in fixed { let actual = try string(engine[k]); qualified = qualified && actual == v }
         guard qualified || (!hasC && noEngineOutcomes) else { throw Invalid.binding }
@@ -174,22 +186,31 @@ enum PharosContract {
         let executableHash = SHA256.hash(data: executable).map { String(format: "%02x", $0) }.joined()
         let plistHash = SHA256.hash(data: infoPlist).map { String(format: "%02x", $0) }.joined()
         guard try hash(source["executable_sha256"]) == executableHash, try hash(source["info_plist_sha256"]) == plistHash else { throw Invalid.binding }
-        guard let plist = try PropertyListSerialization.propertyList(from: infoPlist, options: [], format: nil) as? [String: Any],
-              let package = plist["CFBundlePackageType"] as? String, package == "KEXT",
-              let name = plist["CFBundleExecutable"] as? String, !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains(":") else { throw Invalid.document }
+        let profile = try string(req["profile_id"])
+        let pef = PharosPEF.Architecture.from(profile: profile)
         let index = try integer(source["slice_index"], minimum: 0, maximum: UInt64(UInt32.max))
-        guard let architecture = MachOArchitectures.Architecture.from(profileID: try string(req["profile_id"])) else { throw Invalid.document }
+        let slice: GeneralMachOSlice?
+        if let pef {
+            guard index == 0, infoPlist == PharosPEF.packetMetadata, try PharosPEF.detect(executable) == pef else { throw Invalid.binding }
+            slice = nil
+        } else {
+            guard let plist = try PropertyListSerialization.propertyList(from: infoPlist, options: [], format: nil) as? [String: Any],
+                  let package = plist["CFBundlePackageType"] as? String, package == "KEXT",
+                  let name = plist["CFBundleExecutable"] as? String, !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains(":") else { throw Invalid.document }
+            let selected = try GeneralMachOSlice.select(executable, index: UInt32(index))
+            guard selected.architecture.profileID == profile else { throw Invalid.binding }
+            slice = selected
+        }
+        let fileType = slice?.fileType ?? 0
         do {
-            let slice = try GeneralMachOSlice.select(executable, index: UInt32(index))
-            guard slice.architecture == architecture else { throw Invalid.binding }
             let input = try object(res["input"], ["evidence_id", "executable_sha256", "info_plist_sha256", "slice_index", "macho_file_type"])
-            guard try integer(input["macho_file_type"], minimum: 1, maximum: UInt64(UInt32.max)) == UInt64(slice.fileType),
+            guard try integer(input["macho_file_type"], minimum: 0, maximum: UInt64(UInt32.max)) == UInt64(fileType),
                   let requests = req["functions"] as? [[String: Any]], let results = res["results"] as? [[String: Any]] else { throw Invalid.binding }
             if results.contains(where: { !(($0["c"] as? String) ?? "").isEmpty }) {
                 let engine = try object(res["engine"], ["pharos_version", "ghidra_version", "ghidra_revision", "runtime_id", "java_version", "java_arch", "language_id", "compiler_spec"])
                 guard try string(engine["java_version"]) == "25.0.5.1" else { throw Invalid.binding }
             }
-            let digits = architecture == .i386 ? 8 : 16
+            let digits = (slice?.architecture == .ppc64 || slice?.architecture == .x86_64) ? 16 : 8
             for (wanted, row) in zip(requests, results) {
                 let status = try string(row["status"])
                 if importCoverage != .verifiedComplete && status == "COMPLETED" { throw Invalid.binding }
@@ -197,24 +218,30 @@ enum PharosContract {
                 let sel = try selector(wanted["selector"], digits: digits)
                 let loc = try object(row["resolved_location"], ["section_index", "segment", "section", "section_offset", "file_offset", "linked_va", "analysis_address_space", "analysis_entry", "boundary_basis"])
                 let original: GeneralMachOSlice.Location
-                switch sel["kind"]! {
-                case "SYMBOL": original = try slice.resolveSymbol(sel["symbol"]!)
-                case "SECTION_OFFSET":
-                    guard let offset = UInt64(sel["section_offset"]!.dropFirst(2), radix:16) else { throw Invalid.document }
-                    original = try slice.resolveSection(segment:sel["segment"]!, section:sel["section"]!, offset:offset)
-                case "LINKED_VA":
-                    guard slice.fileType != 1, let va = UInt64(sel["linked_va"]!.dropFirst(2), radix:16) else { throw Invalid.binding }
-                    original = try slice.resolveVA(va)
-                default: throw Invalid.document
-                }
-                let va = slice.fileType == 1 ? "" : "0x" + String(original.linkedVA, radix:16)
+                if let pef {
+                    original = try PharosPEF.packetLocation(executable, architecture: pef, selector: sel)
+                } else if let slice {
+                    switch sel["kind"]! {
+                    case "SYMBOL": original = try slice.resolveSymbol(sel["symbol"]!)
+                    case "SECTION_OFFSET":
+                        guard let offset = UInt64(sel["section_offset"]!.dropFirst(2), radix:16) else { throw Invalid.document }
+                        original = try slice.resolveSection(segment:sel["segment"]!, section:sel["section"]!, offset:offset)
+                    case "LINKED_VA":
+                        guard slice.fileType != 1, let va = UInt64(sel["linked_va"]!.dropFirst(2), radix:16) else { throw Invalid.binding }
+                        original = try slice.resolveVA(va)
+                    default: throw Invalid.document
+                    }
+                } else { throw Invalid.binding }
+                let va = fileType <= 1 ? "" : "0x" + String(original.linkedVA, radix:16)
                 guard try integer(loc["section_index"], minimum:1, maximum:UInt64(UInt32.max)) == UInt64(original.sectionIndex),
                       try exact(string(loc["segment"]), original.segment), try exact(string(loc["section"]), original.section),
                       try string(loc["section_offset"]) == "0x" + String(original.sectionOffset, radix:16),
                       try string(loc["file_offset"]) == "0x" + String(original.fileOffset, radix:16),
                       try string(loc["linked_va"]) == va,
-                      try string(loc["analysis_address_space"]) == "ram",
-                      try string(loc["analysis_entry"]) == "0x" + String(original.linkedVA, radix:16) else { throw Invalid.binding }
+                      try string(loc["analysis_address_space"]) == "ram" else { throw Invalid.binding }
+                if pef == nil {
+                    guard try string(loc["analysis_entry"]) == "0x" + String(original.linkedVA, radix:16) else { throw Invalid.binding }
+                }
             }
             return
         }

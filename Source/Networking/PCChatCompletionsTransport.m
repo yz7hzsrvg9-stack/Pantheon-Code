@@ -278,13 +278,17 @@ static NSString *GB1HTTPHeaderValue(NSString *headerString, NSString *name)
 }
 + (NSData *)postJSONData:(NSData *)jsonData toHost:(NSString *)host port:(int)port path:(NSString *)path bearerAPIKey:(NSString *)apiKey statusCode:(int *)outStatusCode error:(NSString **)errorMessage retryAfter:(NSString **)outRetryAfter failure:(PCHTTPFailure *)outFailure
 {
+    return [self postJSONData:jsonData toHost:host port:port path:path bearerAPIKey:apiKey headers:nil statusCode:outStatusCode error:errorMessage retryAfter:outRetryAfter failure:outFailure];
+}
++ (NSData *)postJSONData:(NSData *)jsonData toHost:(NSString *)host port:(int)port path:(NSString *)path bearerAPIKey:(NSString *)apiKey headers:(NSDictionary *)headers statusCode:(int *)outStatusCode error:(NSString **)errorMessage retryAfter:(NSString **)outRetryAfter failure:(PCHTTPFailure *)outFailure
+{
     return [self performRequestWithMethod:@"POST"
                                  jsonData:jsonData
                                    toHost:host
                                      port:port
                                      path:path
                              bearerAPIKey:apiKey
-                                  headers:nil
+                                  headers:headers
                                statusCode:outStatusCode
                                     error:errorMessage retryAfter:outRetryAfter failure:outFailure];
 }

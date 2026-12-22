@@ -115,6 +115,7 @@
 		D39EEBAA302CFA6000D1EEE6 /* Credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = D39EEBA8302CFA6000D1EEE6 /* Credits.rtf */; };
 		D48E1F000000000000000002 /* PantheonHelp.txt in Resources */ = {isa = PBXBuildFile; fileRef = D48E1F000000000000000001 /* PantheonHelp.txt */; };
 		D39EEBAB302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns in Resources */ = {isa = PBXBuildFile; fileRef = D39EEBA9302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns */; };
+		D49A0B000000000000000002 /* Pantheon_Code_About.png in Resources */ = {isa = PBXBuildFile; fileRef = D49A0B000000000000000001 /* Pantheon_Code_About.png */; };
 		D39EEBAC302CFA6000D1EEE6 /* Icons in Resources */ = {isa = PBXBuildFile; fileRef = D39EEBAD302CFA6000D1EEE6 /* Icons */; };
 		D3A152C3302D946300DC75A6 /* PCXcodePresenceMonitor.m in Sources */ = {isa = PBXBuildFile; fileRef = D3A152C2302D946300DC75A6 /* PCXcodePresenceMonitor.m */; };
 		D3A152DC302DA26E00DC75A6 /* PCProjectOutlineView.m in Sources */ = {isa = PBXBuildFile; fileRef = D3A152DB302DA26E00DC75A6 /* PCProjectOutlineView.m */; };
@@ -346,6 +347,7 @@
 		D39EEBA8302CFA6000D1EEE6 /* Credits.rtf */ = {isa = PBXFileReference; lastKnownFileType = text.rtf; name = Credits.rtf; path = Source/Resources/Credits.rtf; sourceTree = "<group>"; };
 		D48E1F000000000000000001 /* PantheonHelp.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = PantheonHelp.txt; path = Source/Resources/PantheonHelp.txt; sourceTree = "<group>"; };
 		D39EEBA9302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = Pantheon_Code_Logo.icns; path = Source/Resources/Pantheon_Code_Logo.icns; sourceTree = "<group>"; };
+		D49A0B000000000000000001 /* Pantheon_Code_About.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = Pantheon_Code_About.png; path = Source/Resources/Pantheon_Code_About.png; sourceTree = "<group>"; };
 		D39EEBAD302CFA6000D1EEE6 /* Icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Icons; path = Source/Resources/Icons; sourceTree = "<group>"; };
 		D3A152C1302D946300DC75A6 /* PCXcodePresenceMonitor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = PCXcodePresenceMonitor.h; path = Source/Workspace/PCXcodePresenceMonitor.h; sourceTree = "<group>"; };
 		D3A152C2302D946300DC75A6 /* PCXcodePresenceMonitor.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PCXcodePresenceMonitor.m; path = Source/Workspace/PCXcodePresenceMonitor.m; sourceTree = "<group>"; };
@@ -500,6 +502,7 @@
 				D39EEBA8302CFA6000D1EEE6 /* Credits.rtf */,
 				D48E1F000000000000000001 /* PantheonHelp.txt */,
 				D39EEBA9302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns */,
+				D49A0B000000000000000001 /* Pantheon_Code_About.png */,
 				D39EEBAD302CFA6000D1EEE6 /* Icons */,
 				D39EEB9C302CF9AB00D1EEE6 /* PCHelpWindowController.h */,
 				D38B1382302CD242006738CE /* PCWorkspaceIdentity.h */,
@@ -904,6 +907,7 @@
 				D39EEBAA302CFA6000D1EEE6 /* Credits.rtf in Resources */,
 				D48E1F000000000000000002 /* PantheonHelp.txt in Resources */,
 				D39EEBAB302CFA6000D1EEE6 /* Pantheon_Code_Logo.icns in Resources */,
+				D49A0B000000000000000002 /* Pantheon_Code_About.png in Resources */,
 				D39EEBAC302CFA6000D1EEE6 /* Icons in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

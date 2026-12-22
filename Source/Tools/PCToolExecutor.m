@@ -222,6 +222,13 @@ static NSArray *PCExecutorNegativeEffectsSince(PCBinaryLabManager *manager, NSAr
     return delta;
 }
 
+@interface PCToolExecutor (AuthorityTiers)
+- (NSDictionary *)containedRunCommandWithArguments:(NSDictionary *)arguments;
+- (NSString *)containmentProblem;
+- (NSDictionary *)runContainedArguments:(NSArray *)argv inDirectory:(NSString *)cwd writableRoots:(NSArray *)roots displayText:(NSString *)display
+                   forAcquisitionPacket:(BOOL)forPacket;
+@end
+
 @interface PCToolExecutor (Private)
 - (void)noteFreshCapabilityRequest:(NSDictionary *)result transaction:(NSString *)transaction;
 - (int)directOwnerCurrencyForRefusalCode:(NSString *)code;   /* G5C14b D-06 */
@@ -277,6 +284,8 @@ static NSArray *PCExecutorNegativeEffectsSince(PCBinaryLabManager *manager, NSAr
 #include <errno.h>
 #include <unistd.h>
 #include <signal.h>
+#include <sys/types.h>
+#include <sys/sysctl.h>   /* Authority tiers: hw.model for the this-Mac packet check */
 #import "../BinaryLab/PCBinaryLabProcessRunner.h"   /* Rev6 CE (A5): Stop reaches Binary Lab helper runs */
 
 /* TEST_WORKSPACE_MUTATION_AUTHORITY.
@@ -1916,6 +1925,245 @@ static BOOL PCExecutorTestSignal(id value, int *signalOut)
 static NSArray *PCToolchainRoots(void)
 {
     return [NSArray arrayWithObjects:@"/usr/bin",@"/bin",@"/usr/sbin",@"/sbin",@"/Developer/usr/bin",nil];
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------
+ * Authority tiers (owner decision, 19 December 2026): contained commands.
+ *
+ * At Medium and High authority run_command is no longer limited to the read-only allowlist.  Every such command runs under
+ * /usr/bin/sandbox-exec with a profile generated here:
+ *   - writes only inside the authorised locations: the workspace, the temporary directories and (High, or a Medium call the user
+ *     approved) the call's target_paths; never inside Pantheon's own identity claims or application;
+ *   - no outbound network, so a command cannot change another computer;
+ *   - no sudo, su, login, launchctl, shutdown, reboot, halt, diskutil, kill, killall or osascript.
+ * A target path is never one of the protected system or personal locations (PCContainedTargetProblem).  The profile's behaviour is
+ * probed once per executor before any contained run (PCContainedProbe); if the probe does not establish it, the command is refused
+ * (COMMAND_CONTAINMENT_UNAVAILABLE) and never run uncontained.
+ * ------------------------------------------------------------------------------------------------------------------------------ */
+
+static NSString *PCContainedRealPath(NSString *path)
+{
+    /* The canonical form of an absolute path whose tail may not exist yet: realpath() of the longest existing prefix (so /tmp becomes
+     * /private/tmp, as the sandbox sees it) followed by the missing components. */
+    NSMutableArray *tail=[NSMutableArray array];
+    NSString *head;
+    char resolved[PATH_MAX];
+    if (![path isKindOfClass:[NSString class]] || ![path hasPrefix:@"/"]) return nil;
+    head=[path stringByStandardizingPath];
+    while ([head length]>0U) {
+        if (realpath([head fileSystemRepresentation],resolved)!=NULL) {
+            NSString *real=[[NSFileManager defaultManager] stringWithFileSystemRepresentation:resolved length:strlen(resolved)];
+            NSEnumerator *e=[tail reverseObjectEnumerator]; NSString *component;
+            while ((component=[e nextObject])!=nil) real=[real stringByAppendingPathComponent:component];
+            return real;
+        }
+        if ([head isEqualToString:@"/"]) break;
+        [tail addObject:[head lastPathComponent]];
+        head=[head stringByDeletingLastPathComponent];
+    }
+    return nil;
+}
+
+static BOOL PCContainedPathIsOrIsUnder(NSString *path, NSString *root)
+{
+    if (path==nil || root==nil) return NO;
+    if ([path isEqualToString:root]) return YES;
+    return [path hasPrefix:([root hasSuffix:@"/"] ? root : [root stringByAppendingString:@"/"])];
+}
+
+/* nil when the canonical absolute path may be granted as a target; otherwise why not.  Protects the system, other users, whole volumes,
+ * the user's Library and top-level personal folders, and Pantheon itself.  A specific folder below them (for example
+ * /Applications/Unreal Tournament or ~/Desktop/UT Restoration) can be granted. */
+static NSString *PCContainedTargetProblem(NSString *real)
+{
+    NSString *home=PCContainedRealPath(NSHomeDirectory());
+    NSArray *components=[real pathComponents];
+    NSArray *subtrees, *exact, *personal;
+    NSEnumerator *e; NSString *item;
+    if (real==nil || [components count]<3U) return @"is too broad: a target must be a specific folder or file, not the disk or a top-level folder";
+    subtrees=[NSArray arrayWithObjects:@"/System",@"/Library",@"/usr",@"/bin",@"/sbin",@"/private",@"/dev",@"/cores",@"/etc",@"/var",@"/tmp",@"/Network",nil];
+    e=[subtrees objectEnumerator];
+    while ((item=[e nextObject])!=nil) if (PCContainedPathIsOrIsUnder(real,item)) return [NSString stringWithFormat:@"is inside %@, which is protected system storage",item];
+    if ([[components objectAtIndex:1U] isEqualToString:@"Volumes"] && [components count]<4U) return @"is a whole volume; name a folder on it instead";
+    if ([[components objectAtIndex:1U] isEqualToString:@"Users"] && [components count]<4U) return @"is a whole user folder";
+    if (home!=nil) {
+        if (PCContainedPathIsOrIsUnder(real,[home stringByAppendingPathComponent:@"Library"])) return @"is inside your Library folder, which holds Pantheon's records and your applications' data";
+        if ([[real stringByDeletingLastPathComponent] isEqualToString:[home stringByDeletingLastPathComponent]] && ![real isEqualToString:home])
+            return @"is another user's folder";
+        personal=[NSArray arrayWithObjects:@"Desktop",@"Documents",@"Downloads",@"Movies",@"Music",@"Pictures",@"Public",@"Sites",nil];
+        e=[personal objectEnumerator];
+        while ((item=[e nextObject])!=nil) if ([real isEqualToString:[home stringByAppendingPathComponent:item]]) return [NSString stringWithFormat:@"is your whole %@ folder; name the specific folder inside it",item];
+    }
+    exact=[NSArray arrayWithObjects:@"/Applications",@"/Developer",@"/Users",@"/Volumes",@"/opt",nil];
+    e=[exact objectEnumerator];
+    while ((item=[e nextObject])!=nil) if ([real isEqualToString:item]) return [NSString stringWithFormat:@"is the whole %@ folder",item];
+    e=[components objectEnumerator];
+    while ((item=[e nextObject])!=nil) if ([item isEqualToString:@"Pantheon Code.app"] || [item isEqualToString:@".PantheonIdentityClaims"]) return @"is part of Pantheon Code itself";
+    return nil;
+}
+
+/* nil when the workspace may be wholly writable by contained commands: the same rules as a target, except that a workspace in the
+ * shared temporary folders is allowed, and a workspace may not CONTAIN the home folder, ~/Library or Pantheon's own storage. */
+static NSString *PCContainedWorkspaceProblem(NSString *workspace)
+{
+    NSString *home = PCContainedRealPath(NSHomeDirectory()), *problem;
+    NSArray *temporary = [NSArray arrayWithObjects:@"/private/tmp", @"/private/var/tmp", @"/private/var/folders", nil];
+    NSEnumerator *e = [temporary objectEnumerator]; NSString *root;
+    /* Every workspace, whatever else applies: it may not contain the home folder (Astra round 5). */
+    if (home != nil && PCContainedPathIsOrIsUnder(home, workspace)) return @"contains your home folder";
+    while ((root = [e nextObject]) != nil)
+        if (PCContainedPathIsOrIsUnder(workspace, root) && ![workspace isEqualToString:root] && [[workspace pathComponents] count] > [[root pathComponents] count]) return nil;
+    /* A dedicated project folder directly below the disk root (/UT-Restoration) is a specific folder, not the disk (Astra round 3, N3);
+     * the system and shared top-level folders are not. */
+    if ([[workspace pathComponents] count] == 2U) {
+        NSString *name = [workspace lastPathComponent];
+        NSArray *topLevel = [NSArray arrayWithObjects:@"System", @"Library", @"usr", @"bin", @"sbin", @"private", @"dev", @"cores", @"etc", @"var",
+                             @"tmp", @"Network", @"Applications", @"Users", @"Volumes", @"Developer", @"opt", @"home", @"net", @"automount", nil];
+        /* Hidden root-level folders (/.vol, /.fseventsd, /.Spotlight-V100, /.Trashes, ...) belong to the system (Astra round 4). */
+        if ([name hasPrefix:@"."] || [topLevel containsObject:name]) return @"is a system or shared top-level folder";
+        problem = nil;   /* a dedicated project folder: not "too broad" (the home check above applies) */
+    } else problem = PCContainedTargetProblem(workspace);
+    return problem;
+}
+
+static NSString *PCContainedRegexLiteral(NSString *root)
+{
+    NSMutableString *literal=[NSMutableString stringWithString:@"#\"^"];
+    NSUInteger i;
+    for (i=0U;i<[root length];i++) {
+        unichar c=[root characterAtIndex:i];
+        if (c=='"' || (c<128U && strchr(".[]()*+?{}|^$\\",(int)c)!=NULL)) [literal appendString:@"\\"];
+        [literal appendFormat:@"%C",c];
+    }
+    [literal appendString:@"(/|$)\""];
+    return literal;
+}
+
+/* forPacket (20 Dec, owner): an acquisition packet must observe and stop its own processes.  /bin/ps is setuid root, which the sandbox
+ * never starts, so a packet run alone may start /bin/ps -- and only it -- outside the sandbox (it reads the process table and writes
+ * nothing), and may start /bin/kill (signals are not restricted by this profile in any case; only the program was).  Every other rule
+ * is the same; the packet probe establishes this profile on the machine before a host-run packet uses it. */
+static NSString *PCContainedProfileFor(NSArray *writableRoots, BOOL forPacket)
+{
+    NSMutableString *profile=[NSMutableString stringWithFormat:
+        @"(version 1)\n"
+         "(allow default)\n"
+         "(deny network-outbound)\n"
+         "(deny process-exec (regex #\"^/(usr/)?s?bin/(sudo|su|login|osascript|launchctl|shutdown|reboot|halt|diskutil%@|killall)$\"))\n"
+         "(deny file-write*)\n"
+         "(allow file-write* (regex #\"^/dev/(null|zero|random|urandom|tty|ptmx|dtracehelper|stdout|stderr|fd/[0-9]+|ttyp[0-9a-f]+|ttys[0-9]+)$\")",
+         (forPacket ? @"" : @"|kill")];
+    NSEnumerator *e=[writableRoots objectEnumerator]; NSString *root;
+    while ((root=[e nextObject])!=nil) [profile appendFormat:@"\n    (regex %@)",PCContainedRegexLiteral(root)];
+    /* Pantheon's own safeguards inside any writable location: its identity claims, the application, and the user-maintained canonical
+     * test inventory that admits run_tests harnesses (PCPolicyEngine isProtectedTestInventoryRelativePath:, matched without case as it
+     * is there).  A later deny overrides the earlier allow; the probe establishes that on the machine before any contained run. */
+    [profile appendString:@")\n(deny file-write* (regex #\"/\\.PantheonIdentityClaims(/|$)\") (regex #\"/Pantheon Code\\.app(/|$)\")\n"
+        "    (regex #\"/[Pp][Aa][Nn][Tt][Hh][Ee][Oo][Nn][Tt][Ee][Ss][Tt][Ii][Nn][Vv][Ee][Nn][Tt][Oo][Rr][Yy]\\.[Ss][Hh][Aa]256$\"))\n"];
+    if (forPacket) [profile appendString:@"(allow process-exec (literal \"/bin/ps\") (with no-sandbox))\n"];
+    return profile;
+}
+
+static NSString *PCContainedProfile(NSArray *writableRoots)
+{
+    return PCContainedProfileFor(writableRoots, NO);
+}
+
+/* The temporary directories every contained command may write (compilers, mktemp). */
+static NSArray *PCContainedTemporaryRoots(void)
+{
+    NSMutableArray *roots=[NSMutableArray arrayWithObjects:@"/private/tmp",@"/private/var/tmp",nil];
+    NSString *user=PCContainedRealPath(NSTemporaryDirectory());
+    if (user!=nil && ![roots containsObject:user]) [roots addObject:user];
+    return roots;
+}
+
+/* Writes profile text to a private file; nil on failure.  The caller removes it. */
+static NSString *PCContainedWriteProfile(NSString *profile)
+{
+    NSString *path=[NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"pantheon-contained-%@.sb",[[NSProcessInfo processInfo] globallyUniqueString]]];
+    NSDictionary *attributes=[NSDictionary dictionaryWithObject:[NSNumber numberWithShort:0600] forKey:NSFilePosixPermissions];
+    if (![[NSFileManager defaultManager] createFileAtPath:path contents:[profile dataUsingEncoding:NSUTF8StringEncoding] attributes:attributes]) return nil;
+    return path;
+}
+
+/* Runs argv with no input or output and a 20-second bound; the exit status, or -1 when it could not be run or did not finish. */
+static int PCContainedQuietRun(NSArray *argv, NSString *directory)
+{
+    NSTask *task=[[[NSTask alloc] init] autorelease];
+    NSFileHandle *null=[NSFileHandle fileHandleWithNullDevice];
+    NSDate *deadline=[NSDate dateWithTimeIntervalSinceNow:20.0];
+    [task setLaunchPath:[argv objectAtIndex:0U]];
+    [task setArguments:[argv subarrayWithRange:NSMakeRange(1U,[argv count]-1U)]];
+    [task setCurrentDirectoryPath:directory];
+    [task setStandardInput:null]; [task setStandardOutput:null]; [task setStandardError:null];
+    @try { [task launch]; } @catch (NSException *exception) { return -1; }
+    while ([task isRunning] && [deadline timeIntervalSinceNow]>0.0) usleep(20000);
+    if ([task isRunning]) {
+        unsigned waited=0U;
+        [task terminate];
+        while ([task isRunning] && waited<100U) { usleep(20000); waited++; }
+        if ([task isRunning]) kill([task processIdentifier],SIGKILL);
+        [task waitUntilExit];
+        return -1;
+    }
+    return [task terminationStatus];
+}
+
+/* Establishes, on this Mac, that the generated profile does what it says: a harmless command runs; a write inside an authorised location
+ * succeeds; a write outside it, or into Pantheon's identity claims, is refused; and (when sudo is present and runs unsandboxed) sudo
+ * cannot be started.  The probe works in a fresh folder under ~/Library/Caches, which no profile ever authorises.  nil = established;
+ * otherwise the reason it was not. */
+static NSString *PCContainedProbeFor(BOOL forPacket)
+{
+    NSFileManager *fm=[NSFileManager defaultManager];
+    NSString *sandbox=@"/usr/bin/sandbox-exec", *base, *inside, *outside, *claims, *profilePath, *why=nil;
+    NSArray *roots;
+    if (![fm isExecutableFileAtPath:sandbox]) return @"/usr/bin/sandbox-exec is not available on this Mac";
+    base=[[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/Pantheon Code"]
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"containment-probe-%@",[[NSProcessInfo processInfo] globallyUniqueString]]];
+    inside=[base stringByAppendingPathComponent:@"authorised"]; outside=[base stringByAppendingPathComponent:@"outside"];
+    claims=[inside stringByAppendingPathComponent:@".PantheonIdentityClaims"];
+    if (![fm createDirectoryAtPath:claims withIntermediateDirectories:YES attributes:nil error:NULL] ||
+        ![fm createDirectoryAtPath:outside withIntermediateDirectories:YES attributes:nil error:NULL]) {
+        [fm removeItemAtPath:base error:NULL];
+        return @"the containment probe folder could not be created";
+    }
+    inside=PCContainedRealPath(inside); outside=PCContainedRealPath(outside); claims=PCContainedRealPath(claims);
+    roots=[NSArray arrayWithObject:inside];
+    profilePath=PCContainedWriteProfile(PCContainedProfileFor(roots,forPacket));
+    if (profilePath==nil) why=@"the containment profile could not be written";
+    else {
+        NSString *ok=[inside stringByAppendingPathComponent:@"ok"], *denied=[outside stringByAppendingPathComponent:@"denied"], *claim=[claims stringByAppendingPathComponent:@"denied"];
+        NSString *inventory=[inside stringByAppendingPathComponent:@"pantheonTestInventory.SHA256"];
+        #define PCC_SH(cmd) [NSArray arrayWithObjects:sandbox,@"-f",profilePath,@"/bin/sh",@"-c",(cmd),nil]
+        if (PCContainedQuietRun(PCC_SH(@":"),inside)!=0) why=@"sandbox-exec would not run a harmless command under the profile";
+        else if (PCContainedQuietRun(PCC_SH(([NSString stringWithFormat:@"echo ok > '%@'",ok])),inside)!=0 || ![fm fileExistsAtPath:ok])
+            why=@"the profile did not allow a write inside an authorised location";
+        else if (PCContainedQuietRun(PCC_SH(([NSString stringWithFormat:@"echo no > '%@'",denied])),inside)==0 || [fm fileExistsAtPath:denied])
+            why=@"the profile did not refuse a write outside the authorised locations";
+        else if (PCContainedQuietRun(PCC_SH(([NSString stringWithFormat:@"echo no > '%@'",claim])),inside)==0 || [fm fileExistsAtPath:claim])
+            why=@"the profile did not refuse a write into Pantheon's identity claims";
+        else if (PCContainedQuietRun(PCC_SH(([NSString stringWithFormat:@"echo no > '%@'",inventory])),inside)==0 || [fm fileExistsAtPath:inventory])
+            why=@"the profile did not protect the canonical test inventory";
+        else if ([fm isExecutableFileAtPath:@"/usr/bin/sudo"] &&
+                 PCContainedQuietRun([NSArray arrayWithObjects:@"/usr/bin/sudo",@"-V",nil],inside)==0 &&
+                 PCContainedQuietRun(PCC_SH(@"/usr/bin/sudo -V"),inside)==0)
+            why=@"the profile did not prevent sudo from starting";
+        else if (forPacket && PCContainedQuietRun(PCC_SH(@"/bin/ps -p $$ -o pid= >/dev/null"),inside)!=0)
+            why=@"a packet could not start /bin/ps inside containment to observe its own processes";
+        else if (forPacket && PCContainedQuietRun(PCC_SH(@"/bin/sleep 30 & P=$!; /bin/kill -TERM $P || { kill $P; exit 1; }; wait $P; [ $? -ne 0 ]"),inside)!=0)
+            why=@"a packet could not stop its own process with /bin/kill inside containment";
+        #undef PCC_SH
+        [fm removeItemAtPath:profilePath error:NULL];
+    }
+    [fm removeItemAtPath:base error:NULL];
+    return why;
+}
+
+static NSString *PCContainedProbe(void)
+{
+    return PCContainedProbeFor(NO);
 }
 
 - (NSString *)resolvedToolchainExecutable:(NSString *)executable
@@ -4014,6 +4262,9 @@ static NSDictionary *PCToolResultWithScientificCommit(NSDictionary *result, NSDi
                                                reason:[arguments objectForKey:@"reason"]
                                    evidenceReferences:[arguments objectForKey:@"evidence_refs"]];
 
+    if ([toolName isEqualToString:@"run_command"] && _agentCommandScope > 0)   /* Authority tiers: Medium and High */
+        return [self containedRunCommandWithArguments:arguments];
+
     if ([toolName isEqualToString:@"run_command"]) {
         NSString *requestedExecutable = [arguments objectForKey:@"executable"];
         NSArray *commandArguments = [arguments objectForKey:@"arguments"];
@@ -4887,6 +5138,347 @@ static NSDictionary *PCToolResultWithScientificCommit(NSDictionary *result, NSDi
     _agentWritesAuthorized = authorized;
 }
 
+/* ------------------------------------------------------------------------------------------------ authority tiers (19 Dec 2026) */
+
+- (void)setAgentCommandScope:(int)scope
+{
+    [self setAgentCommandScope:scope authorityRevision:_rememberedTargetsRevision approvedTargets:nil];
+}
+
+/* Authority tiers: the scope for the next dispatch, the conductor's permission revision, and (scope 2) the canonical external locations
+ * the user approved for this one call.  High's remembered locations survive only while every dispatch stays at High within ONE
+ * authority epoch: any lower scope, or any change of authority (even away and back), revokes them. */
+- (void)setAgentCommandScope:(int)scope authorityRevision:(unsigned long)revision approvedTargets:(NSArray *)approved
+{
+    _agentCommandScope = (scope < 0 ? 0 : (scope > 3 ? 3 : scope));
+    if (_agentCommandScope < 3 || revision != _rememberedTargetsRevision) {
+        [_rememberedCommandTargets release];
+        _rememberedCommandTargets = nil;
+    }
+    _rememberedTargetsRevision = revision;
+    [_approvedCommandTargets release];
+    _approvedCommandTargets = (_agentCommandScope == 2 && [approved isKindOfClass:[NSArray class]] ? [approved copy] : nil);
+}
+
+/* nil when contained commands can run on this Mac; otherwise why not.  Probed once per executor (an executor lives for one run). */
+- (NSString *)containmentProblem
+{
+    if (_containmentProbeState == 0) {
+        NSString *why = PCContainedProbe();
+        _containmentProbeState = (why == nil ? 1 : -1);
+        [_containmentProbeDetail release];
+        _containmentProbeDetail = [why copy];
+    }
+    return (_containmentProbeState == 1 ? nil : (_containmentProbeDetail != nil ? _containmentProbeDetail : @"containment was not established"));
+}
+
+/* Runs argv contained to writableRoots through the command runner (recorded, logged, cancellable as any agent command). */
+- (NSDictionary *)runContainedArguments:(NSArray *)argv inDirectory:(NSString *)cwd writableRoots:(NSArray *)roots displayText:(NSString *)display
+{
+    return [self runContainedArguments:argv inDirectory:cwd writableRoots:roots displayText:display forAcquisitionPacket:NO];
+}
+
+- (NSDictionary *)runContainedArguments:(NSArray *)argv inDirectory:(NSString *)cwd writableRoots:(NSArray *)roots displayText:(NSString *)display
+                   forAcquisitionPacket:(BOOL)forPacket
+{
+    NSString *problem = [self containmentProblem], *profilePath;
+    NSMutableArray *wrapped;
+    NSDictionary *result;
+    if (problem != nil)
+        return PCRefusalEnvironment(@"COMMAND_POLICY", @"COMMAND_CONTAINMENT_UNAVAILABLE", PC_DISP_CAPABILITY_ADMISSIBILITY,
+            [NSString stringWithFormat:@"Pantheon runs development commands only inside its containment, and containment could not be established on this Mac (%@). Nothing was run.", problem],
+            [NSDictionary dictionaryWithObject:problem forKey:@"containment_probe"]);
+    profilePath = PCContainedWriteProfile(PCContainedProfileFor(roots, forPacket));
+    if (profilePath == nil)
+        return PCRefusalEnvironment(@"COMMAND_POLICY", @"COMMAND_CONTAINMENT_UNAVAILABLE", PC_DISP_CAPABILITY_ADMISSIBILITY,
+            @"The containment profile for this command could not be written. Nothing was run.", nil);
+    wrapped = [NSMutableArray arrayWithObjects:@"-f", profilePath, nil];
+    [wrapped addObjectsFromArray:argv];
+    @try {
+        result = [_commandRunner runContainedAgentExecutable:@"/usr/bin/sandbox-exec" arguments:wrapped currentDirectory:cwd
+                                                 displayText:display callContext:_testExecutionCallContext];
+    } @finally {
+        [[NSFileManager defaultManager] removeItemAtPath:profilePath error:NULL];
+    }
+    if ([result isKindOfClass:[NSDictionary class]]) {
+        NSMutableDictionary *decorated = [NSMutableDictionary dictionaryWithDictionary:result];
+        NSMutableDictionary *containment = [NSMutableDictionary dictionaryWithObjectsAndKeys:roots, @"writable_locations", @"OUTBOUND_DENIED", @"network",
+            (forPacket ? @"sudo, su, login, launchctl, shutdown, reboot, halt, diskutil, killall, osascript; and any setuid or setgid program except /bin/ps, which this acquisition packet may start, read-only, to observe its own processes"
+                       : @"sudo, su, login, launchctl, shutdown, reboot, halt, diskutil, kill, killall, osascript; and any setuid or setgid program (ps, top, crontab...)"), @"programs_not_started",
+            @"identity claims, Pantheon Code.app, PantheonTestInventory.sha256", @"never_writable",
+            @"Inside containment the sandbox refuses the programs above, network connections and writes outside writable_locations, typically "
+             "with \"Operation not permitted\". Such a refusal is a limit of this command's containment, not evidence about the system or the "
+             "investigation's target: do not draw conclusions about the target from it. For local process inspection run /bin/ps directly with run_command.", @"refusals_are_not_evidence", nil];
+        {   /* a hint, not a host fact: the words may be the command's own data (a log it read), and a permission error has other causes */
+            NSArray *streams = [NSArray arrayWithObjects:@"stdout", @"stderr", nil];
+            NSEnumerator *names = [streams objectEnumerator]; NSString *stream;
+            while ((stream = [names nextObject]) != nil) {
+                id value = [result objectForKey:stream];
+                if ([value isKindOfClass:[NSString class]] && [value rangeOfString:@"Operation not permitted"].location != NSNotFound) {
+                    [containment setObject:@"The output contains \"Operation not permitted\". If a program printed that about something it tried "
+                        "to do, containment may have refused it (its cause is not determined here); if the text is data the command read, such as a log, "
+                        "it is an ordinary observation. Before drawing a conclusion from a refusal, check which it is." forKey:@"possible_sandbox_refusal_in_output"];
+                    break;
+                }
+            }
+        }
+        [decorated setObject:containment forKey:@"containment"];
+        result = decorated;
+    }
+    return result;
+}
+
+/* The canonical locations outside the workspace that a run_command call names in target_paths (none when it names none, or only
+ * locations already inside the workspace).  nil with *refusal when an entry is malformed or protected.  The conductor uses this before
+ * Medium's question, so the user is asked only about real external locations that could be granted. */
+- (NSArray *)externalCommandTargetsForArguments:(NSDictionary *)arguments refusal:(NSDictionary **)refusal
+{
+    id targets = ([arguments isKindOfClass:[NSDictionary class]] ? [arguments objectForKey:@"target_paths"] : nil);
+    NSString *workspace = PCContainedRealPath([_workspace rootPath]);
+    NSMutableArray *external = [NSMutableArray array];
+    NSEnumerator *e; id item;
+    if (refusal != NULL) *refusal = nil;
+    if (targets == nil) return external;
+    if (![targets isKindOfClass:[NSArray class]]) {
+        if (refusal != NULL) *refusal = PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_TARGET_NOT_GRANTABLE", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION, @"target_paths must be an array of absolute paths.");
+        return nil;
+    }
+    if (workspace == nil) {
+        if (refusal != NULL) *refusal = PCRefusalEnvironment(@"WORKSPACE", @"WORKSPACE_READ_UNAVAILABLE", PC_DISP_CAPABILITY_ADMISSIBILITY, @"The workspace location could not be resolved.", nil);
+        return nil;
+    }
+    e = [targets objectEnumerator];
+    while ((item = [e nextObject]) != nil) {
+        NSString *real = ([item isKindOfClass:[NSString class]] ? PCContainedRealPath(item) : nil), *problem;
+        if (real == nil) {
+            if (refusal != NULL) *refusal = PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_TARGET_NOT_GRANTABLE", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION,
+                [NSString stringWithFormat:@"target_paths entry '%@' is not an absolute path.", ([item isKindOfClass:[NSString class]] ? item : @"(not a string)")]);
+            return nil;
+        }
+        if (PCContainedPathIsOrIsUnder(real, workspace)) continue;   /* already writable; declares nothing new (checked first: a workspace may itself be under /private) */
+        problem = PCContainedTargetProblem(real);
+        if (problem != nil) {
+            if (refusal != NULL) *refusal = PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_TARGET_NOT_GRANTABLE", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION,
+                [NSString stringWithFormat:@"%@ cannot be a target: it %@.", real, problem]);
+            return nil;
+        }
+        if (![external containsObject:real]) [external addObject:real];
+    }
+    return external;
+}
+
+/* run_command at Medium (_agentCommandScope 1, or 2 for a call the user approved) and High (3).  Any executable, contained: see the block comment above PCContainedRealPath. */
+- (NSDictionary *)containedRunCommandWithArguments:(NSDictionary *)arguments
+{
+    NSString *requested = [arguments objectForKey:@"executable"], *relativeCWD = [arguments objectForKey:@"working_directory"];
+    id commandArguments = [arguments objectForKey:@"arguments"];
+    NSString *cwd, *cwdError = nil, *executable = nil, *name, *workspace;
+    PCWorkspaceReadCause cwdCause = PCWorkspaceReadUnknown;
+    NSMutableArray *roots, *argv, *grantedTargets = [NSMutableArray array], *words;
+    NSUInteger requestedTargetCount = 0U;
+    NSArray *hardDeny;
+    NSEnumerator *e; id item;
+    struct stat st;
+
+    if (![requested isKindOfClass:[NSString class]] || [requested length] == 0U)
+        return PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_MISSING", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION, @"run_command requires an executable.");
+    if (commandArguments != nil && ![commandArguments isKindOfClass:[NSArray class]])
+        return PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_MISSING", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION, @"run_command arguments must be an array of strings.");
+    e = [(commandArguments != nil ? commandArguments : [NSArray array]) objectEnumerator];
+    while ((item = [e nextObject]) != nil) if (![item isKindOfClass:[NSString class]])
+        return PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_MISSING", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION, @"run_command arguments must be an array of strings.");
+
+    cwd = [self canonicalWorkspaceDirectoryForRelativePath:relativeCWD error:&cwdError cause:&cwdCause];
+    if (cwd == nil && cwdCause != PCWorkspaceReadInput)   /* the same cause-aware refusal as the read-only branch */
+        return ((cwdCause==PCWorkspaceReadEnvironment || cwdCause==PCWorkspaceReadHost) ? PCRefusalEnvironment(@"WORKSPACE",@"WORKSPACE_READ_UNAVAILABLE",PC_DISP_CAPABILITY_ADMISSIBILITY,cwdError,nil) :
+                (cwdCause==PCWorkspaceReadUnknown ? PCRefusalUnknown(@"WORKSPACE",@"WORKSPACE_READ_REFUSED",cwdError) :
+                 [self hostFault:@"WORKSPACE_READ_FAILED" invariant:@"WORKSPACE_READABLE" facts:[NSDictionary dictionaryWithObject:@"run_command" forKey:@"capability"] message:cwdError]));
+    if (cwd == nil)
+        return PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_WORKING_DIRECTORY_INVALID", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION,
+            (cwdError != nil ? cwdError : @"run_command working_directory must be an existing directory inside the workspace."));
+    workspace = PCContainedRealPath([_workspace rootPath]);
+    cwd = PCContainedRealPath(cwd);
+    if (workspace == nil || cwd == nil)
+        return PCRefusalEnvironment(@"WORKSPACE", @"WORKSPACE_READ_UNAVAILABLE", PC_DISP_CAPABILITY_ADMISSIBILITY, @"The workspace location could not be resolved.", nil);
+    {
+        NSString *problem = PCContainedWorkspaceProblem(workspace);
+        if (problem != nil)
+            return PCRefusalEnvironment(@"COMMAND_POLICY", @"COMMAND_TARGET_NOT_GRANTABLE", PC_DISP_CAPABILITY_ADMISSIBILITY,
+                [NSString stringWithFormat:@"Commands that change files run only in a specific project workspace; this workspace (%@) %@. Open a specific project folder as the workspace.", workspace, problem], nil);
+    }
+
+    /* Targets outside the workspace.  The gateway has already applied the tier, using this same classification (High yes, Medium the
+     * user's answer for this call, Low no); this is the execution-edge recheck. */
+    {
+        NSDictionary *targetRefusal = nil;
+        NSArray *external = [self externalCommandTargetsForArguments:arguments refusal:&targetRefusal];
+        if (external == nil) return targetRefusal;
+        [grantedTargets addObjectsFromArray:external];
+    }
+    requestedTargetCount = [grantedTargets count];   /* this call's own target_paths, before High adds remembered grants */
+    if ([grantedTargets count] > 0U && _agentCommandScope < 2)
+        return PCRefusalEnvironment(@"SESSION", @"COMMAND_TARGET_NOT_APPROVED", PC_DISP_CAPABILITY_ADMISSIBILITY,
+            @"This command names target_paths outside the workspace, which were not approved for this call.", nil);
+    if (_agentCommandScope == 2) {   /* Medium: only the locations the user was shown and approved */
+        e = [grantedTargets objectEnumerator];
+        while ((item = [e nextObject]) != nil) if (![_approvedCommandTargets containsObject:item])
+            return PCRefusalEnvironment(@"SESSION", @"COMMAND_TARGET_NOT_APPROVED", PC_DISP_CAPABILITY_ADMISSIBILITY,
+                [NSString stringWithFormat:@"%@ was not among the locations the user approved for this command.", item], nil);
+    }
+    if (_agentCommandScope >= 3) {   /* High: a granted location stays granted for the rest of this task */
+        if (_rememberedCommandTargets == nil) _rememberedCommandTargets = [[NSMutableArray alloc] init];
+        e = [grantedTargets objectEnumerator];
+        while ((item = [e nextObject]) != nil) if (![_rememberedCommandTargets containsObject:item]) [_rememberedCommandTargets addObject:item];
+        e = [_rememberedCommandTargets objectEnumerator];
+        while ((item = [e nextObject]) != nil) if (![grantedTargets containsObject:item]) [grantedTargets addObject:item];
+    }
+
+    /* The executable: a bare name from the system and developer tool folders, a workspace-relative path (a program Pantheon built), or
+     * an absolute path.  It runs contained wherever it lives. */
+    if ([requested hasPrefix:@"/"]) executable = PCContainedRealPath(requested);
+    else if ([requested rangeOfString:@"/"].location != NSNotFound) executable = PCContainedRealPath([cwd stringByAppendingPathComponent:requested]);
+    else {
+        e = [PCToolchainRoots() objectEnumerator];
+        while (executable == nil && (item = [e nextObject]) != nil) {
+            NSString *candidate = [item stringByAppendingPathComponent:requested];
+            if (stat([candidate fileSystemRepresentation], &st) == 0 && S_ISREG(st.st_mode)) executable = PCContainedRealPath(candidate);
+        }
+    }
+    {
+        int statError = 0;
+        BOOL usable = (executable != nil && stat([executable fileSystemRepresentation], &st) == 0 && S_ISREG(st.st_mode) &&
+                       [[NSFileManager defaultManager] isExecutableFileAtPath:executable]);
+        if (executable != nil && !usable && stat([executable fileSystemRepresentation], &st) != 0) statError = errno;
+        if (!usable) {
+            NSDictionary *unavailable = PCToolchainUnavailable(requested, [_workspace rootPath]);   /* as the read-only branch */
+            if (unavailable != nil) return unavailable;
+            if (statError != 0 && statError != ENOENT && statError != ENOTDIR)
+                return PCRefusalEnvironment(@"COMMAND_POLICY", @"COMMAND_LAUNCH_FAILED", PC_DISP_CAPABILITY_ADMISSIBILITY,
+                    [NSString stringWithFormat:@"%@ could not be examined (%s).", executable, strerror(statError)], nil);
+        }
+        if (!usable) executable = nil;
+    }
+    if (executable == nil)
+        return PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_EXECUTABLE_UNRESOLVED", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION,
+            [NSString stringWithFormat:@"'%@' does not resolve to an executable file. Use a tool name from /usr/bin, /bin, /usr/sbin, /sbin or /Developer/usr/bin, a workspace-relative path, or an absolute path; run scripts as /bin/sh with the script as an argument.", requested]);
+    name = [[executable lastPathComponent] lowercaseString];
+    hardDeny = [NSArray arrayWithObjects:@"sudo", @"su", @"login", @"launchctl", @"reboot", @"shutdown", @"halt", @"diskutil", @"kill", @"killall", @"osascript", nil];
+    if ([hardDeny containsObject:name])
+        return PCRefusalModel(@"COMMAND_POLICY", @"COMMAND_HARD_DENY", PC_PROV_MODEL_INPUT, PC_DISP_MODEL_OBLIGATION,
+            @"That command is outside Pantheon Code's boundary at every authority level (administrator rights, system control, other processes or applications).");
+
+    /* 20 Dec (owner): Mac OS X never starts a setuid or setgid program inside a sandbox (/bin/ps is setuid root on Leopard).  Such a
+     * program that the read-only inspection policy admits (in practice ps, for local process inspection) runs as it does at Low:
+     * through the same runner and policy, uncontained, read-only, with no target locations.  Any other is refused before launch with
+     * the cause, so a refusal is never mistaken for an observation of the system. */
+    if ((st.st_mode & (S_ISUID | S_ISGID)) != 0) {
+        PCCommandPolicy *policy = [[[PCCommandPolicy alloc] initWithWorkspaceRoot:[_workspace rootPath]] autorelease];
+        NSDictionary *decision = [policy decisionForExecutable:executable arguments:(commandArguments != nil ? commandArguments : [NSArray array])
+                                              currentDirectory:cwd];
+        BOOL admitted = ([[decision objectForKey:@"allowed"] respondsToSelector:@selector(boolValue)] && [[decision objectForKey:@"allowed"] boolValue]);
+        NSString *reason;
+        /* Only this call's own target_paths matter: a location remembered from an earlier High call grants writing, which this
+         * read-only route never uses, and must not stop a later process listing. */
+        if (admitted && requestedTargetCount == 0U)
+            return [_commandRunner runAgentExecutable:executable arguments:(commandArguments != nil ? commandArguments : [NSArray array])
+                                     currentDirectory:cwd callContext:_testExecutionCallContext];
+        if (!admitted)
+            reason = [NSString stringWithFormat:@"The read-only inspection policy did not admit it: %@",
+                      ([[decision objectForKey:@"message"] isKindOfClass:[NSString class]] ? [decision objectForKey:@"message"] : @"not on the read-only list.")];
+        else
+            reason = @"It names target_paths; read-only inspection takes none. Call it again without target_paths.";
+        return PCRefusalEnvironment(@"COMMAND_POLICY", @"COMMAND_LAUNCH_FAILED", PC_DISP_CAPABILITY_ADMISSIBILITY,
+            [NSString stringWithFormat:@"%@ was not run. It is a setuid or setgid program, which Mac OS X does not start inside Pantheon's "
+             "containment, so it can run only as read-only inspection outside containment. %@ This refusal says nothing about the system "
+             "or the investigation's target.", executable, reason],
+            [NSDictionary dictionaryWithObjectsAndKeys:@"SETUID_PROGRAM_NOT_STARTED_IN_CONTAINMENT", @"sandbox_refusal",
+                (admitted ? @"TARGET_PATHS_NAMED" : ([[decision objectForKey:@"code"] isKindOfClass:[NSString class]] ? [decision objectForKey:@"code"] : @"NOT_ADMITTED")), @"read_only_route_refused_because",
+                [NSNumber numberWithBool:NO], @"is_evidence_about_target", nil]);
+    }
+
+    roots = [NSMutableArray arrayWithObject:workspace];
+    e = [PCContainedTemporaryRoots() objectEnumerator];
+    while ((item = [e nextObject]) != nil) if (![roots containsObject:item]) [roots addObject:item];
+    [roots addObjectsFromArray:grantedTargets];
+    argv = [NSMutableArray arrayWithObject:executable];
+    if (commandArguments != nil) [argv addObjectsFromArray:commandArguments];
+    words = [NSMutableArray arrayWithObject:requested];
+    if (commandArguments != nil) [words addObjectsFromArray:commandArguments];
+    return [self runContainedArguments:argv inDirectory:cwd writableRoots:roots displayText:[words componentsJoinedByString:@" "]];
+}
+
+static NSString *PCContainedHostHardwareModel(void)
+{
+    char model[256]; size_t length = sizeof(model);
+    if (sysctlbyname("hw.model", model, &length, NULL, 0) != 0 || length == 0U) return nil;
+    model[sizeof(model) - 1U] = '\0';
+    return [NSString stringWithUTF8String:model];
+}
+
+- (NSDictionary *)prepareAcquisitionPacketOnThisMacInFolder:(NSString *)relativeFolder reason:(NSString **)reason
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *folder, *cwdError = nil, *runMe, *workspace, *why = nil;
+    PCWorkspaceReadCause cause = PCWorkspaceReadUnknown;
+    NSDictionary *packet, *identity, *host;
+    NSString *hostVersion, *hostBuild, *hostArchitecture, *hostModel;
+    struct stat st;
+    if (reason != NULL) *reason = nil;
+    if (![relativeFolder isKindOfClass:[NSString class]] || ![relativeFolder hasPrefix:@"99-Working/AcquisitionPackets/"] ||
+        [[relativeFolder pathComponents] containsObject:@".."]) why = @"the acquisition folder is not a workspace packet folder";
+    folder = (why == nil ? [self canonicalWorkspaceDirectoryForRelativePath:relativeFolder error:&cwdError cause:&cause] : nil);
+    if (why == nil && folder == nil) why = (cwdError != nil ? cwdError : @"the packet folder is unavailable");
+    runMe = (folder != nil ? [folder stringByAppendingPathComponent:@"RUN ME.command"] : nil);
+    if (why == nil && (lstat([runMe fileSystemRepresentation], &st) != 0 || !S_ISREG(st.st_mode))) why = @"the packet has no RUN ME.command";
+    if (why == nil) {
+        /* Every exported packet ships an empty Results skeleton (Results/OPERATION-LOGS); RUN ME treats Results as used only when it
+         * holds a file, and so does this. */
+        NSDirectoryEnumerator *walk = [fm enumeratorAtPath:[folder stringByAppendingPathComponent:@"Results"]];
+        NSString *entry;
+        while (why == nil && (entry = [walk nextObject]) != nil)
+            if (![[[walk fileAttributes] fileType] isEqualToString:NSFileTypeDirectory]) why = @"the packet has already been run (its Results folder holds results)";
+    }
+    packet = (why == nil ? [NSDictionary dictionaryWithContentsOfFile:[folder stringByAppendingPathComponent:@"PACKET.plist"]] : nil);
+    identity = ([packet isKindOfClass:[NSDictionary class]] ? [packet objectForKey:@"expectedTargetIdentity"] : nil);
+    if (why == nil && ![identity isKindOfClass:[NSDictionary class]]) why = @"the packet records no target identity";
+    if (why == nil) {
+        NSArray *keys = [NSArray arrayWithObjects:@"productVersion", @"buildVersion", @"architecture", @"hardwareModel", nil];
+        NSEnumerator *e = [keys objectEnumerator]; NSString *key;
+        host = [NSDictionary dictionaryWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"];
+        hostVersion = [host objectForKey:@"ProductVersion"]; hostBuild = [host objectForKey:@"ProductBuildVersion"];
+        hostArchitecture = [NSString stringWithUTF8String:PCEHostArchitectureName()]; hostModel = PCContainedHostHardwareModel();
+        while (why == nil && (key = [e nextObject]) != nil) {
+            NSString *expected = [identity objectForKey:key];
+            NSString *actual = ([key isEqual:@"productVersion"] ? hostVersion : ([key isEqual:@"buildVersion"] ? hostBuild : ([key isEqual:@"architecture"] ? hostArchitecture : hostModel)));
+            if (![expected isKindOfClass:[NSString class]] || [expected length] == 0U)
+                why = [NSString stringWithFormat:@"the packet does not record the target's %@, so it cannot be shown to be for this Mac", key];
+            else if (![actual isKindOfClass:[NSString class]] || [expected caseInsensitiveCompare:actual] != NSOrderedSame)
+                why = [NSString stringWithFormat:@"the packet is for another machine (its %@ is %@; this Mac's is %@)", key, expected, (actual != nil ? actual : @"unknown")];
+        }
+    }
+    workspace = (why == nil ? PCContainedRealPath([_workspace rootPath]) : nil);
+    if (why == nil && workspace == nil) why = @"the workspace location could not be resolved";
+    if (why == nil && (why = PCContainedWorkspaceProblem(workspace)) != nil) why = [NSString stringWithFormat:@"the workspace %@", why];
+    if (why == nil && (why = [self containmentProblem]) != nil) why = [NSString stringWithFormat:@"containment is not established (%@)", why];
+    if (why == nil && (why = PCContainedProbeFor(YES)) != nil)
+        why = [NSString stringWithFormat:@"on this Mac a contained packet cannot observe and stop its own processes (%@), so its results could be wrong", why];
+    if (why != nil) { if (reason != NULL) *reason = why; return nil; }
+    {
+        NSMutableArray *roots = [NSMutableArray arrayWithObject:workspace];
+        NSEnumerator *e = [PCContainedTemporaryRoots() objectEnumerator]; id item;
+        while ((item = [e nextObject]) != nil) if (![roots containsObject:item]) [roots addObject:item];
+        return [NSDictionary dictionaryWithObjectsAndKeys:[NSArray arrayWithObjects:@"/bin/sh", runMe, nil], @"argv", PCContainedRealPath(folder), @"cwd", roots, @"roots",
+            [NSString stringWithFormat:@"/bin/sh '%@/RUN ME.command'   (High authority: acquisition run on this Mac by Pantheon)", relativeFolder], @"display", nil];
+    }
+}
+
+- (NSDictionary *)runPreparedAcquisitionPacket:(NSDictionary *)plan
+{
+    if (![plan isKindOfClass:[NSDictionary class]]) return nil;
+    return [self runContainedArguments:[plan objectForKey:@"argv"] inDirectory:[plan objectForKey:@"cwd"] writableRoots:[plan objectForKey:@"roots"]
+                           displayText:[plan objectForKey:@"display"] forAcquisitionPacket:YES];
+}
+
 /* LT (B1-006, A5): the executor never outlives its run, so its owners keep the run's Stop latched: a build or command admitted
  * before the Stop but not yet started is cancelled too (the owners used to clear a not-yet-started cancellation at reservation). */
 - (void)cancelActiveBuild
@@ -4930,6 +5522,9 @@ static NSDictionary *PCToolResultWithScientificCommit(NSDictionary *result, NSDi
 {
     PCBinaryLabClearStoppedOwner(self);
     [_activeWebRequestToken release];
+    [_containmentProbeDetail release];
+    [_rememberedCommandTargets release];
+    [_approvedCommandTargets release];
     [_environmentInspector release];
     [_deliverableProjection release];
     [_openPatchDeliverableIdentifiers release];

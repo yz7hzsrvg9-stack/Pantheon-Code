@@ -86,6 +86,8 @@
 @optional
 /* S6: the Ask-mode web-research approval for ONE call (YES = admitted).  Absent = admitted (no Ask setting). */
 - (BOOL)gatewayWebResearchApprovedForToolNamed:(NSString *)toolName arguments:(NSDictionary *)arguments;
+/* Authority tiers (19 Dec 2026): the target veto for ONE run_command call naming target_paths (YES = admitted).  Absent = admitted. */
+- (BOOL)gatewayCommandTargetApprovedForToolNamed:(NSString *)toolName arguments:(NSDictionary *)arguments;
 /* S6: the owner-side post-step of an executed result (the build checkpoint).  Returns the (possibly decorated) result; never nil for a non-nil input. */
 - (NSDictionary *)gatewayDecorateExecutedResult:(NSDictionary *)executed toolName:(NSString *)toolName;
 - (void)gatewayNote:(NSString *)line;

@@ -26,6 +26,7 @@
 
 - (NSUInteger)numberOfChildren;
 - (NSString *)childrenLoadError;
+- (BOOL)childrenLoaded;   /* whether this directory has been listed since it was last invalidated */
 - (PCProjectNode *)childAtIndex:(NSUInteger)index;
 - (void)invalidateChildrenRecursively;
 - (NSComparisonResult)compareForNavigator:(PCProjectNode *)other;

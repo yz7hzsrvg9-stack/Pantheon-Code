@@ -39,7 +39,7 @@ enum PharosCompletion {
               let coverage = saved["import_coverage"] as? String, ["unknown", "unresolved"].contains(coverage),
               let functions = req["functions"] as? [[String: Any]], !functions.isEmpty,
               let done = saved["completed"] as? [[String: Any]], done.count <= functions.count,
-              fileType > 0 else { throw Invalid.checkpoint }
+              (fileType > 0 || (req["profile_id"] as? String).flatMap(PharosPEF.Architecture.from(profile:)) != nil) else { throw Invalid.checkpoint }
         for (index, row) in done.enumerated() {
             guard let actual = row["function_request_id"] as? String,
                   let wanted = functions[index]["function_request_id"] as? String, same(actual, wanted),

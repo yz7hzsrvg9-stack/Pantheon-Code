@@ -11,6 +11,8 @@ NSString * const PCAICustomBaseURLDefaultsKey = @"PantheonCodeCustomBaseURL";
 NSString * const PCAICustomModelDefaultsKey = @"PantheonCodeCustomModel";
 NSString * const PCAICustomProtocolDefaultsKey = @"PantheonCodeCustomAPIProtocol";
 
+NSString * const PCAIAnthropicWorkspaceIDDefaultsKey = @"PantheonCodeAnthropicWorkspaceID";
+
 NSString * const PCAIProtocolChatCompletions = @"chat_completions";
 NSString * const PCAIProtocolResponses = @"responses";
 
@@ -142,6 +144,52 @@ NSString * const PCAICaptureProviderRequestsDefaultsKey = @"PantheonCodeCaptureP
     if ([canonical isEqualToString:PCAIProviderLocaiLabs]) return PCAIKeychainServiceLocaiLabs;
     if ([canonical isEqualToString:PCAIProviderOpenAI]) return PCAIKeychainServiceOpenAI;
     return PCAIKeychainServiceCustom;
+}
+
++ (BOOL)providerAcceptsWorkspaceID:(NSString *)provider
+{
+    return [PCCanonicalProviderName(provider) isEqualToString:PCAIProviderAnthropic];
+}
+
+/* An identifier is visible ASCII; anything else (a space or line break picked up by a paste) is left out, so the value is always
+ * safe in a header. */
++ (NSString *)normalizedWorkspaceID:(NSString *)value
+{
+    NSMutableString *clean = [NSMutableString string];
+    NSUInteger i, count = [value length];
+    for (i = 0; i < count; i++) {
+        unichar c = [value characterAtIndex:i];
+        if (c > 0x20 && c < 0x7F) [clean appendFormat:@"%C", c];
+    }
+    return clean;
+}
+
++ (NSString *)workspaceIDForProvider:(NSString *)provider
+{
+    if (![self providerAcceptsWorkspaceID:provider]) return @"";
+    return [self normalizedWorkspaceID:[[NSUserDefaults standardUserDefaults] stringForKey:PCAIAnthropicWorkspaceIDDefaultsKey]];
+}
+
++ (void)setWorkspaceID:(NSString *)value forProvider:(NSString *)provider
+{
+    NSString *clean = [self normalizedWorkspaceID:value];
+    if (![self providerAcceptsWorkspaceID:provider]) return;
+    if ([clean length] == 0U) [[NSUserDefaults standardUserDefaults] removeObjectForKey:PCAIAnthropicWorkspaceIDDefaultsKey];
+    else [[NSUserDefaults standardUserDefaults] setObject:clean forKey:PCAIAnthropicWorkspaceIDDefaultsKey];
+}
+
++ (NSDictionary *)requestHeadersForProvider:(NSString *)provider workspaceID:(NSString *)value
+{
+    NSString *clean = [self normalizedWorkspaceID:value];
+    if (![self providerAcceptsWorkspaceID:provider] || [clean length] == 0U) return [NSDictionary dictionary];
+    return [NSDictionary dictionaryWithObject:clean forKey:@"anthropic-workspace-id"];
+}
+
++ (NSDictionary *)modelListHeadersForProvider:(NSString *)provider workspaceID:(NSString *)value
+{
+    NSMutableDictionary *headers = [NSMutableDictionary dictionaryWithDictionary:[self requestHeadersForProvider:provider workspaceID:value]];
+    if ([PCCanonicalProviderName(provider) isEqualToString:PCAIProviderAnthropic]) [headers setObject:@"2023-06-01" forKey:@"anthropic-version"];
+    return headers;
 }
 
 + (NSString *)selectedProtocol

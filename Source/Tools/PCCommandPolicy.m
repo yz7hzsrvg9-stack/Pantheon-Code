@@ -212,6 +212,7 @@ static BOOL PCCommandFileArgumentCompiles(NSString *argument)
             @"diff", @"cmp", @"arch", @"uname", @"sw_vers",
             @"which",
             @"c++filt",   /* IR1 T-14: pure symbol demangler (reads its arguments or stdin, writes stdout only) */
+            @"ps",        /* 20 Dec (owner): read-only local process inspection at every authority level; reads the process table only */
             nil];
     }
 

@@ -258,21 +258,29 @@ static BOOL PCCommandConfirmRetainedAudit(NSDictionary *predecessor, NSDictionar
     BOOL running = NO;
     @synchronized(self) {
         NSDictionary *record=[_unresolvedCommandOutcomes objectForKey:_settlementIdentifier];
-        if (!_runReserved && _activeLauncher!=nil && [[record objectForKey:@"launched"] boolValue] &&
+        BOOL clean=(_activeLauncher!=nil && [[record objectForKey:@"launched"] boolValue] &&
             [[record objectForKey:@"process_group_residual"] boolValue] &&
             [[record objectForKey:@"wait_status_lost"] isKindOfClass:[NSNumber class]] && ![[record objectForKey:@"wait_status_lost"] boolValue] &&
             [[record objectForKey:@"termination_failed"] isKindOfClass:[NSNumber class]] && ![[record objectForKey:@"termination_failed"] boolValue] &&
             [[record objectForKey:@"pipes_abandoned_after_leader_exit"] isKindOfClass:[NSNumber class]] && ![[record objectForKey:@"pipes_abandoned_after_leader_exit"] boolValue] &&
             ![[record objectForKey:@"observer_exception"] boolValue] && [[record objectForKey:@"command_history_persisted"] boolValue] &&
             [[record objectForKey:@"stdout_log_complete"] boolValue] && [[record objectForKey:@"stderr_log_complete"] boolValue] &&
-            [[record objectForKey:@"combined_log_complete"] boolValue] && [_activeLauncher ownedProcessGroupState]==0) {
+            [[record objectForKey:@"combined_log_complete"] boolValue]);
+        /* Incomplete operations (20 Dec 2026): what the run's record says (a lost wait status, abandoned pipes, incomplete
+         * logs) is its historical outcome, kept as such; only a process still present holds the runner.  Custody is released
+         * once its launcher has finished and its owned group is empty, as SETTLED when the record is clean, otherwise as
+         * RELEASED_INCOMPLETE (the outcome stays unknown). */
+        BOOL auditOnly=(record==nil && _settlementIdentifier!=nil && _activeLauncher==nil &&   /* finished; only its audit unconfirmed */
+            ([_unconfirmedClaimPins objectForKey:_settlementIdentifier]!=nil || [_unconfirmedFinalAudits objectForKey:_settlementIdentifier]!=nil));
+        if (!_runReserved && (record!=nil || clean || auditOnly) &&
+            (_activeLauncher==nil || (![_activeLauncher isRunning] && [_activeLauncher ownedProcessGroupState]==0))) {
             [[self retain] autorelease];
             [_activeLauncher release]; _activeLauncher=nil;
             [_unresolvedCommandOutcomes removeObjectForKey:_settlementIdentifier];
             [_unconfirmedFinalAudits removeObjectForKey:_settlementIdentifier];
             [_unconfirmedClaimPins removeObjectForKey:_settlementIdentifier];
-            [_settlementState release]; _settlementState=[@"SETTLED" copy];
-            [_settlementDetail release]; _settlementDetail=nil;
+            if (clean) { [_settlementState release]; _settlementState=[@"SETTLED" copy]; [_settlementDetail release]; _settlementDetail=nil; }
+            else { [_settlementState release]; _settlementState=[@"RELEASED_INCOMPLETE" copy]; }
             @synchronized([PCCommandRunner class]) { [PCCommandMaterialOwners removeObjectForKey:_settlementIdentifier]; }
         }
         running = (_runReserved || _activeLauncher != nil);
@@ -287,7 +295,7 @@ static BOOL PCCommandConfirmRetainedAudit(NSDictionary *predecessor, NSDictionar
     @synchronized(self) {
         (void)[self isRunning];
         settled=(!_runReserved && _activeLauncher==nil && _activeClaimPin==nil && !_prePinOutcomeUncertain &&
-            [_unconfirmedClaimPins count]==0U && [_unresolvedCommandOutcomes count]==0U && [_settlementState isEqual:@"SETTLED"]);
+            [_unconfirmedClaimPins count]==0U && [_unresolvedCommandOutcomes count]==0U && ([_settlementState isEqual:@"SETTLED"] || [_settlementState isEqual:@"RELEASED_INCOMPLETE"]));
     }
     return settled;
 }
@@ -519,7 +527,9 @@ static BOOL PCCommandConfirmRetainedAudit(NSDictionary *predecessor, NSDictionar
     }
     if (identifier == nil) {
         [cwd release]; cwd=nil;
-        @synchronized(self) { _prePinOutcomeUncertain=YES; [_settlementState release]; _settlementState=[@"UNKNOWN" copy]; [_settlementDetail release]; _settlementDetail=[@"COMMAND_IDENTITY_RESERVATION_FAILED" copy]; }
+        /* Incomplete operations (20 Dec 2026): nothing was launched; the failed reservation is the recorded outcome and does
+         * not hold the runner (a later command reserves a new identifier). */
+        @synchronized(self) { [_settlementState release]; _settlementState=[@"RELEASED_INCOMPLETE" copy]; [_settlementDetail release]; _settlementDetail=[@"COMMAND_IDENTITY_RESERVATION_FAILED" copy]; }
         ownerFinished=YES;
         return PCRefusalWithExtras(PCRefusalHostWithMutation(@"COMMAND_POLICY",
             @"COMMAND_IDENTITY_RESERVATION_FAILED", @"COMMAND_IDENTIFIER_RESERVED",
@@ -892,7 +902,14 @@ static BOOL PCCommandConfirmRetainedAudit(NSDictionary *predecessor, NSDictionar
             @"COMMAND_PROCESS_SETTLED",[NSDictionary dictionaryWithObjectsAndKeys:identifier,@"command_identifier",
                 [NSNumber numberWithBool:waitStatusLost],@"wait_status_lost",
                 [NSNumber numberWithBool:[[processResult objectForKey:@"termination_failed"] boolValue]],@"termination_failed",
-                ([processResult objectForKey:@"process_tree_terminated"] ?: [NSNull null]),@"process_tree_terminated",nil],
+                ([processResult objectForKey:@"process_tree_terminated"] ?: [NSNull null]),@"process_tree_terminated",
+                /* Step 1 (20-12): the launcher facts that decide whether late settlement can ever succeed, so the diagnostic shows
+                 * why the command stays held (a residual group, capture pipes abandoned after the leader exited, incomplete logs). */
+                ([processResult objectForKey:@"process_group_residual"] ?: [NSNull null]),@"process_group_residual",
+                ([processResult objectForKey:@"pipes_abandoned_after_leader_exit"] ?: [NSNull null]),@"pipes_abandoned_after_leader_exit",
+                ([processResult objectForKey:@"stdout_log_complete"] ?: [NSNull null]),@"stdout_log_complete",
+                ([processResult objectForKey:@"stderr_log_complete"] ?: [NSNull null]),@"stderr_log_complete",
+                ([processResult objectForKey:@"combined_log_complete"] ?: [NSNull null]),@"combined_log_complete",nil],
             PC_MUT_UNKNOWN,nil,@"The launched command's process settlement could not be established."),returnValue);
     }
     if ([origin isEqual:@"agent"] && launched && processKnown && !completeRawLogsRetained &&
@@ -996,6 +1013,15 @@ static BOOL PCCommandConfirmRetainedAudit(NSDictionary *predecessor, NSDictionar
     NSMutableArray *parts = [NSMutableArray arrayWithObject:(executable != nil ? executable : @"")];
     if (arguments != nil) [parts addObjectsFromArray:arguments];
     return [self runExecutable:executable arguments:arguments currentDirectory:currentDirectory origin:@"agent" displayText:[parts componentsJoinedByString:@" "] applyPolicy:YES callContext:callContext];
+}
+
+- (NSDictionary *)runContainedAgentExecutable:(NSString *)executable arguments:(NSArray *)arguments
+                             currentDirectory:(NSString *)currentDirectory displayText:(NSString *)displayText
+                                  callContext:(NSDictionary *)callContext
+{
+    if (_ownerPID!=(long)getpid()) return nil;
+    return [self runExecutable:executable arguments:arguments currentDirectory:currentDirectory origin:@"agent"
+                   displayText:(displayText != nil ? displayText : executable) applyPolicy:NO callContext:callContext];
 }
 
 - (NSDictionary *)runProjectTestExecutable:(NSString *)executable arguments:(NSArray *)arguments currentDirectory:(NSString *)currentDirectory

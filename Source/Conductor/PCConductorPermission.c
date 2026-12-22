@@ -40,9 +40,15 @@ const char *pc_perm_class_name(int cls)
 int pc_perm_grants(pc_perm_mode m, int cls)
 {
     if (cls < 0 || cls >= (int)PC_PCLASS_COUNT || m == PC_PERM_UNSET) return 0;
-    if (cls == (int)PC_PCLASS_OBSERVE_RUNTIME || cls == (int)PC_PCLASS_WEB_RESEARCH) return 1;
-    if (m == PC_PERM_HIGH) return 1;
-    if (m == PC_PERM_MEDIUM) return cls != (int)PC_PCLASS_DEBUG && cls != (int)PC_PCLASS_BINARY_LAB;
+    /* Authority tiers (owner decision, 19 Dec 2026).  Investigation is granted in every tier: observation, web research, the
+     * Binary Lab, the debugger and run_command (whose Low form is the read-only allowlist; see PCToolExecutor's command scope). */
+    if (cls == (int)PC_PCLASS_OBSERVE_RUNTIME || cls == (int)PC_PCLASS_WEB_RESEARCH || cls == (int)PC_PCLASS_BINARY_LAB ||
+        cls == (int)PC_PCLASS_DEBUG || cls == (int)PC_PCLASS_COMMAND) return 1;
+    /* High and Medium develop: edit, build, test and runtime actions.  Medium's veto is per call, on a command that names
+     * target_paths outside the workspace (the conductor's gatewayCommandTargetApprovedForToolNamed:arguments:). */
+    if (m == PC_PERM_HIGH || m == PC_PERM_MEDIUM) return 1;
+    /* Low is investigative: it recommends and explains changes but cannot implement them.  It is never offered an approval
+     * to do so; the user raises the authority setting to proceed. */
     return 0;
 }
 

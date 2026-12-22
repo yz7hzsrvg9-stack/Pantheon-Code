@@ -386,6 +386,10 @@ static BOOL PCRemoteObserverSendAll(int socketDescriptor, NSData *data)
 - (NSString *)safeInterventionDirectoryForRelativePath:(NSString *)relativePath;
 - (void)runAgentOperation:(NSDictionary *)context;
 - (void)enqueuePendingCloseRetry;
+- (void)w60StopHeldClose;
+- (void)w60RequestCloseRetryWhenIdle;
+- (void)w60ServiceCloseRetry;
+- (void)w60CancelCloseRetryRequest;
 - (void)setAgentControlsForRunningTask;                        /* RC582 R10 */
 - (void)restoreAgentControlsAfterOperation;
 - (void)submitAgentMessageToRunningTask;                       /* RC582 R10 */
@@ -456,6 +460,9 @@ static BOOL PCRemoteObserverSendAll(int socketDescriptor, NSData *data)
 - (void)beginLiveRunForTask:(NSString *)task;
 - (void)finishLiveRun;
 - (BOOL)appendLiveRunActivity:(NSString *)activity;
+- (void)w61AppendStepNote:(NSString *)note time:(NSDate *)when;
+- (void)w61ReplayInvestigation:(NSString *)lineage;
+- (void)w61ReportRetainedInvestigations;
 - (void)updateRetainedTaskKind;
 - (void)updateRequirementsAvailability;
 - (void)updateAgentAvailability;
@@ -494,10 +501,18 @@ static BOOL PCRemoteObserverSendAll(int socketDescriptor, NSData *data)
 - (IBAction)newInvestigation:(id)sender;
 - (NSMutableArray *)w56RecordedEventsInHistory:(NSString *)history lineage:(NSString *)lineage request:(NSString *)request started:(NSDate *)started lastStepAnswers:(BOOL)lastStep;
 - (NSString *)w56AnswerTextOfDecisionAtPath:(NSString *)path allowCalls:(BOOL)allowCalls;
+- (NSString *)w56AnswerTextOfDecisionAtPath:(NSString *)path allowCalls:(BOOL)allowCalls readable:(BOOL *)readable;
+- (void)w60HeldChangesRefresh;
+- (void)w60CancelHeldChangesRefresh;
 - (NSArray *)w56RemoteRecordedConversation;
 - (void)w56AddInvestigationRecordsToRemoteSnapshot:(NSMutableDictionary *)snapshot;
 - (NSDictionary *)w57RemotePosition;
 - (NSArray *)w57RemoteStory;
+- (NSString *)w58PharosPacketForRequest:(NSString *)request pharos:(BOOL *)pharos;
+- (void)w58PublishIfWaitChanged;
+- (void)w59SendTypedMessageHeld;
+- (void)w59RestoreTypedMessage:(NSString *)typed;
+- (NSString *)w59HeldMessageNotice:(NSString *)error;
 - (void)w42ShowReportedFindings:(NSDictionary *)presentation;
 - (void)resizeComposer;
 - (void)setNewMessageButtonShown:(BOOL)shown;
@@ -552,6 +567,7 @@ static BOOL PCRemoteObserverSendAll(int socketDescriptor, NSData *data)
 - (void)configurePermissionModeControl;
 - (void)conductorPresenterRequestTaskApproval:(NSMutableDictionary *)request;
 - (void)conductorPresenterRequestWebResearchApproval:(NSMutableDictionary *)request;
+- (void)conductorPresenterRequestCommandTargetApproval:(NSMutableDictionary *)request;
 - (void)selectBottomPaneWithIdentifier:(NSString *)identifier;
 - (void)updateProblemsFromBuildResult:(NSDictionary *)result;
 - (void)buildManagerDidPublishResult:(NSNotification *)notification;
@@ -732,48 +748,80 @@ static NSString * const PCW33FindingAttribute=@"PCW33FindingRow";
     BOOL user=[role isEqual:@"You"];
     return [NSDictionary dictionaryWithObjectsAndKeys:PCW33RGB(user?0xE4EDF9U:0xF1F1F2U),@"fill",PCW33RGB(user?0xBACDE8U:0xD9D9DCU),@"edge",PCW33RGB(user?0x1D1D1DU:0x262626U),@"text",PCW33RGB(user?0x55667CU:0x6B6B70U),@"label",nil];
 }
+/* 19 Dec 2026 (Working-stage lag, Astra UI check): the bubbles, findings and live-run boxes are drawn only for the text inside the
+ * dirty rectangle.  Before, every redraw (one per appended activity line) walked every attribute run of the whole conversation and
+ * measured each, so its cost grew with the investigation.  The walk now starts at the first character laid out in the dirty area
+ * (without forcing more layout) and stops after its last; each run is still measured over its FULL extent, so a bubble that starts
+ * above the dirty area is drawn exactly as before.  The area is widened by the 4-point bubble padding. */
+static NSRange PCConversationDirtyCharacters(NSLayoutManager *layout, NSTextContainer *container, NSPoint origin, NSRect dirty, NSUInteger length)
+{
+    NSRect area=NSOffsetRect(NSInsetRect(dirty,0.0,-8.0),-origin.x,-origin.y);
+    NSRange glyphs=[layout glyphRangeForBoundingRectWithoutAdditionalLayout:area inTextContainer:container];
+    NSRange chars=[layout characterRangeForGlyphRange:glyphs actualGlyphRange:NULL];
+    if (chars.location>length) return NSMakeRange(length,0U);
+    if (NSMaxRange(chars)>length) chars.length=length-chars.location;
+    return chars;
+}
+static void PCConversationDrawRun(NSTextView *view, id value, NSRange range, NSRect dirty, int style)
+{
+    NSLayoutManager *layout=[view layoutManager]; NSTextContainer *container=[view textContainer];
+    NSRange glyph; NSRect rect; NSPoint origin;
+    if (value==nil || (style==1 && ![value boolValue])) return;
+    glyph=[layout glyphRangeForCharacterRange:range actualCharacterRange:NULL];
+    rect=[layout boundingRectForGlyphRange:glyph inTextContainer:container]; origin=[view textContainerOrigin];
+    rect=NSOffsetRect(NSInsetRect(rect,0.0,-4.0),origin.x,origin.y); rect.origin.x=origin.x+4.0; rect.size.width=MAX(20.0,[container containerSize].width-8.0);
+    if (!NSIntersectsRect(rect,dirty)) return;
+    if (style==0) {
+        NSDictionary *palette=[PCConversationTextView w33PaletteForRole:value];
+        NSBezierPath *bubble=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rect,0.5,0.5) xRadius:6.0 yRadius:6.0];
+        [[palette objectForKey:@"fill"] setFill]; [bubble fill];
+        [[palette objectForKey:@"edge"] setStroke]; [bubble setLineWidth:1.0]; [bubble stroke];
+    } else if (style==1) {
+        NSBezierPath *box=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rect,0.5,0.5) xRadius:6.0 yRadius:6.0]; [PCW33RGB(0xF3F9F3U) setFill]; [box fill]; [PCW33RGB(0x5F9A68U) setStroke]; [box setLineWidth:1.0]; [box stroke];
+    } else {
+        NSBezierPath *box=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rect,0.5,0.5) xRadius:6.0 yRadius:6.0];
+        [NSGraphicsContext saveGraphicsState]; [box addClip]; NSGradient *gradient=[[[NSGradient alloc] initWithStartingColor:PCW33RGB(0xE2E4E7U) endingColor:PCW33RGB(0xD3D6DAU)] autorelease]; [gradient drawInRect:rect angle:270.0]; [NSGraphicsContext restoreGraphicsState];
+        [PCW33RGB(0x8C9199U) setStroke]; [box setLineWidth:1.0]; [box stroke];
+    }
+}
+static void PCConversationDrawRuns(NSTextView *view, NSString *attribute, NSRange window, NSRect dirty, int style)
+{
+    NSTextStorage *storage=[view textStorage]; NSUInteger length=[storage length], index=window.location, drawnFrom=length, drawnTo=0U;
+    NSRange range, last; id value;
+    if (length==0U) return;
+    /* 1. the runs touching the dirty window, each over its full extent */
+    while (window.length>0U && index<NSMaxRange(window) && index<length) {
+        /* 20 Dec (Astra): an absent decoration is stepped over run by run inside the window; only a present one is measured
+         * over its full extent.  Asking for the longest range of an absent attribute walked the whole conversation. */
+        value=[storage attribute:attribute atIndex:index effectiveRange:&range];
+        if (range.length==0U) break;
+        if (value==nil || (style==1 && ![value boolValue])) { index=NSMaxRange(range); continue; }
+        value=[storage attribute:attribute atIndex:index longestEffectiveRange:&range inRange:NSMakeRange(0U,length)];
+        if (range.length==0U) break;
+        if (range.location<drawnFrom) drawnFrom=range.location;
+        drawnTo=NSMaxRange(range);
+        PCConversationDrawRun(view,value,range,dirty,style);
+        index=NSMaxRange(range);
+    }
+    /* 2. the conversation's last run, unless step 1 drew it: its trailing newline lies on the extra line fragment, which the
+     *    bounding-rect glyph query never returns, yet its bubble covers it (Astra round 3, N4). */
+    value=[storage attribute:attribute atIndex:length-1U effectiveRange:NULL];   /* absent: nothing to draw, and no whole-conversation walk */
+    if (value==nil || (style==1 && ![value boolValue])) return;
+    /* 20 Dec (Astra r2): measuring the last run lays out everything before it.  Text not yet laid out cannot be in the
+     * area being drawn (contiguous layout), so the trailing-newline case (N4) only arises once layout reaches the end. */
+    if ([[view layoutManager] firstUnlaidCharacterIndex]<length) return;
+    value=[storage attribute:attribute atIndex:length-1U longestEffectiveRange:&last inRange:NSMakeRange(0U,length)];
+    if (last.length>0U && !(drawnTo>drawnFrom && last.location>=drawnFrom && NSMaxRange(last)<=drawnTo))
+        PCConversationDrawRun(view,value,last,dirty,style);
+}
 - (void)drawRect:(NSRect)dirty
 {
-    NSTextStorage *storage=[self textStorage]; NSUInteger length=[storage length], index=0;
-    NSLayoutManager *layout=[self layoutManager]; NSTextContainer *container=[self textContainer];
-    while (index<length) {
-        NSRange range; id role=[storage attribute:PCConversationRoleAttribute atIndex:index longestEffectiveRange:&range inRange:NSMakeRange(index,length-index)];
-        if (role!=nil && range.length>0U) {
-            NSRange glyph=[layout glyphRangeForCharacterRange:range actualCharacterRange:NULL];
-            NSRect rect=[layout boundingRectForGlyphRange:glyph inTextContainer:container]; NSPoint origin=[self textContainerOrigin];
-            rect=NSOffsetRect(NSInsetRect(rect,0.0,-4.0),origin.x,origin.y); rect.origin.x=origin.x+4.0; rect.size.width=MAX(20.0,[container containerSize].width-8.0);
-            if (NSIntersectsRect(rect,dirty)) {
-                NSDictionary *palette=[[self class] w33PaletteForRole:role];
-                NSBezierPath *bubble=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rect,0.5,0.5) xRadius:6.0 yRadius:6.0];
-                [[palette objectForKey:@"fill"] setFill]; [bubble fill];
-                [[palette objectForKey:@"edge"] setStroke]; [bubble setLineWidth:1.0]; [bubble stroke];
-            }
-        }
-        if (range.length==0U) break; index=NSMaxRange(range);
-    }
-    index=0U;
-    while (index<length) {
-        NSRange range; id finding=[storage attribute:PCW33FindingAttribute atIndex:index longestEffectiveRange:&range inRange:NSMakeRange(index,length-index)];
-        if ([finding boolValue] && range.length>0U) {
-            NSRange glyph=[layout glyphRangeForCharacterRange:range actualCharacterRange:NULL]; NSRect rect=[layout boundingRectForGlyphRange:glyph inTextContainer:container]; NSPoint origin=[self textContainerOrigin];
-            rect=NSOffsetRect(NSInsetRect(rect,0.0,-4.0),origin.x,origin.y); rect.origin.x=origin.x+4.0; rect.size.width=MAX(20.0,[container containerSize].width-8.0);
-            if (NSIntersectsRect(rect,dirty)) { NSBezierPath *box=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rect,0.5,0.5) xRadius:6.0 yRadius:6.0]; [PCW33RGB(0xF3F9F3U) setFill]; [box fill]; [PCW33RGB(0x5F9A68U) setStroke]; [box setLineWidth:1.0]; [box stroke]; }
-        }
-        if (range.length==0U) break; index=NSMaxRange(range);
-    }
-    index=0U;
-    while (index<length) {
-        NSRange range; id run=[storage attribute:@"PCW33LiveRun" atIndex:index longestEffectiveRange:&range inRange:NSMakeRange(index,length-index)];
-        if (run!=nil && range.length>0U) {
-            NSRange glyph=[layout glyphRangeForCharacterRange:range actualCharacterRange:NULL]; NSRect rect=[layout boundingRectForGlyphRange:glyph inTextContainer:container]; NSPoint origin=[self textContainerOrigin];
-            rect=NSOffsetRect(NSInsetRect(rect,0.0,-4.0),origin.x,origin.y); rect.origin.x=origin.x+4.0; rect.size.width=MAX(20.0,[container containerSize].width-8.0);
-            if (NSIntersectsRect(rect,dirty)) {
-                NSBezierPath *box=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rect,0.5,0.5) xRadius:6.0 yRadius:6.0];
-                [NSGraphicsContext saveGraphicsState]; [box addClip]; NSGradient *gradient=[[[NSGradient alloc] initWithStartingColor:PCW33RGB(0xE2E4E7U) endingColor:PCW33RGB(0xD3D6DAU)] autorelease]; [gradient drawInRect:rect angle:270.0]; [NSGraphicsContext restoreGraphicsState];
-                [PCW33RGB(0x8C9199U) setStroke]; [box setLineWidth:1.0]; [box stroke];
-            }
-        }
-        if (range.length==0U) break; index=NSMaxRange(range);
+    NSUInteger length=[[self textStorage] length];
+    NSRange window=PCConversationDirtyCharacters([self layoutManager],[self textContainer],[self textContainerOrigin],dirty,length);
+    if (length>0U) {
+        PCConversationDrawRuns(self,PCConversationRoleAttribute,window,dirty,0);
+        PCConversationDrawRuns(self,PCW33FindingAttribute,window,dirty,1);
+        PCConversationDrawRuns(self,@"PCW33LiveRun",window,dirty,2);
     }
     [super drawRect:dirty];
 }
@@ -1106,6 +1154,9 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
     [NSApp sendAction:_action to:_target from:sender];
 }
 @end
+
+/* set by -w56RecordedEventsInHistory: when a record could not be read, so a cache built from it is not kept (main thread) */
+static BOOL PCW56RecordsIncomplete = NO;
 
 @implementation PCMainWindowController
 
@@ -1669,9 +1720,14 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
     [_permissionModePopUp
         setAction:@selector(permissionModeChanged:)];
     [_permissionModePopUp setToolTip:
-        @"Low: ask once before a prompt performs changes/build actions. "
-         "Medium: normal project-local autonomy. High: maximum prompt-directed "
-         "autonomy. All levels retain the same safety, history and rollback safeguards."];
+        @"Low (investigative): Pantheon examines, analyses and reports; it recommends "
+         "changes but does not make them. Raise the setting to implement. "
+         "Medium (partly supervised): Pantheon investigates and develops in the workspace "
+         "on its own, and asks you before any command changes files outside it. "
+         "High (autonomous): Pantheon gets on with the task, including commands that change "
+         "the folders it names, and runs this Mac's own acquisitions. At every level commands "
+         "are contained: no network, no sudo, no system or personal folders, and the same "
+         "history and rollback safeguards."];
     [_permissionModePopUp setAutoresizingMask:
         NSViewMinXMargin | NSViewMaxYMargin];
 
@@ -2125,9 +2181,15 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
     if (![_conductorPresenter selectRecoverableLineageIdentifier:identifier error:&error]) { NSBeep(); [self appendAgentStatus:(error ?: @"The selected investigation is unavailable.")]; return; }
     NSDictionary *projection=[_conductorPresenter canonicalProjection];
     [self applyAgentTaskStateUpdate:[NSDictionary dictionaryWithObjectsAndKeys:([projection objectForKey:@"state_code"] ?: [NSNumber numberWithInt:0]),@"state",([projection objectForKey:@"state_name"] ?: @"UNKNOWN"),@"state_name",identifier,@"task_identifier",[_conductorPresenter taskPresentationSnapshot],@"_l16_snapshot",nil]];
+    if ([_layoutMode isEqual:@"investigation"]) {   /* 21 Dec (owner): the conversation shows the selected investigation's history */
+        [[_agentTextView textStorage] setAttributedString:[self agentWelcomeString]];
+        [self w61ReplayInvestigation:identifier];
+    }
     if ([[projection objectForKey:@"user_check"] isKindOfClass:[NSDictionary class]]) [self appendAgentAnswer:[projection objectForKey:@"answer"]];
     if ([[projection objectForKey:@"state_name"] isEqual:@"ENDED"] && [[projection objectForKey:@"reason_name"] isEqual:@"USER"])
         [self appendAgentStatus:[NSString stringWithFormat:@"Selected investigation %@. Ended by you; send a new nonempty message to re-enter.",identifier]];
+    else if ([[projection objectForKey:@"state_name"] isEqual:@"ENDED"] && [[projection objectForKey:@"reason_name"] isEqual:@"CONCLUDED"])
+        [self appendAgentStatus:[NSString stringWithFormat:@"Selected investigation %@. It has concluded and stays ended. Ask a question about it and Pantheon answers from its records, without investigating further. To investigate further, choose Task > New Investigation.",identifier]];
     else [self appendAgentStatus:[NSString stringWithFormat:@"Selected investigation %@. Send a message to continue.",identifier]];
     [self w33InsertReturnMarker];
     [pane reloadTasks];
@@ -2660,6 +2722,8 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
         initWithWorkspaceRoot:[_workspace rootPath]];
 
     [_workspaceWatcher stopWatching];
+    [self w60CancelHeldChangesRefresh];   /* a held refresh belongs to the old workspace */
+    [self w60CancelCloseRetryRequest];
     [_workspaceWatcher release];
     _workspaceWatcher = [[PCWorkspaceWatcher alloc]
         initWithRootPath:[_workspace rootPath] delegate:self];
@@ -2717,28 +2781,7 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
     [[_agentTextView textStorage] setAttributedString:[self agentWelcomeString]];
     [_agentTextView setTypingAttributes:[NSDictionary dictionaryWithObjectsAndKeys:[NSFont systemFontOfSize:13.0],NSFontAttributeName,[NSColor controlTextColor],NSForegroundColorAttributeName,nil]];
 
-    /* Startup discovery: the conductor's read-only lister.  Nothing is resumed, ended or granted here; the user chooses.  Damaged records and
-     * several candidates are stated, never skipped or silently picked. */
-    {
-        NSString *discoveryError=nil;
-        NSArray *found = [_conductorPresenter discoverRecoverableLineages:&discoveryError];
-        if (found==nil) [self appendAgentStatus:[NSString stringWithFormat:@"Investigation discovery is unavailable: %@",(discoveryError ?: @"unknown error")]];
-        NSEnumerator *foundEnumerator = [found objectEnumerator];
-        NSDictionary *entry = nil;
-        unsigned int live = 0U;
-        while ((entry = [foundEnumerator nextObject]) != nil) {
-            if ([[entry objectForKey:@"damaged"] boolValue]) {
-                if ([[entry objectForKey:@"reason"] isEqual:@"VERSION"])
-                    [self appendAgentStatus:[NSString stringWithFormat:@"Investigation %@ uses an incompatible record format. Start a fresh investigation.", [entry objectForKey:@"lineageIdentifier"]]];
-                else
-                    [self appendAgentStatus:[NSString stringWithFormat:@"Investigation record %@ is damaged (%@); it was not read, repaired or resumed.",
-                        [entry objectForKey:@"lineageIdentifier"], ([entry objectForKey:@"reason"] != nil ? [entry objectForKey:@"reason"] : @"unreadable")]];
-            } else
-                live++;
-        }
-        if (live > 1U)
-            [self appendAgentStatus:[NSString stringWithFormat:@"%u retained investigations were found in this workspace history. Open Investigations (under HISTORY) to review and select one.", live]];
-    }
+    [self w61ReportRetainedInvestigations];
 
     /* Component audit C14-03: a recovered Development task decides the view before its history is restored, by the same
      * rule as updateRetainedTaskKind (a retained CODING task means Development), so a workspace without an .xcodeproj
@@ -2773,14 +2816,18 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
          * WAITING does not imply "evidence": a lineage may wait on evidence, a user test or local access. */
         BOOL lineageWaiting = [recoveryState isEqualToString:@"WAITING"];
         BOOL userEnded = [recoveryState isEqualToString:@"ENDED"] && [[recovery objectForKey:@"reason"] isEqual:@"USER"];
+        BOOL concluded = [recoveryState isEqualToString:@"ENDED"] && [[recovery objectForKey:@"reason"] isEqual:@"CONCLUDED"];   /* 21 Dec */
         /* Owner, 15 Dec: one quiet line and the request folded to one line, not a block of host text. */
         NSString *recoveryMessage = (lineageWaiting ? @"Waiting for you. Send a message to carry on, or choose Task > End Investigation."
                                                     : @"Paused. Send a message to carry on, or choose Task > End Investigation.");
         if (userEnded) recoveryMessage=@"Ended by you. Send a message to reopen this investigation.";
+        if (concluded) recoveryMessage=@"Concluded. Ask a question about it, or choose Task > New Investigation.";
         (void)recoveryIdentifier; (void)recoveryPermission;
         [_resultActionNotice release]; _resultActionNotice=[recoveryMessage copy]; _recoveryNotice=YES; [self refreshActionBanner];
         if ([self w15RecoveryViewMismatch]!=nil) [self appendAgentStatus:[@"Reopened. " stringByAppendingString:[self w15RecoveryViewMismatch]]];
-        else [self appendAgentStatus:(userEnded ? @"Reopened. You ended this investigation; send a message to reopen it." : @"Reopened. Send a message to carry on.")];
+        else [self appendAgentStatus:(userEnded ? @"Reopened. You ended this investigation; send a message to reopen it."
+            : (concluded ? @"Reopened. This investigation has concluded and stays ended: ask a question about it and Pantheon answers from its records. To investigate further, choose Task > New Investigation."
+            : @"Reopened. Send a message to carry on."))];
         /* audit, 15 Dec: the reopened task's identity, state and authority stay in view (as in 8ef448a), in one line */
         [self appendAgentStatus:[NSString stringWithFormat:@"Task %@ · %@ · Authority: %@. Completed Pantheon Code edits are kept.",
             (recoveryIdentifier != nil ? recoveryIdentifier : @"<unknown>"),
@@ -2864,64 +2911,21 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
  * answer (a decision with no calls), oldest first.  The Development replay on reopen and the web page both read it, so the page
  * shows the task's conversation after a restart, not only what this session has shown. */
 - (NSMutableArray *)w56RecordedEventsInHistory:(NSString *)history lineage:(NSString *)lineage request:(NSString *)request started:(NSDate *)started lastStepAnswers:(BOOL)lastStep
-{
-    NSFileManager *files=[NSFileManager defaultManager];
-    NSString *conductor=[[[[history stringByAppendingPathComponent:@"Stage16"] stringByAppendingPathComponent:@"Lineages"] stringByAppendingPathComponent:lineage] stringByAppendingPathComponent:@"conductor"];
-    NSMutableArray *events=[NSMutableArray array];
-    if ([request length]>0U) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:started,@"time",@"You",@"who",request,@"text",nil]];
-    for (NSString *name in [files contentsOfDirectoryAtPath:conductor error:NULL]) {
-        NSString *path=[conductor stringByAppendingPathComponent:name], *text=nil;
-        NSDate *when=[[files attributesOfItemAtPath:path error:NULL] fileModificationDate];
-        if (when==nil) continue;
-        if ([name hasPrefix:@"uin-"] && [name length]==8U) {
-            text=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
-            if ([text length]>0U) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",@"You",@"who",text,@"text",nil]];
-        } else if ([name hasPrefix:@"decision-"] && [name hasSuffix:@"-json"]) {
-            NSData *data=[NSData dataWithContentsOfFile:path];
-            if ([data length]==0U) continue;
-            NSString *head=[[[NSString alloc] initWithBytes:[data bytes] length:MIN([data length],(NSUInteger)256U) encoding:NSISOLatin1StringEncoding] autorelease];
-            if ([head rangeOfString:@"\"calls\":[{"].location!=NSNotFound) {   /* a working step, not an answer: skip the parse */
-                /* 17 Dec (Sol): the page shows a run's last text even when it came with a call, as the desktop does; read later, only if last */
-                if (lastStep) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",@"Pantheon",@"who",path,@"step",nil]];
-                continue;
-            }
-            text=[self w56AnswerTextOfDecisionAtPath:path allowCalls:NO];
-            if ([text length]>0U) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",@"Pantheon",@"who",text,@"text",nil]];
-            else if (lastStep) [events addObject:[NSDictionary dictionaryWithObjectsAndKeys:when,@"time",@"Pantheon",@"who",path,@"step",nil]];   /* its calls came after a long text (Sol r2) */
-        }
-    }
-    [events sortUsingDescriptors:[NSArray arrayWithObject:[[[NSSortDescriptor alloc] initWithKey:@"time" ascending:YES] autorelease]]];
-    if (lastStep) {   /* keep a working step only when it is Pantheon's last word before the owner's next message */
-        NSUInteger i=[events count];
-        BOOL answered=NO;
-        while (i>0U) {
-            NSDictionary *event=[events objectAtIndex:--i];
-            NSString *step=[event objectForKey:@"step"], *text;
-            if ([[event objectForKey:@"who"] isEqual:@"You"]) { answered=NO; continue; }
-            if (step==nil) { answered=YES; continue; }
-            text=(answered ? nil : [self w56AnswerTextOfDecisionAtPath:step allowCalls:YES]);
-            if ([text length]>0U) { [events replaceObjectAtIndex:i withObject:[NSDictionary dictionaryWithObjectsAndKeys:[event objectForKey:@"time"],@"time",@"Pantheon",@"who",text,@"text",nil]]; answered=YES; }
-            else [events removeObjectAtIndex:i];
-        }
-    }
-    return events;
+{   /* 21 Dec: the shared reader (PCConductorUIAdapter), so follow-up questions read the same conversation */
+    return [PCConductorUIAdapter recordedConversationInHistoryRoot:history lineage:lineage request:request started:started
+        steps:(lastStep ? PCRecordedStepsLastWord : PCRecordedStepsNone) newest:0U incomplete:&PCW56RecordsIncomplete];
 }
 
 /* The text of a recorded model decision, without Pantheon's tag lines; nil for a technical rejection, no text, or (unless allowed) a decision with calls. */
 - (NSString *)w56AnswerTextOfDecisionAtPath:(NSString *)path allowCalls:(BOOL)allowCalls
 {
-    NSDictionary *decision=[PCJSON parseJSONData:[NSData dataWithContentsOfFile:path] error:NULL];
-    NSString *text;
-    NSMutableArray *kept=[NSMutableArray array];
-    if (![decision isKindOfClass:[NSDictionary class]] || ![[decision objectForKey:@"calls"] isKindOfClass:[NSArray class]] || (!allowCalls && [[decision objectForKey:@"calls"] count]>0U) || [decision objectForKey:@"technical_rejection"]!=nil) return nil;
-    text=[decision objectForKey:@"text"];
-    if (![text isKindOfClass:[NSString class]]) return nil;
-    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
-        NSString *probe=[line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        if (([probe hasPrefix:@"<pantheon_"] || [probe hasPrefix:@"</pantheon_"]) && [probe hasSuffix:@">"]) continue;
-        [kept addObject:line];
-    }
-    return [[kept componentsJoinedByString:@"\n"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return [self w56AnswerTextOfDecisionAtPath:path allowCalls:allowCalls readable:NULL];
+}
+
+/* 20 Dec (Astra): *readable says whether the record was read and parsed, so a failed read is never remembered as "no text". */
+- (NSString *)w56AnswerTextOfDecisionAtPath:(NSString *)path allowCalls:(BOOL)allowCalls readable:(BOOL *)readable
+{
+    return [PCConductorUIAdapter answerTextOfDecisionAtPath:path allowCalls:allowCalls readable:readable];
 }
 
 - (BOOL)processCustodyAllowsExit
@@ -3942,7 +3946,7 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
     NSDictionary *snapshot=[_agentPresentationState objectForKey:@"_l16_snapshot"], *intent, *event;
     id lineage=[snapshot objectForKey:@"task_identifier"];
     NSString *history, *conductor, *key, *request=nil;
-    NSArray *names; NSMutableArray *events, *messages; NSUInteger first, i;
+    NSArray *names, *followUps=nil; NSMutableArray *events, *messages; NSUInteger first, i;
     if (_workspace==nil || ![lineage isKindOfClass:[NSString class]] || [(NSString *)lineage length]==0U) return nil;
     history=[PCWorkspaceIdentity historyRootForWorkspaceRoot:[_workspace rootPath] error:NULL];
     if ([history length]==0U) return nil;
@@ -3951,12 +3955,13 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
     {   /* only finished messages and decisions count, so a temporary file being renamed into one is never mistaken for it (Sol) */
         NSUInteger recorded=0U; NSString *name;
         for (name in names) if (([name hasPrefix:@"uin-"] && [name length]==8U) || ([name hasPrefix:@"decision-"] && [name hasSuffix:@"-json"])) recorded++;
-        key=[NSString stringWithFormat:@"%@\n%@\n%lu",history,lineage,(unsigned long)recorded];
+        followUps=[PCConductorUIAdapter followUpsInHistoryRoot:history lineage:lineage];   /* 21 Dec: questions about a concluded one */
+        key=[NSString stringWithFormat:@"%@\n%@\n%lu\n%lu",history,lineage,(unsigned long)recorded,(unsigned long)[followUps count]];
     }
     if ([key isEqual:_w56RecordedKey]) return _w56RecordedConversation;
     intent=[[[[PCLineageOwner alloc] initWithHistoryRoot:history] autorelease] intentForLineage:lineage revision:1UL];
     if ([[intent objectForKey:@"objective"] isKindOfClass:[NSString class]]) request=[intent objectForKey:@"objective"];
-    events=[self w56RecordedEventsInHistory:history lineage:lineage request:request started:[NSDate distantPast] lastStepAnswers:YES];
+    events=[self w56RecordedEventsInHistory:history lineage:lineage request:request started:[NSDate distantPast] lastStepAnswers:YES];   /* with any follow-ups */
     messages=[NSMutableArray array];
     first=([events count]>30U ? [events count]-30U : 0U);
     for (i=first; i<[events count]; i++) {
@@ -3964,7 +3969,7 @@ static NSButton *PCActionBarButton(NSString *title, id target, SEL action)
         [messages addObject:[NSDictionary dictionaryWithObjectsAndKeys:[event objectForKey:@"who"],@"role",PCRemoteObserverBoundedText([event objectForKey:@"text"],499U),@"text",nil]];
     }
     [_w56RecordedConversation release]; _w56RecordedConversation=[messages copy];
-    [_w56RecordedKey release]; _w56RecordedKey=[key copy];
+    [_w56RecordedKey release]; _w56RecordedKey=(PCW56RecordsIncomplete ? nil : [key copy]);   /* nil: read again next time */
     return _w56RecordedConversation;
 }
 
@@ -4130,7 +4135,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     id lineage=[snapshot objectForKey:@"task_identifier"];
     NSString *history, *conductor, *name, *key;
     NSArray *names; NSMutableArray *steps=[NSMutableArray array];
-    NSEnumerator *e; NSUInteger recorded=0U; BOOL older;
+    NSEnumerator *e; NSUInteger recorded=0U; BOOL older, incomplete=NO;
     if (_workspace==nil || ![lineage isKindOfClass:[NSString class]] || [(NSString *)lineage length]==0U) return nil;
     history=[PCWorkspaceIdentity historyRootForWorkspaceRoot:[_workspace rootPath] error:NULL];
     if ([history length]==0U) return nil;
@@ -4140,6 +4145,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     while ((name=[e nextObject])!=nil) if ([name hasPrefix:@"decision-"] && [name hasSuffix:@"-json"]) recorded++;
     key=[NSString stringWithFormat:@"%@\n%lu",conductor,(unsigned long)recorded];
     if ([key isEqual:_w57StoryKey]) return _w57Story;
+    incomplete=(names==nil);   /* 20 Dec (Astra r2): an unreadable step is not remembered; the key is not kept, so it is read again */
     if (_w57StepTexts==nil || _w57StoryKey==nil || ![_w57StoryKey hasPrefix:[conductor stringByAppendingString:@"\n"]]) {
         [_w57StepTexts release]; _w57StepTexts=[[NSMutableDictionary alloc] init];
     }
@@ -4164,7 +4170,9 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
             NSAutoreleasePool *pool=[[NSAutoreleasePool alloc] init];
             NSString *path=[conductor stringByAppendingPathComponent:name];
             NSDate *when=[[[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL] fileModificationDate];
-            NSString *text=[self w56AnswerTextOfDecisionAtPath:path allowCalls:YES];
+            BOOL readable=NO;
+            NSString *text=[PCConductorUIAdapter stepWordsOfDecisionAtPath:path readable:&readable];   /* 21 Dec: or its reasoning summary */
+            if (!readable || when==nil) { incomplete=YES; [pool drain]; continue; }   /* tried again next time (Astra r3: also its date) */
             step=[[NSDictionary alloc] initWithObjectsAndKeys:PCRemoteObserverBoundedText((text!=nil ? text : @""),8000U),@"text",
                 [NSNumber numberWithDouble:(when!=nil ? [when timeIntervalSince1970] : 0.0)],@"time_unix",
                 [NSNumber numberWithBool:([text length]>8000U)],@"shortened",nil];   /* the page says the rest is in Pantheon Code (Sol r2) */
@@ -4178,7 +4186,8 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     [steps sortUsingDescriptors:[NSArray arrayWithObject:[[[NSSortDescriptor alloc] initWithKey:@"time_unix" ascending:NO] autorelease]]];
     _w57StoryOlder=older;
     [_w57Story release]; _w57Story=[steps copy];
-    [_w57StoryKey release]; _w57StoryKey=[key copy];
+    /* an incomplete reading keeps only the folder prefix, so the step texts stay but the next publish reads again */
+    [_w57StoryKey release]; _w57StoryKey=(incomplete ? [[conductor stringByAppendingString:@"\n"] copy] : [key copy]);
     return _w57Story;
 }
 
@@ -4277,7 +4286,10 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
         [snapshot setObject:[_workspace rootPath] forKey:@"_observer_export_root"];
         if (_conductorPresenter!=nil) [snapshot setObject:_conductorPresenter forKey:@"_observer_export_owner"];
     }
+    if ([_w58WaitKind length]>0U && [_w58WaitText length]>0U)   /* W58 (owner, 18 Dec): Right now says what Pantheon is waiting for */
+        [snapshot setObject:[NSDictionary dictionaryWithObjectsAndKeys:_w58WaitKind,@"kind",PCRemoteObserverBoundedText(_w58WaitText,600U),@"text",nil] forKey:@"waiting_for"];
     [_w56PublishedActionNeeded release]; _w56PublishedActionNeeded=[[snapshot objectForKey:@"action_needed"] copy];
+    [_w58PublishedWaitKind release]; _w58PublishedWaitKind=[_w58WaitKind copy]; [_w58PublishedWaitText release]; _w58PublishedWaitText=[_w58WaitText copy];
     [(PCRemoteObserverServer *)_remoteObserverServer updateSnapshot:snapshot];
     [(PCRemoteObserverServer *)_remoteLoopbackObserverServer updateSnapshot:snapshot];
 }
@@ -4523,8 +4535,8 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     if (action == @selector(loadEntireEditorFile:))
         return (_editorDocument != nil && [_editorDocument isLargeFile] && ![_editorDocument isFullyLoaded]);
     if (action == @selector(editAgentRequirements:)) return ([[_agentQueue operations] count] == 0U);
-    if (action == @selector(returnUserTest:))   /* restored from 8ef448a */
-        return (_workspace != nil && _conductorPresenter != nil && [_conductorPresenter recoverableTaskInfo] != nil && !_agentControlsBusy && ![self agentOperationActive]);
+    if (action == @selector(returnUserTest:))   /* restored from 8ef448a; 21 Dec: not for an ended investigation */
+        return (_workspace != nil && _conductorPresenter != nil && [_conductorPresenter recoverableTaskInfo] != nil && ![[[_conductorPresenter recoverableTaskInfo] objectForKey:@"state"] isEqual:@"ENDED"] && !_agentControlsBusy && ![self agentOperationActive]);
     if (action == @selector(runAgentPrompt:)) return (_workspace != nil && _conductorPresenter != nil && !_agentMessageInFlight);
     if (action == @selector(switchWorkspaceHistory:))
         return (_workspace != nil && ![self agentOperationActive] && ![_runtimeManager hasUnsettledRuntimeOperation] && ![_debuggerManager hasUnsettledOperation]);
@@ -5156,6 +5168,34 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     [request setObject:[NSNumber numberWithBool:(result == NSAlertFirstButtonReturn)] forKey:@"approved"];
 }
 
+/* Authority tiers (19 Dec 2026): Medium authority's veto.  Pantheon pauses, says what it wants to run, where it will make changes outside
+ * the workspace and why; the user answers for this one command.  The safe choice is the default button. */
+- (void)conductorPresenterRequestCommandTargetApproval:(NSMutableDictionary *)request
+{
+    NSAssert([NSThread isMainThread], @"Command approval UI must run on the main thread.");
+    NSDictionary *arguments = [request objectForKey:@"arguments"];
+    NSArray *targets = [request objectForKey:@"target_paths"];
+    NSString *executable = ([[arguments objectForKey:@"executable"] isKindOfClass:[NSString class]] ? [arguments objectForKey:@"executable"] : @"");
+    NSArray *commandArguments = ([[arguments objectForKey:@"arguments"] isKindOfClass:[NSArray class]] ? [arguments objectForKey:@"arguments"] : [NSArray array]);
+    NSString *reason = ([[arguments objectForKey:@"reason"] isKindOfClass:[NSString class]] && [[arguments objectForKey:@"reason"] length] > 0U
+        ? [arguments objectForKey:@"reason"] : @"(no reason given)");
+    NSMutableArray *words = [NSMutableArray arrayWithObject:executable];
+    NSEnumerator *e = [commandArguments objectEnumerator]; id word;
+    while ((word = [e nextObject]) != nil) if ([word isKindOfClass:[NSString class]]) [words addObject:word];
+    NSString *command = [words componentsJoinedByString:@" "];
+    if ([command length] > 600U) command = [[command substringToIndex:600U] stringByAppendingString:@" ..."];
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:@"Pantheon wants to change files outside the workspace"];
+    [alert setInformativeText:[NSString stringWithFormat:
+        @"Authority is Medium, so Pantheon asks before changing the machine.\n\nWhy: %@\n\nCommand: %@\n\nIt may change files in:\n%@\n\n"
+         "Only this one command is being approved. It runs without network access or administrator rights, and cannot change anything outside these folders and the workspace.",
+        reason, command, ([targets count] > 0U ? [targets componentsJoinedByString:@"\n"] : @"(none)")]];
+    [alert addButtonWithTitle:@"Do Not Allow"];
+    [alert addButtonWithTitle:@"Allow"];
+    NSInteger result = [alert runModal];
+    [request setObject:[NSNumber numberWithBool:(result == NSAlertSecondButtonReturn)] forKey:@"approved"];
+}
+
 - (IBAction)runAgentPrompt:(id)sender
 {
         if (_workspace == nil || _conductorPresenter == nil) {
@@ -5225,6 +5265,17 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     prompt = [prompt stringByTrimmingCharactersInSet:
             [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
+    if ([prompt length] > 0U && !_w59SendHeld && [[self window] attachedSheet]==nil && [self outstandingUserTestRequestIdentifier] != nil) {
+        /* W59 (owner, 18 Dec): Pantheon reads nothing until an outstanding test's result is recorded, and the outcome is always the
+         * user's own choice.  So a message typed now opens the same question as Record Result…, with the message as its note:
+         * choosing how the test went records both, and the investigation carries on.  Cancel sends the message the ordinary way
+         * (kept until the result is recorded).  Only the presentation changes: the result goes through the existing route. */
+        [_w59PromptNote release]; _w59PromptNote=[prompt copy];
+        [self returnUserTest:nil];
+        if ([[self window] attachedSheet]!=nil) return;   /* none was attached before: this is the question (or the choice of test) */
+        [_w59PromptNote release]; _w59PromptNote=nil;   /* no question could open: the message goes the ordinary way */
+    }
+
     if ([prompt length] == 0) {
         /* UI-09 / R-3 (restored 15 Dec): with nothing typed and a user test outstanding, Send asks how the test went
          * (the bar's Record Result…).  The question only captures; the conductor decides what the result means. */
@@ -5270,6 +5321,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
                 [projection objectForKey:@"task_identifier"],@"resume_lineage",nil];
             NSInvocationOperation *operation=[[[NSInvocationOperation alloc] initWithTarget:self
                 selector:@selector(runAgentOperation:) object:context] autorelease];
+            [self w60CancelCloseRetryRequest];   /* any new operation owns its own close: a retry Stop left is dropped (20-12, Astra) */
             [_agentQueue addOperation:operation];
             return;
         }
@@ -5339,6 +5391,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
               selector:@selector(runAgentOperation:)
                 object:context] autorelease];
 
+    [self w60CancelCloseRetryRequest];   /* any new operation owns its own close: a retry Stop left is dropped (20-12, Astra) */
     [_agentQueue addOperation:operation];
 }
 
@@ -5376,6 +5429,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
             [NSNumber numberWithBool:YES], @"end_investigation", _conductorPresenter, @"presenter", nil];
         NSInvocationOperation *operation = [[[NSInvocationOperation alloc]
             initWithTarget:self selector:@selector(runAgentOperation:) object:context] autorelease];
+        [self w60CancelCloseRetryRequest];   /* any new operation owns its own close: a retry Stop left is dropped (20-12, Astra) */
         [_agentQueue addOperation:operation];
     }
 }
@@ -5439,6 +5493,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
         NSDictionary *context = [NSDictionary dictionaryWithObjectsAndKeys:scope, @"scope_change", _conductorPresenter, @"presenter", nil];
         NSInvocationOperation *operation = [[[NSInvocationOperation alloc]
             initWithTarget:self selector:@selector(runAgentOperation:) object:context] autorelease];
+        [self w60CancelCloseRetryRequest];   /* any new operation owns its own close: a retry Stop left is dropped (20-12, Astra) */
         [_agentQueue addOperation:operation];
     }
 }
@@ -5480,15 +5535,49 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
 - (void)refreshLiveRunRow:(NSString *)key
 {
     NSMutableDictionary *run=[_liveRunRows objectForKey:key]; if (run==nil) return;
-    NSUInteger checks=0U, decisions=0U; for (NSString *line in [run objectForKey:@"lines"]) { if ([line hasPrefix:@"Checking "]) checks++; if ([line hasPrefix:@"Committed decision "]) decisions++; }
+    /* 21 Dec (owner): in an Investigation the conversation shows what Pantheon says at each step as it says it (w61AppendStepNote),
+     * between the messages, as the web page's "What Pantheon has been doing" does; the collapsible run card is not shown.  The
+     * turns and calls of each run stay under Investigations (select the run) and in Export.  Development keeps its run card. */
+    if ([_layoutMode isEqual:@"investigation"]) return;
+    /* 20 Dec (G5 Working-stage lag, Astra): the counts are kept as lines arrive (appendLiveRunActivity) and only the lines
+     * that will be shown are read, newest first: a collapsed run reads at most its last five.  Before, every activity
+     * walked the whole run twice. */
+    NSUInteger decisions=[[run objectForKey:@"count_decisions"] unsignedIntegerValue], steps=[[run objectForKey:@"count_steps"] unsignedIntegerValue];
+    NSUInteger shownTotal=[[run objectForKey:@"count_shown"] unsignedIntegerValue];
     NSDate *end=[run objectForKey:@"finished"]; if (end==nil) end=[NSDate date];
     NSUInteger seconds=(NSUInteger)MAX(0.0,[end timeIntervalSinceDate:[run objectForKey:@"started"]]);
-    (void)checks;
+    BOOL expanded=[[run objectForKey:@"expanded"] boolValue], live=([run objectForKey:@"finished"]==nil);
     /* 12 Dec (owner): show what Pantheon did ("Read RVBoard.m, lines 1–80"), not engine bookkeeping. */
-    NSMutableArray *shown=[NSMutableArray array]; NSUInteger steps=0U;
-    for (NSString *line in [run objectForKey:@"lines"]) {
-        if ([line hasPrefix:@"Step: "]) { steps++; [shown addObject:[line substringFromIndex:6U]]; }
-        else if ([line hasPrefix:@"Note: "]) [shown addObject:[NSString stringWithFormat:@"“%@”",[line substringFromIndex:6U]]];
+    NSMutableArray *shown=[NSMutableArray array];
+    NSArray *display=[run objectForKey:@"shown_lines"];   /* kept by appendLiveRunActivity (Astra r2: no scan of hidden lines) */
+    /* 20 Dec (owner): the Investigation overview says what Pantheon is doing in its own words (its notes); the calls it made,
+     * commands included, stay in the investigation's history, where each run lists its turns and calls. Development is
+     * unchanged. Nothing new is recorded: the notes are the lines already kept, read newest first. */
+    BOOL wordsOnly=[_layoutMode isEqual:@"investigation"];
+    if (wordsOnly) {
+        NSUInteger wanted=(expanded ? NSUIntegerMax : (live ? 2U : 0U));
+        NSMutableArray *newestFirst=[NSMutableArray array]; NSString *line; NSEnumerator *e;
+        if (display!=nil || [[run objectForKey:@"lines"] count]==0U) {
+            e=[display reverseObjectEnumerator];
+            while ([newestFirst count]<wanted && (line=[e nextObject])!=nil) if ([line hasPrefix:@"“"]) [newestFirst addObject:line];
+        } else {
+            e=[[run objectForKey:@"lines"] reverseObjectEnumerator];
+            while ([newestFirst count]<wanted && (line=[e nextObject])!=nil)
+                if ([line hasPrefix:@"Note: "]) [newestFirst addObject:[NSString stringWithFormat:@"“%@”",[line substringFromIndex:6U]]];
+        }
+        [shown addObjectsFromArray:[[newestFirst reverseObjectEnumerator] allObjects]];
+        shownTotal=[[run objectForKey:@"count_notes"] unsignedIntegerValue];
+    } else if (display!=nil || [[run objectForKey:@"lines"] count]==0U) {
+        NSUInteger wanted=(expanded ? [display count] : (live ? MIN((NSUInteger)5U,[display count]) : 0U));
+        if (wanted>0U) [shown addObjectsFromArray:[display subarrayWithRange:NSMakeRange([display count]-wanted,wanted)]];
+    } else {
+        NSUInteger wanted=(expanded ? NSUIntegerMax : (live ? 5U : 0U)); NSEnumerator *e=[[run objectForKey:@"lines"] reverseObjectEnumerator]; NSString *line;
+        NSMutableArray *newestFirst=[NSMutableArray array];
+        while ([newestFirst count]<wanted && (line=[e nextObject])!=nil) {
+            if ([line hasPrefix:@"Step: "]) [newestFirst addObject:[line substringFromIndex:6U]];
+            else if ([line hasPrefix:@"Note: "]) [newestFirst addObject:[NSString stringWithFormat:@"“%@”",[line substringFromIndex:6U]]];
+        }
+        [shown addObjectsFromArray:[[newestFirst reverseObjectEnumerator] allObjects]];
     }
     if (steps==0U) steps=decisions;
     NSString *label=[NSString stringWithFormat:@"%@ Run %@ · %@%lu step%@ · %lu min %02lu s\n",([[run objectForKey:@"expanded"] boolValue]?@"▾":@"▸"),[run objectForKey:@"number"],([run objectForKey:@"finished"]==nil?@"working · ":@""),(unsigned long)steps,(steps==1U?@"":@"s"),(unsigned long)(seconds/60U),(unsigned long)(seconds%60U)];
@@ -5498,10 +5587,9 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     [replacement addAttribute:NSLinkAttributeName value:[@"pantheoncode://live-run/" stringByAppendingString:key] range:NSMakeRange(0,[label length]-1U)];
     {
         /* Expanded: everything. Collapsed while working: the latest few, so progress is visible without opening it. */
-        BOOL expanded=[[run objectForKey:@"expanded"] boolValue], live=([run objectForKey:@"finished"]==nil);
-        NSUInteger first=(expanded ? 0U : (live && [shown count]>5U ? [shown count]-5U : (live ? 0U : [shown count])));
+        NSUInteger earlier=(!expanded && live && shownTotal>[shown count] ? shownTotal-[shown count] : 0U), first=0U;
         NSDictionary *noteAttributes=[NSDictionary dictionaryWithObjectsAndKeys:[[NSFontManager sharedFontManager] convertFont:[NSFont systemFontOfSize:11.0] toHaveTrait:NSItalicFontMask],NSFontAttributeName,PCW33RGB(0x555A61U),NSForegroundColorAttributeName,nil];
-        if (!expanded && live && first>0U) [replacement appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"    … %lu earlier\n",(unsigned long)first] attributes:noteAttributes] autorelease]];
+        if (earlier>0U) [replacement appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"    … %lu earlier\n",(unsigned long)earlier] attributes:noteAttributes] autorelease]];
         NSUInteger index;
         for (index=first; index<[shown count]; index++) {
             NSString *line=[shown objectAtIndex:index];
@@ -5510,11 +5598,13 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     }
     [replacement addAttribute:@"PCW33LiveRun" value:key range:NSMakeRange(0,[replacement length])];
     PCConversationIndentBlock(replacement);
-    NSTextStorage *storage=[_agentTextView textStorage]; NSUInteger offset=0U;
+    NSTextStorage *storage=[_agentTextView textStorage]; NSUInteger limit=[storage length];
     /* 13 Dec (owner): a reader following at the bottom stays there as the run grows (it was left just above the end). */
     BOOL following=(NSMaxY([[_agentScroll contentView] bounds])>=NSMaxY([[_agentScroll documentView] frame])-4.0);
-    while (offset<[storage length]) {
-        NSRange range; id value=[storage attribute:@"PCW33LiveRun" atIndex:offset longestEffectiveRange:&range inRange:NSMakeRange(offset,[storage length]-offset)];
+    /* 19 Dec (G5 Working-stage lag): the run being refreshed is the newest one, at or near the end, so it is looked for from
+     * the end.  Walking from the start crossed the whole transcript for every step, on the main thread. */
+    while (limit>0U) {
+        NSRange range; id value=[storage attribute:@"PCW33LiveRun" atIndex:limit-1U longestEffectiveRange:&range inRange:NSMakeRange(0U,limit)];
         if ([value isEqual:key]) {
             NSDictionary *attrs=[storage attributesAtIndex:range.location effectiveRange:NULL];
             for (NSString *name in [NSArray arrayWithObjects:@"PCW33TaskKey",@"PCW33EventTime",@"PCW33EventKind",@"PCW33EventID",nil]) { id v=[attrs objectForKey:name]; if (v!=nil) [replacement addAttribute:name value:v range:NSMakeRange(0,[replacement length])]; }
@@ -5522,7 +5612,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
             if (following) [self showNewestAgentMessage:nil];
             return;
         }
-        if (range.length==0U) break; offset=NSMaxRange(range);
+        if (range.length==0U) break; limit=range.location;
     }
     [self appendAgentAttributedString:replacement];
 }
@@ -5535,7 +5625,7 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     NSDictionary *record=[_tasksPane taskRecordForLineage:task]; NSDictionary *summary=[PCTasksPane w33RunSummaryForTask:record];
     NSUInteger recordedRuns=[[summary objectForKey:@"run_count"] unsignedIntegerValue];
     NSString *number=(summary!=nil ? [NSString stringWithFormat:@"%lu",(unsigned long)(recordedRuns+([[summary objectForKey:@"open_run"] boolValue]?0U:1U))] : @"1");
-    NSMutableDictionary *run=[NSMutableDictionary dictionaryWithObjectsAndKeys:task,@"task",number,@"number",[NSDate date],@"started",[NSMutableArray array],@"lines",[NSNumber numberWithBool:NO],@"expanded",nil];
+    NSMutableDictionary *run=[NSMutableDictionary dictionaryWithObjectsAndKeys:task,@"task",number,@"number",[NSDate date],@"started",[NSMutableArray array],@"lines",[NSMutableArray array],@"shown_lines",[NSNumber numberWithBool:NO],@"expanded",nil];
     NSDictionary *selection=PCAgentSelection(_conductorPresenter,[_agentPresentationState objectForKey:@"_l16_snapshot"]);
     if (selection!=nil) [run setObject:selection forKey:@"selection"];
     NSDictionary *snapshot=[_agentPresentationState objectForKey:@"_l16_snapshot"];
@@ -5607,7 +5697,109 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
         NSDictionary *selection=PCAgentSelection(_conductorPresenter,snapshot);
         if (selection!=nil && [[run objectForKey:@"task"] isEqual:[snapshot objectForKey:@"task_identifier"]]) [run setObject:selection forKey:@"selection"];
     }
-    [[run objectForKey:@"lines"] addObject:activity]; [self refreshLiveRunRow:_activeLiveRunKey]; return YES;
+    {   /* the counts refreshLiveRunRow shows, kept here so it never recounts the whole run */
+        NSString *counter=([activity hasPrefix:@"Step: "] ? @"count_steps" : ([activity hasPrefix:@"Committed decision "] ? @"count_decisions" :
+            ([activity hasPrefix:@"Note: "] ? @"count_notes" : nil)));   /* count_notes: the Investigation card's "… N earlier" */
+        if (counter!=nil) [run setObject:[NSNumber numberWithUnsignedInteger:[[run objectForKey:counter] unsignedIntegerValue]+1U] forKey:counter];
+        if ([activity hasPrefix:@"Step: "] || [activity hasPrefix:@"Note: "]) {
+            NSMutableArray *display=[run objectForKey:@"shown_lines"];
+            if (display==nil) { display=[NSMutableArray array]; [run setObject:display forKey:@"shown_lines"]; }
+            [display addObject:([activity hasPrefix:@"Step: "] ? [activity substringFromIndex:6U] : [NSString stringWithFormat:@"“%@”",[activity substringFromIndex:6U]])];
+            [run setObject:[NSNumber numberWithUnsignedInteger:[display count]] forKey:@"count_shown"];
+            if ([activity hasPrefix:@"Step: "]) [run setObject:[activity substringFromIndex:6U] forKey:@"latest_step"];   /* for the status bar */
+        }
+    }
+    [[run objectForKey:@"lines"] addObject:activity];
+    if ([_layoutMode isEqual:@"investigation"]) {   /* 21 Dec (owner): Pantheon's words go into the conversation; its calls do not */
+        if ([activity hasPrefix:@"Note: "]) [self w61AppendStepNote:[activity substringFromIndex:6U] time:nil];
+        return YES;
+    }
+    [self refreshLiveRunRow:_activeLiveRunKey]; return YES;
+}
+
+/* 21 Dec (owner): "what the user needs is a hybrid of sorts between the 'Conversation' and 'What has Pantheon Code been doing' from
+ * the web view".  One step of Pantheon's, in its own words, as a quiet indented line with its time.  Its text is the note the
+ * run card showed (one line, at most 240 characters); the whole decision is in the run under Investigations and in Export. */
+- (void)w61AppendStepNote:(NSString *)note time:(NSDate *)when
+{
+    NSString *text; NSDateFormatter *clock; NSMutableAttributedString *line;
+    if (![note isKindOfClass:[NSString class]]) return;
+    text=[[[note componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    while ([text rangeOfString:@"  "].location!=NSNotFound) text=[text stringByReplacingOccurrencesOfString:@"  " withString:@" "];
+    if ([text hasPrefix:@"“"] && [text hasSuffix:@"”"] && [text length]>=2U) text=[text substringWithRange:NSMakeRange(1U,[text length]-2U)];
+    if ([text length]==0U) return;
+    if ([text length]>240U) text=[[text substringToIndex:239U] stringByAppendingString:@"…"];
+    clock=[[[NSDateFormatter alloc] init] autorelease]; [clock setDateFormat:@"HH:mm"];
+    line=[[[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"%@  ",[clock stringFromDate:(when!=nil ? when : [NSDate date])]]
+        attributes:[NSDictionary dictionaryWithObjectsAndKeys:[NSFont systemFontOfSize:10.0],NSFontAttributeName,PCW33RGB(0x8A8A90U),NSForegroundColorAttributeName,nil]] autorelease];
+    [line appendAttributedString:[[[NSAttributedString alloc] initWithString:[text stringByAppendingString:@"\n"]
+        attributes:[NSDictionary dictionaryWithObjectsAndKeys:[[NSFontManager sharedFontManager] convertFont:[NSFont systemFontOfSize:12.0] toHaveTrait:NSItalicFontMask],NSFontAttributeName,PCW33RGB(0x555A61U),NSForegroundColorAttributeName,nil]] autorelease]];
+    PCConversationIndentBlock(line);
+    [line addAttribute:@"PCW61Step" value:[NSNumber numberWithBool:YES] range:NSMakeRange(0U,[line length])];
+    [line addAttribute:@"PCW33EventKind" value:@"step" range:NSMakeRange(0U,[line length])];
+    [self appendAgentAttributedString:line];
+}
+
+/* Startup discovery (moved here unchanged from -openWorkspaceRootPath:, 21 Dec, so it can be checked on its own) */
+- (void)w61ReportRetainedInvestigations
+{
+    /* Startup discovery: the conductor's read-only lister.  Nothing is resumed, ended or granted here; the user chooses.  Damaged records and
+     * several candidates are stated, never skipped or silently picked. */
+    {
+        NSString *discoveryError=nil;
+        NSArray *found = [_conductorPresenter discoverRecoverableLineages:&discoveryError];
+        if (found==nil) [self appendAgentStatus:[NSString stringWithFormat:@"Investigation discovery is unavailable: %@",(discoveryError ?: @"unknown error")]];
+        NSEnumerator *foundEnumerator = [found objectEnumerator];
+        NSDictionary *entry = nil;
+        unsigned int live = 0U;
+        while ((entry = [foundEnumerator nextObject]) != nil) {
+            if ([[entry objectForKey:@"damaged"] boolValue]) {
+                if ([[entry objectForKey:@"reason"] isEqual:@"VERSION"])
+                    [self appendAgentStatus:[NSString stringWithFormat:@"Investigation %@ uses an incompatible record format. Start a fresh investigation.", [entry objectForKey:@"lineageIdentifier"]]];
+                else
+                    [self appendAgentStatus:[NSString stringWithFormat:@"Investigation record %@ is damaged (%@); it was not read, repaired or resumed.",
+                        [entry objectForKey:@"lineageIdentifier"], ([entry objectForKey:@"reason"] != nil ? [entry objectForKey:@"reason"] : @"unreadable")]];
+            } else
+                live++;
+        }
+        if (live > 1U) {
+            [self appendAgentStatus:[NSString stringWithFormat:@"%u retained investigations were found in this workspace history. Open Investigations (under HISTORY) to review and select one.", live]];
+            /* 21 Dec (owner): with several investigations, concluded ones included, the owner is asked on opening: the bar offers
+             * Select Investigation at once, as it does after a Send that needs a choice */
+            if ([_conductorPresenter recoverableTaskInfo]==nil) {
+                [_resultActionNotice release]; _resultActionNotice=[[self w16SelectionGuidance] copy]; _recoveryNotice=NO; _actionSelectionRequired=YES; [self refreshActionBanner];
+            }
+        }
+    }
+
+}
+
+/* 21 Dec (owner): the selected investigation's conversation, from Pantheon's own records through the one conversation reader: its
+ * newest 30 entries (your messages, Pantheon's answers, what it said at its steps, follow-up questions and their answers), oldest
+ * first.  Only those are read and drawn; the whole of it is under Investigations and in Export.  Investigation view only. */
+static const NSUInteger PCW61ConversationShown = 30U;
+- (void)w61ReplayInvestigation:(NSString *)lineage
+{
+    NSString *history, *request=nil; NSDate *started=nil; NSDictionary *intent, *record; NSArray *events;
+    if (_workspace==nil || ![_layoutMode isEqual:@"investigation"] || ![lineage isKindOfClass:[NSString class]] || [lineage length]==0U) return;
+    history=[PCWorkspaceIdentity historyRootForWorkspaceRoot:[_workspace rootPath] error:NULL];
+    if ([history length]==0U) return;
+    intent=[[[[PCLineageOwner alloc] initWithHistoryRoot:history] autorelease] intentForLineage:lineage revision:1UL];
+    if ([[intent objectForKey:@"task_class"] isEqual:@"CODING"]) return;
+    if ([[intent objectForKey:@"objective"] isKindOfClass:[NSString class]]) request=[intent objectForKey:@"objective"];
+    record=[_tasksPane taskRecordForLineage:lineage];
+    if ([[record objectForKey:@"startedAt"] isKindOfClass:[NSDate class]]) started=[record objectForKey:@"startedAt"];
+    events=[PCConductorUIAdapter recordedConversationInHistoryRoot:history lineage:lineage request:request started:started steps:PCRecordedStepsAll newest:PCW61ConversationShown incomplete:NULL];
+    if ([events count]==0U) return;
+    [self appendAgentStatus:@"This investigation's latest conversation, from Pantheon's records (all of it is under Investigations and in Export):"];
+    for (NSDictionary *event in events) {
+        NSString *text=[event objectForKey:@"text"];
+        [_w37ReplayClock release]; _w37ReplayClock=[[event objectForKey:@"time"] retain];
+        if ([[event objectForKey:@"progress"] boolValue]) [self w61AppendStepNote:text time:[event objectForKey:@"time"]];
+        else if ([[event objectForKey:@"who"] isEqual:@"You"]) [self appendAgentSpeaker:@"You" message:text];
+        else [self appendAgentAnswer:text];
+    }
+    [_w37ReplayClock release]; _w37ReplayClock=nil;
 }
 
 - (void)applyAgentTaskStateUpdate:(NSDictionary *)update
@@ -5710,6 +5902,13 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
 
 - (IBAction)cancelAgent:(id)sender
 {
+    /* 20-12 (Astra): a held investigation close comes first, so an unsettled toolbar build cannot divert Stop from it;
+     * the toolbar build is cancelled too.  (With an operation still queued, Stop goes to requestUserStop below, which
+     * itself only cancels, without latching, while a close is in progress or held.) */
+    if (_conductorPresenter != nil && [[_agentQueue operations] count] == 0U && [_conductorPresenter hasPendingClose]) {
+        [self w60StopHeldClose];
+        return;
+    }
     if ([[_agentQueue operations] count] == 0U && [_buildManager hasUnsettledBuildOperation]) {
         [_buildManager cancelAllBuilds];
         return;
@@ -5722,14 +5921,24 @@ static void PCW57SetDate(NSMutableDictionary *row, id date)
     /* Stop is accepted only once a conductor is bound. The conductor settles
      * in-flight effects and publishes the user pause at the appropriate boundary. */
     if ([[_agentQueue operations] count] == 0U) {
-        if ([_conductorPresenter hasPendingClose]) { [self enqueuePendingCloseRetry]; return; }
+        /* Step 1 (20-12): a held close was handled above: the retained conductor is asked to cancel the command, build,
+         * runtime, research or Binary Lab work it still owns (requestHeldCloseCancellation, which latches no Stop, so a
+         * later continuation is not paused: Astra), and the close is then retried.  Cancellation is a request: it does
+         * not by itself establish settlement.  The queue can empty after the check above (a worker finishing its
+         * result handoff), so a held close found here is handled the same way, as base did (Astra). */
+        if ([_conductorPresenter hasPendingClose]) { [self w60StopHeldClose]; return; }
         NSBeep();
         return;
     }
 
     /* G5C11 D-1: the conductor presenter says whether this Stop addressed a run.  A refused Stop (the queued operation has not opened its run
      * yet, or the run just ended) leaves Stop enabled and says so; the UI never shows "Stopping…" for a Stop that stopped nothing. */
-    if (![_conductorPresenter requestUserStop]) {
+    BOOL stopAccepted=[_conductorPresenter requestUserStop];
+    /* 20-12 (Astra): if Stop found this investigation's custody (accepted, or refused during a held close's teardown) and
+     * the operation ends with its close held, the close is retried once the agent queue is empty; the latest such Stop
+     * replaces any earlier request, and a Stop that found no custody records none. */
+    [self w60RequestCloseRetryWhenIdle];
+    if (!stopAccepted) {
         [_agentCancelButton setTitle:@"Stop"];
         [_agentCancelButton setEnabled:YES];
         [self appendAgentText:
@@ -5799,8 +6008,11 @@ static NSDictionary *PCW35Outcome(int code, NSString *message)
         if (mismatch!=nil) return PCW35Outcome(409, mismatch);
     }
     priorHint = [[[_agentPromptHint stringValue] copy] autorelease];
+    BOOL testWaiting=([self outstandingUserTestRequestIdentifier] != nil);
     [_agentPromptField setString:text];
-    [self runAgentPrompt:nil];
+    _w59SendHeld=YES; [self runAgentPrompt:nil]; _w59SendHeld=NO;   /* W59: from the page a message is never a question on the Mac */
+    if (testWaiting && [[[_agentPromptField string] stringByTrimmingCharactersInSet:space] length] == 0U)
+        return PCW35Outcome(202, @"Kept. Pantheon reads it once your test result is recorded: on the Mac, click Record Result… and choose how the test went.");
     if (_agentMessageInFlight)
         return PCW35Outcome(202, @"Sent to the running task. Pantheon reads it at its next step.");
     if ([[[_agentPromptField string] stringByTrimmingCharactersInSet:space] length] == 0U)
@@ -6133,6 +6345,8 @@ static BOOL PCMainWindowResultStopsDeferredIntake(NSDictionary *result)
         [self runDeferredIntakeChainForPresenter:presenter];
     NSLog(@"PANTHEON_PERF QUEUE event=END path=%s operation_s=%.4f deferred_intake_s=%.4f", instrPath,   /* instrumentation */
         PCInstrSeconds(mach_absolute_time() - instrOpStart), PCInstrSeconds(mach_absolute_time() - instrIntakeStart));
+    if ([[context objectForKey:@"w59_typed_message"] isKindOfClass:[NSString class]] && ![[(NSDictionary *)result objectForKey:@"ok"] boolValue])
+        [self performSelectorOnMainThread:@selector(w59RestoreTypedMessage:) withObject:[context objectForKey:@"w59_typed_message"] waitUntilDone:NO];
     {   /* restored from 8ef448a: a refused "Could not run" declaration reopens the question with the user's answer filled in */
         NSDictionary *ownerResult=[(NSDictionary *)result objectForKey:@"user_test_result"];
         if ([[userTestResult objectForKey:@"outcome"] isEqual:@"CANNOT_SUPPLY"] &&
@@ -6222,7 +6436,7 @@ static BOOL PCMainWindowResultStopsDeferredIntake(NSDictionary *result)
         if (!scopeAnswerPresented && [answer isKindOfClass:[NSString class]] && [answer length]>0U) [self appendAgentAnswer:answer];
         [_agentCancelButton setEnabled:YES];
         NSString *reason=[result objectForKey:@"error"];
-        [self appendAgentText:[NSString stringWithFormat:@"\nInvestigation close is still pending%@%@. Use Send or Stop to retry the retained close.\n",
+        [self appendAgentText:[NSString stringWithFormat:@"\nInvestigation close is still pending%@%@. Stop requests cancellation of what the investigation still owns and retries the close; Send retries the close only. Neither establishes settlement: the close stays pending until the host can.\n",
             ([reason isKindOfClass:[NSString class]] && [reason length]>0U ? @": " : @""),
             ([reason isKindOfClass:[NSString class]] && [reason length]>0U ? reason : @"")]];
         return;
@@ -6246,8 +6460,11 @@ static BOOL PCMainWindowResultStopsDeferredIntake(NSDictionary *result)
     }
     if (![[result objectForKey:@"ok"] boolValue] && [resultError isKindOfClass:[NSString class]] &&
         [(NSString *)resultError length] > 0U && ![(NSString *)resultError hasPrefix:@"ACTION NEEDED: "] &&
-        ([executionState isEqualToString:@"PAUSED"] || [executionState isEqualToString:@"WAITING"]))
-        [self appendAgentText:[NSString stringWithFormat:@"\nError: %@\n", resultError]];
+        ([executionState isEqualToString:@"PAUSED"] || [executionState isEqualToString:@"WAITING"])) {
+        NSString *held=[self w59HeldMessageNotice:resultError];
+        if (held!=nil) { [self appendAgentStatus:held]; scopeAnswerPresented=YES; }   /* W59: the waiting text is not repeated below */
+        else [self appendAgentText:[NSString stringWithFormat:@"\nError: %@\n", resultError]];
+    }
 
     if ([[projection objectForKey:@"supervision_settlement_pending"] boolValue]) {
         [self appendAgentText:@"\nWaiting for the active operation to settle before applying the supervision pause.\n"];
@@ -6275,8 +6492,12 @@ static BOOL PCMainWindowResultStopsDeferredIntake(NSDictionary *result)
     else if ([executionState isEqualToString:@"WAITING"]) {
         /* RC579.12 (review finding 5): a WAITING stop without a folder (e.g. a LOCAL_ACCESS dependency) shows its answer, never an error */
         NSString *answer = [result objectForKey:@"answer"];
-        if (scopeAnswerPresented) [self appendAgentText:@"\nThe task is waiting for an outstanding dependency.\n"];
-        else [self appendAgentAnswer:(answer != nil ? answer : @"The task is waiting for an outstanding dependency.")];
+        /* W59 (owner, 18 Dec): on 18 Dec a run ended waiting on a user test with an empty answer: the chat showed an empty
+         * message, and later "waiting for an outstanding dependency".  Say what it waits for, in the bar's words. */
+        NSString *waiting=([_w58WaitText length]>0U ? _w58WaitText : @"Pantheon is waiting for you.");
+        if (![answer isKindOfClass:[NSString class]] || [[answer stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length]==0U) answer=nil;
+        if (!scopeAnswerPresented) [self appendAgentAnswer:(answer != nil ? answer : waiting)];
+        if (answer != nil || scopeAnswerPresented) { if (![[result objectForKey:@"error"] isKindOfClass:[NSString class]] || [self w59HeldMessageNotice:[result objectForKey:@"error"]]==nil) [self appendAgentStatus:waiting]; }
     }
     else if ([[result objectForKey:@"test_result_outstanding"] boolValue]) {
         NSString *answer = [result objectForKey:@"answer"];
@@ -6292,6 +6513,8 @@ static BOOL PCMainWindowResultStopsDeferredIntake(NSDictionary *result)
     else if ([[result objectForKey:@"ok"] boolValue]) {
         NSString *answer = [result objectForKey:@"answer"];
         if (!scopeAnswerPresented) [self appendAgentAnswer:answer];
+        if ([[result objectForKey:@"terminal_kind"] isEqual:@"TERMINAL_CONCLUSION"] && [_layoutMode isEqual:@"investigation"])   /* 21 Dec (owner) */
+            [self appendAgentStatus:@"This investigation has concluded and stays ended. Questions you send now are answered from its records, without investigating further. To investigate further, choose Task > New Investigation."];
     }
     else {
         NSString *error = [result objectForKey:@"error"];
@@ -8598,6 +8821,81 @@ changed:
     [expanded release];
 }
 
+/* 20 Dec (G5 Working-stage lag): only the navigator folders whose listing has been read, and that changed, are listed again.
+ * A write deep in 99-Working, which nobody has opened in the navigator, costs nothing here; before, every batch of
+ * changes listed and examined every folder on screen again.  The root, or a change FSEvents cannot place, reloads all
+ * (in Investigation the navigator shows no workspace folders, so that reload is cheap).  While an agent operation runs,
+ * Changes is refreshed at most every PCWorkspaceChangesHoldDelay seconds (the first batch starts the hold; later batches
+ * join it, so continuous writing cannot postpone it: Astra r2), and the log line is not repeated, since a running
+ * investigation writes into 99-Working continuously.  With no operation running, both happen at once as before. */
+static const NSTimeInterval PCWorkspaceChangesHoldDelay = 5.0;
+static BOOL PCWorkspaceChangesRefreshHeld = NO;   /* one window controller; main thread only */
+
+- (void)w60HeldChangesRefresh { PCWorkspaceChangesRefreshHeld=NO; [self refreshChangesPane]; }
+- (void)w60CancelHeldChangesRefresh
+{
+    if (!PCWorkspaceChangesRefreshHeld) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(w60HeldChangesRefresh) object:nil];
+    PCWorkspaceChangesRefreshHeld=NO;
+}
+
+- (void)workspaceWatcher:(PCWorkspaceWatcher *)watcher didObserveChangesInDirectories:(NSArray *)directories
+{
+    NSString *root=[[_projectRootNode path] stringByStandardizingPath], *workspaceRoot=[[[_workspace rootPath] stringByResolvingSymlinksInPath] stringByStandardizingPath];
+    NSMutableDictionary *shown=[NSMutableDictionary dictionary]; NSMutableArray *changed=[NSMutableArray array];
+    NSInteger row, rows=[_projectOutlineView numberOfRows]; BOOL everything=(root==nil), treeShown=NO;
+    if (directories==nil) { [self workspaceWatcherDidObserveChange:watcher]; return; }
+    for (row=0; !everything && row<rows; row++) {
+        id item=[_projectOutlineView itemAtRow:row];
+        if ([item isKindOfClass:[PCProjectNode class]]) { treeShown=YES; if ([item isExpandable]) [shown setObject:item forKey:[[item path] stringByStandardizingPath]]; }
+    }
+    if (!treeShown) everything=YES;   /* no workspace folder on screen (Investigation, or the group closed): a plain reload is cheap */
+    for (NSString *directory in (everything ? nil : directories)) {
+        PCProjectNode *node;
+        if ([directory isEqual:root] || [directory isEqual:workspaceRoot]) { everything=YES; break; }
+        /* an .xcodeproj folder is a package only while it holds project.pbxproj (PCProjectNode), decided when its node is
+         * made: a change in one is shown by the full reload, which makes the node again (Astra r3) */
+        if ([[[directory pathExtension] lowercaseString] isEqualToString:@"xcodeproj"]) { everything=YES; break; }
+        if (!([directory hasPrefix:[root stringByAppendingString:@"/"]] || (workspaceRoot!=nil && [directory hasPrefix:[workspaceRoot stringByAppendingString:@"/"]]))) { everything=YES; break; }
+        {   /* the folder's own row, or the collapsed row above it that hides it (an earlier listing below it is dropped) */
+            NSString *path=directory;
+            while ((node=[shown objectForKey:path])==nil && [path length]>[root length] && [path hasPrefix:root]) path=[path stringByDeletingLastPathComponent];
+            if (node==nil) { everything=YES; break; }   /* nothing of it on screen to place it by: as before */
+            /* below an open folder that listed cleanly, yet not listed itself: never read.  An open folder whose listing
+             * failed or was incomplete is listed again (Astra r2). */
+            if (path!=directory && [_projectOutlineView isItemExpanded:node] && [node childrenLoaded] && [node childrenLoadError]==nil) continue;
+        }
+        /* a listing that failed is retried, as the full reload did (Astra) */
+        if (([node childrenLoaded] || [node childrenLoadError]!=nil) && ![changed containsObject:node]) [changed addObject:node];
+    }
+    if (everything) [self reloadProjectNavigatorPreservingExpansion];
+    else if ([changed count]>0U) {
+        NSArray *expanded=[[self expandedProjectPaths] retain];
+        /* Outermost first; a folder inside one already reloaded is reloaded with it. */
+        for (PCProjectNode *node in changed) {
+            PCProjectNode *above=[node parent]; BOOL inside=NO;
+            for (; above!=nil && !inside; above=[above parent]) inside=[changed containsObject:above];
+            if (inside) continue;
+            [node invalidateChildrenRecursively];
+            [_projectOutlineView reloadItem:node reloadChildren:YES];
+        }
+        [self restoreExpandedProjectPaths:expanded];
+        [self syncNavigatorSelection];
+        [self updateProjectNavigatorDocumentSize];
+        [expanded release];
+    }
+    [self reloadEditorFromDiskIfSafe];
+    if ([self agentOperationActive]) {
+        if (!PCWorkspaceChangesRefreshHeld) { PCWorkspaceChangesRefreshHeld=YES; [self performSelector:@selector(w60HeldChangesRefresh) withObject:nil afterDelay:PCWorkspaceChangesHoldDelay]; }
+    } else {
+        [self w60CancelHeldChangesRefresh];
+        [self refreshChangesPane];
+        [self appendOutput:
+            @"Workspace change observed by Leopard FSEvents. "
+             "The next agent read will use current on-disk contents.\n"];
+    }
+}
+
 - (void)workspaceWatcherDidObserveChange:(PCWorkspaceWatcher *)watcher
 {
     [self reloadProjectNavigatorPreservingExpansion];
@@ -8633,12 +8931,70 @@ changed:
     return ([[_agentQueue operations] count] > 0U || [_conductorPresenter hasExecutionCustody]);
 }
 
+/* 20-12: Stop on a held close with no operation queued: cancel what the retained conductor still owns (no latch),
+ * cancel an unsettled toolbar build, and retry the close. */
+- (void)w60StopHeldClose
+{
+    BOOL addressed=[_conductorPresenter requestHeldCloseCancellation];
+    if ([_buildManager hasUnsettledBuildOperation]) [_buildManager cancelAllBuilds];
+    [self appendAgentText:(addressed ?
+        @"\nStop requested cancellation of the operations this investigation still owns; retrying the close.\n" :
+        @"\nNo retained investigation could be addressed for cancellation; retrying the close.\n")];
+    [self enqueuePendingCloseRetry];
+}
+
+/* 20-12 (Astra): a close retry requested by Stop while operations are queued (a worker may still be delivering a result
+ * whose close failed).  The request belongs to those operations and that presenter: once all of them have left the
+ * queue it is serviced if nothing else has been queued since and the close is still held; otherwise it is dropped (a
+ * later operation handles its own close).  An explicit retry consumes it.  Main thread only; one request at most. */
+static NSArray *PCW60CloseRetryOperations = nil;   /* retained snapshot of the queue when Stop asked */
+static id PCW60CloseRetryPresenter = nil;          /* not retained: compared by identity only */
+static unsigned long PCW60CloseRetryGeneration = 0UL;   /* presenter lifecycle generation when Stop asked */
+static const NSTimeInterval PCW60CloseRetryPoll = 0.25;
+
+- (void)w60RequestCloseRetryWhenIdle
+{
+    NSArray *operations=[_agentQueue operations];
+    unsigned long generation=(_conductorPresenter!=nil ? [_conductorPresenter stopAddressedGeneration] : 0UL);
+    [self w60CancelCloseRetryRequest];   /* the latest Stop that found custody owns the request */
+    if (_conductorPresenter==nil || generation==0UL) return;   /* an empty snapshot (the queue drained meanwhile) is serviced at the next poll */
+    PCW60CloseRetryOperations=[operations copy]; PCW60CloseRetryPresenter=_conductorPresenter;
+    PCW60CloseRetryGeneration=generation;
+    [self performSelector:@selector(w60ServiceCloseRetry) withObject:nil afterDelay:PCW60CloseRetryPoll];
+}
+- (void)w60ServiceCloseRetry
+{
+    NSArray *queued; BOOL ownStillQueued=NO, othersQueued=NO;
+    if (PCW60CloseRetryOperations==nil) return;
+    queued=[_agentQueue operations];
+    for (NSOperation *operation in queued) { if ([PCW60CloseRetryOperations indexOfObjectIdenticalTo:operation]!=NSNotFound) ownStillQueued=YES; else othersQueued=YES; }
+    if (ownStillQueued) { [self performSelector:@selector(w60ServiceCloseRetry) withObject:nil afterDelay:PCW60CloseRetryPoll]; return; }
+    {
+        BOOL samePresenter=(_conductorPresenter!=nil && _conductorPresenter==PCW60CloseRetryPresenter);
+        unsigned long generation=PCW60CloseRetryGeneration;
+        [self w60CancelCloseRetryRequest];
+        /* not this request's close any more: another operation, presenter, or any conductor lifecycle begun since Stop
+         * (including synchronous ones such as a user-test return), or the close is no longer held (Astra) */
+        if (othersQueued || !samePresenter || [_conductorPresenter conductorLifecycleGeneration]!=generation || ![_conductorPresenter hasPendingClose]) return;
+    }
+    [self appendAgentText:@"\nRetrying the held investigation close after Stop.\n"];
+    [self enqueuePendingCloseRetry];
+}
+- (void)w60CancelCloseRetryRequest
+{
+    if (PCW60CloseRetryOperations==nil) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(w60ServiceCloseRetry) object:nil];
+    [PCW60CloseRetryOperations release]; PCW60CloseRetryOperations=nil; PCW60CloseRetryPresenter=nil;
+}
+
 - (void)enqueuePendingCloseRetry
 {
     if (_conductorPresenter==nil || [[_agentQueue operations] count]>0U || ![_conductorPresenter hasPendingClose]) return;
+    [self w60CancelCloseRetryRequest];   /* an explicit retry consumes a request Stop left (20-12, Astra) */
     [self setAgentControlsForRunningTask];
     NSDictionary *context=[NSDictionary dictionaryWithObjectsAndKeys:_conductorPresenter,@"presenter",[NSNumber numberWithBool:YES],@"retry_close",nil];
     NSInvocationOperation *operation=[[[NSInvocationOperation alloc] initWithTarget:self selector:@selector(runAgentOperation:) object:context] autorelease];
+    [self w60CancelCloseRetryRequest];   /* any new operation owns its own close: a retry Stop left is dropped (20-12, Astra) */
     [_agentQueue addOperation:operation];
 }
 
@@ -8717,7 +9073,8 @@ changed:
     }
     if (waiting!=nil) activity=waiting;
     else if (running && ([activity hasPrefix:@"Checking "] || [activity hasPrefix:@"Committed decision "] || [activity hasPrefix:@"Requesting model decision "] || [activity hasPrefix:@"Step: "] || [activity hasPrefix:@"Note: "])) {
-        NSString *latest=nil; NSEnumerator *lines=[[[_liveRunRows objectForKey:_activeLiveRunKey] objectForKey:@"lines"] reverseObjectEnumerator]; NSString *line;
+        NSDictionary *liveRun=[_liveRunRows objectForKey:_activeLiveRunKey];
+        NSString *latest=[liveRun objectForKey:@"latest_step"]; NSEnumerator *lines=(latest==nil && [liveRun objectForKey:@"shown_lines"]==nil ? [[liveRun objectForKey:@"lines"] reverseObjectEnumerator] : nil); NSString *line;
         while ((line=[lines nextObject])!=nil) if ([line hasPrefix:@"Step: "]) { latest=[line substringFromIndex:6U]; break; }
         activity=(latest!=nil ? PCAgentPresentationOneLineText(latest,80U) : @"thinking");
     }
@@ -8893,6 +9250,11 @@ changed:
             if (![self presentUserTestResumeSheetForRequestIdentifier:selected]) [_conductorPresenter cancelUserTestReturnChoice];
         } else [_conductorPresenter cancelUserTestReturnChoice];
     }
+    /* W59: a typed message whose question did not open (the choice was cancelled) is sent on its own, as Cancel does. */
+    if (_w59PromptNote!=nil) {
+        [_w59PromptNote release]; _w59PromptNote=nil;
+        if (presenter==(id)_conductorPresenter) [self performSelector:@selector(w59SendTypedMessageHeld) withObject:nil afterDelay:0.0];
+    }
     [context release];
 }
 
@@ -8963,6 +9325,7 @@ changed:
     [accessory addSubview:outcomePopUp];
     [[noteField cell] setPlaceholderString:@"Optional; needed for Could not run"];
     if ([[prefilled objectForKey:@"note"] isKindOfClass:[NSString class]]) [noteField setStringValue:[prefilled objectForKey:@"note"]];
+    else if (_w59PromptNote!=nil) [noteField setStringValue:_w59PromptNote];   /* W59: the message just typed */
     [accessory addSubview:noteField];
     [chooseButton setBezelStyle:NSRoundedBezelStyle];
     [chooseButton setTitle:[NSString stringWithFormat:@"Add Files%C",(unichar)0x2026]];
@@ -8983,12 +9346,18 @@ changed:
         @"Choose what you saw. Pantheon records your answer as the result of %@ and checks the Results folder%@ against this test. "
          "A note goes to Pantheon in your own words.",
         requestIdentifier,(folder!=nil ? [NSString stringWithFormat:@" in %@",name] : @"")]];
+    if (_w59PromptNote!=nil)
+        [alert setInformativeText:[NSString stringWithFormat:
+            @"Pantheon is waiting for the result of %@ and reads nothing until it is recorded. Your message is in the note: choose how the test went "
+             "and click Record Result to send both. Cancel sends your message on its own; Pantheon reads it once the result is recorded.",name]];
     [alert setAccessoryView:accessory];
     apply=[alert addButtonWithTitle:@"Record Result"];
     [alert addButtonWithTitle:@"Cancel"];
     validator=[[[PCUserTestChoiceValidator alloc] initWithAlert:alert outcome:outcomePopUp note:noteField target:[apply target] action:[apply action]] autorelease];
     [apply setTarget:validator]; [apply setAction:@selector(apply:)];
-    context=[[NSDictionary alloc] initWithObjectsAndKeys:alert,@"alert",requestIdentifier,@"identifier",outcomePopUp,@"outcome",noteField,@"note",validator,@"validator",_conductorPresenter,@"presenter",selection,@"selection",nil];
+    context=[[NSDictionary alloc] initWithObjectsAndKeys:alert,@"alert",requestIdentifier,@"identifier",outcomePopUp,@"outcome",noteField,@"note",validator,@"validator",_conductorPresenter,@"presenter",selection,@"selection",
+        [NSNumber numberWithBool:(_w59PromptNote!=nil)],@"typed_message",nil];
+    [_w59PromptNote release]; _w59PromptNote=nil;
     [alert beginSheetModalForWindow:[self window] modalDelegate:self didEndSelector:@selector(userTestResultDidEnd:returnCode:contextInfo:) contextInfo:context];
     return YES;
 }
@@ -8997,6 +9366,7 @@ changed:
 {
     NSDictionary *context=(NSDictionary *)contextInfo; id presenter=[context objectForKey:@"presenter"];
     NSDictionary *current=(presenter==(id)_conductorPresenter ? PCAgentSelection(_conductorPresenter,[_conductorPresenter taskPresentationSnapshot]) : nil);
+    BOOL typed=[[context objectForKey:@"typed_message"] boolValue], recorded=NO;
     _userTestEvidenceLabel=nil;
     if (presenter==(id)_conductorPresenter && [[context objectForKey:@"selection"] isEqual:current]) {
         if (code==NSAlertFirstButtonReturn) {
@@ -9006,12 +9376,17 @@ changed:
                 NSMutableDictionary *structured=[NSMutableDictionary dictionaryWithObjectsAndKeys:[context objectForKey:@"identifier"],@"request_id",outcomeCode,@"outcome",[NSArray arrayWithArray:_userTestEvidenceChoices],@"evidence_files",nil];
                 NSString *note=[noteField stringValue], *trimmed=[note stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
                 if ([trimmed length]>0U) [structured setObject:([outcomeCode isEqual:@"CANNOT_SUPPLY"]?note:trimmed) forKey:@"note"];
-                if (([outcomeCode isEqual:@"CANNOT_SUPPLY"] && [trimmed length]==0U) || ![self resumeAgentWithUserTestResult:structured]) {
+                if (typed) { [_w59ResultMessage release]; _w59ResultMessage=[[_agentPromptField string] copy]; }
+                if (([outcomeCode isEqual:@"CANNOT_SUPPLY"] && [trimmed length]==0U) || !(recorded=[self resumeAgentWithUserTestResult:structured])) {
                     if ([_conductorPresenter respondsToSelector:@selector(cancelUserTestReturnChoice)]) [_conductorPresenter cancelUserTestReturnChoice];
                 }
+                [_w59ResultMessage release]; _w59ResultMessage=nil;
             } else if ([_conductorPresenter respondsToSelector:@selector(cancelUserTestReturnChoice)]) [_conductorPresenter cancelUserTestReturnChoice];
         } else if ([_conductorPresenter respondsToSelector:@selector(cancelUserTestReturnChoice)]) [_conductorPresenter cancelUserTestReturnChoice];
     }
+    /* W59: the typed message went with the result as its note; otherwise it is sent on its own, once this sheet has gone. */
+    if (typed && recorded) [_agentPromptField setString:@""];   /* the submission holds it (_w59ResultMessage): a refusal puts it back */
+    else if (typed && presenter==(id)_conductorPresenter) [self performSelector:@selector(w59SendTypedMessageHeld) withObject:nil afterDelay:0.0];
     [context release];
 }
 
@@ -9138,6 +9513,7 @@ done:
     NSDictionary *context = [NSDictionary dictionaryWithObjectsAndKeys:
         structuredResult, @"user_test_result",
         _conductorPresenter, @"presenter",
+        _w59ResultMessage, @"w59_typed_message",   /* W59: window-side only; the presenter gets the result alone */
         nil];
 
     NSInvocationOperation *operation = [[[NSInvocationOperation alloc]
@@ -9145,6 +9521,7 @@ done:
               selector:@selector(runAgentOperation:)
                 object:context] autorelease];
 
+    [self w60CancelCloseRetryRequest];   /* any new operation owns its own close: a retry Stop left is dropped (20-12, Astra) */
     [_agentQueue addOperation:operation];
     return YES;
 }
@@ -9232,26 +9609,41 @@ done:
     if ((![testRequest isKindOfClass:[NSString class]] || [testRequest length]==0U) &&
         [_conductorPresenter respondsToSelector:@selector(outstandingUserTestRequestIdentifier)]) testRequest=[_conductorPresenter outstandingUserTestRequestIdentifier];
     NSString *acquisition=[outstanding objectForKey:@"evidence_request"];
-    NSString *message=nil, *state=[canonical objectForKey:@"state_name"], *testFolder=nil;
+    if ((![acquisition isKindOfClass:[NSString class]] || [acquisition length]==0U) && [action isKindOfClass:[NSDictionary class]] &&
+        [[action objectForKey:@"requestIdentifier"] isKindOfClass:[NSString class]]) acquisition=[action objectForKey:@"requestIdentifier"];   /* W58 (Astra r1): the projection's own field */
+    NSString *message=nil, *state=[canonical objectForKey:@"state_name"], *testFolder=nil, *waitKind=nil;
     if ([action isKindOfClass:[NSDictionary class]]) {
+        BOOL pharos=NO;
+        waitKind=@"action";
+        if ([[action objectForKey:@"kind"] isEqual:@"EXTERNAL_EVIDENCE"]) { (void)[self w58PharosPacketForRequest:acquisition pharos:&pharos]; waitKind=(pharos ? @"pharos" : @"acquisition"); }
         message=[action objectForKey:@"message"];
         if (![message isKindOfClass:[NSString class]] || [message length]==0U) message=[canonical objectForKey:@"answer"];
         if (![message isKindOfClass:[NSString class]] || [message length]==0U) message=@"Action needed.";
     } else if ([check isKindOfClass:[NSDictionary class]]) {
+        waitKind=@"check";
         message=[canonical objectForKey:@"answer"];
         if (![message isKindOfClass:[NSString class]] || [message length]==0U) message=[check objectForKey:@"instructions"];
         if (![message isKindOfClass:[NSString class]] || [message length]==0U) message=@"Waiting for your check.";
     } else if ([testRequest isKindOfClass:[NSString class]] && [testRequest length]>0U) {
         /* Owner, 15 Dec: the results go back in the test's folder; Record Result… then asks how the test went. */
-        testFolder=[self userTestFolderForRequestIdentifier:testRequest];
-        message=(testFolder!=nil ? [NSString stringWithFormat:@"Waiting for your test results. Put the Results folder back in %@, then click Record Result… and choose how the test went.",[testFolder lastPathComponent]]
-                                 : @"Waiting for your test results. Put the Results folder back in the test's folder, then click Record Result… and choose how the test went.");
+        testFolder=[self userTestFolderForRequestIdentifier:testRequest]; waitKind=@"test";
+        message=(testFolder!=nil ? [NSString stringWithFormat:@"Waiting for your test results. Put the Results folder back in %@, then click Record Result… and choose how the test went. A message you send asks the same question.",[testFolder lastPathComponent]]
+                                 : @"Waiting for your test results. Put the Results folder back in the test's folder, then click Record Result… and choose how the test went. A message you send asks the same question.");
     }
-    else if ([acquisition isKindOfClass:[NSString class]] && [acquisition length]>0U) message=@"Waiting for you. An acquisition is outstanding.";
+    else if ([acquisition isKindOfClass:[NSString class]] && [acquisition length]>0U) {
+        /* W58 (owner, 18 Dec): a Pharos request is an acquisition packet marked KEXT_FUNCTION_DECOMPILATION; say which, and what to do */
+        BOOL pharos=NO; NSString *packet=[self w58PharosPacketForRequest:acquisition pharos:&pharos];
+        waitKind=(pharos ? @"pharos" : @"acquisition");
+        if (pharos) message=(packet!=nil ? [NSString stringWithFormat:@"Waiting for Pharos. Open the %@ folder in Pharos on the Apple Silicon Mac and click Analyse. When it shows Ready for return, copy the packet with its Results back into the same folder, then send Pantheon a message.",packet]
+                                         : @"Waiting for Pharos. Open the request's folder in Pharos on the Apple Silicon Mac and click Analyse. When it shows Ready for return, copy the packet with its Results back into the same folder, then send Pantheon a message.");
+        else message=(packet!=nil ? [NSString stringWithFormat:@"Waiting for an acquisition. Follow the instructions in the %@ folder, put its Results back in the same folder, then send Pantheon a message.",packet]
+                                  : @"Waiting for an acquisition. Follow the packet's instructions, put its Results back in the packet's folder, then send Pantheon a message.");
+    }
     else if ([[canonical objectForKey:@"user_action_required"] boolValue]) {
-        id answer=[canonical objectForKey:@"answer"]; message=([answer isKindOfClass:[NSString class]] && [answer length]>0U ? answer : @"Action needed.");
+        id answer=[canonical objectForKey:@"answer"]; message=([answer isKindOfClass:[NSString class]] && [answer length]>0U ? answer : @"Action needed."); waitKind=@"action";
     }
-    else if ([_resultActionNotice length]>0U) {
+    else if ([_resultActionNotice length]>0U &&
+             !(_recoveryNotice && [state isEqual:@"WAITING"] && [_resultActionNotice hasPrefix:@"Waiting for you."] && [self w15RecoveryViewMismatch]==nil)) {
         /* a reopened task belongs to one view: in the other one the bar says where to carry it on (owner, 12 Dec rule) */
         NSString *mismatch=(_recoveryNotice ? [self w15RecoveryViewMismatch] : nil);
         message=(mismatch!=nil ? [([state isEqual:@"WAITING"] ? @"Waiting for you. " : ([_resultActionNotice hasPrefix:@"Ended by you."] ? @"Ended by you. " : @"Paused. ")) stringByAppendingString:mismatch] : _resultActionNotice);
@@ -9262,8 +9654,38 @@ done:
         id detail=[canonical objectForKey:@"pause_detail"]; message=([detail isKindOfClass:[NSString class]] && [detail length]>0U ? detail : @"Paused. Review the task before continuing.");
         if ([message hasPrefix:@"ACTION NEEDED: "]) message=[message substringFromIndex:[@"ACTION NEEDED: " length]];
     }
+    else if ([state isEqual:@"WAITING"]) {
+        /* W58 (owner, 18 Dec): every authoritative wait says what it waits for, from the record's own dependencies (1 external
+         * evidence, 2 user test, 3 local dialog: PCConductorUIAdapter.m).  With none, once the run is over, the wait is Pantheon's
+         * reply waiting for yours (the 14 Dec direct-reply wait); while a run is still finishing nothing is claimed. */
+        int kind=0; NSString *identifier=nil; id deps=[canonical objectForKey:@"dependencies"];
+        if ([deps isKindOfClass:[NSArray class]]) for (id dep in deps)
+            if ([dep isKindOfClass:[NSDictionary class]] && [[dep objectForKey:@"kind"] respondsToSelector:@selector(intValue)] && [[dep objectForKey:@"kind"] intValue]>=1 && [[dep objectForKey:@"kind"] intValue]<=3 && kind==0) {
+                kind=[[dep objectForKey:@"kind"] intValue]; identifier=([[dep objectForKey:@"identifier"] isKindOfClass:[NSString class]] ? [dep objectForKey:@"identifier"] : nil);
+            }
+        if (kind==2) {
+            testFolder=([identifier length]>0U ? [self userTestFolderForRequestIdentifier:identifier] : nil); waitKind=@"test";
+            if ([identifier length]>0U) testRequest=identifier;   /* the record's own test identity: Record Result… shows for it */
+            message=(testFolder!=nil ? [NSString stringWithFormat:@"Waiting for your test results. Put the Results folder back in %@, then click Record Result… and choose how the test went. A message you send asks the same question.",[testFolder lastPathComponent]]
+                                     : @"Waiting for your test results. Put the Results folder back in the test's folder, then click Record Result… and choose how the test went. A message you send asks the same question.");
+        } else if (kind==1) {
+            BOOL pharos=NO; NSString *packet=([identifier length]>0U ? [self w58PharosPacketForRequest:identifier pharos:&pharos] : nil);
+            waitKind=(pharos ? @"pharos" : @"acquisition");
+            if (pharos) message=(packet!=nil ? [NSString stringWithFormat:@"Waiting for Pharos. Open the %@ folder in Pharos on the Apple Silicon Mac and click Analyse. When it shows Ready for return, copy the packet with its Results back into the same folder, then send Pantheon a message.",packet]
+                                             : @"Waiting for Pharos. Open the request's folder in Pharos on the Apple Silicon Mac and click Analyse. When it shows Ready for return, copy the packet with its Results back into the same folder, then send Pantheon a message.");
+            else message=(packet!=nil ? [NSString stringWithFormat:@"Waiting for an acquisition. Follow the instructions in the %@ folder, put its Results back in the same folder, then send Pantheon a message.",packet]
+                                      : @"Waiting for an acquisition. Follow the packet's instructions, put its Results back in the packet's folder, then send Pantheon a message.");
+        } else if (kind==3) {
+            waitKind=@"dialog"; message=@"Waiting for you to finish a dialog on the Mac.";
+        } else if (![self agentOperationActive]) {
+            waitKind=@"reply"; message=@"Waiting for your reply. Answer in the message box below.";
+        }
+    }
+    /* W58 (Astra r1): a reopened WAITING task says what it waits for; the reopen line stays only when the record names nothing yet */
+    if ((![message isKindOfClass:[NSString class]] || [message length]==0U) && _recoveryNotice && [_resultActionNotice length]>0U) message=_resultActionNotice;
     BOOL visible=([message isKindOfClass:[NSString class]] && [message length]>0U);
     [_actionBanner setHidden:!visible];
+    [_w58WaitKind release]; _w58WaitKind=(visible ? [(waitKind ?: @"notice") copy] : nil); [_w58WaitText release]; _w58WaitText=nil;
     NSMutableSet *keys=[NSMutableSet set];
     id taskValue=[snapshot objectForKey:@"task_identifier"];
     NSString *taskID=([taskValue isKindOfClass:[NSString class]] ? taskValue : @"");
@@ -9289,6 +9711,7 @@ done:
         if (![shown hasPrefix:@"Action needed."] && ![shown hasPrefix:@"Waiting for "] && ![shown hasPrefix:@"Paused."] && ![shown hasPrefix:@"Ended by you."])
             shown=[NSString stringWithFormat:@"%@ %@",([state isEqual:@"PAUSED"] || [state isEqual:@"INTERRUPTED"] ? @"Paused." : @"Action needed."),shown];
         shown=[[shown componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
+        _w58WaitText=[shown copy];   /* W58: the page says what the bar says */
         NSDictionary *attrs=[NSDictionary dictionaryWithObjectsAndKeys:[NSFont systemFontOfSize:11.0],NSFontAttributeName,[NSColor colorWithCalibratedWhite:0.15 alpha:1.0],NSForegroundColorAttributeName,nil];
         NSMutableAttributedString *formatted=[[[NSMutableAttributedString alloc] initWithString:shown attributes:attrs] autorelease];
         NSRange first=[shown rangeOfString:@"."]; NSUInteger end=(first.location==NSNotFound ? [shown length] : first.location+1U);
@@ -9313,6 +9736,76 @@ done:
         [self w15LayoutActionBar];
     }
     NSRect frame=[_agentScroll frame]; frame.size.height=MAX(1.0,NSHeight([_agentPanel bounds])-frame.origin.y-(visible ? _actionBarHeight : 0.0)); [_agentScroll setFrame:frame];
+    /* W58 (owner, 18 Dec): the page learns what Pantheon waits for from this bar.  A run's end fills the bar without publishing
+     * (the 18 Dec UTEST the page never showed), so a change of what is waiting is published once the current event is done; a
+     * publication made in the meantime already carries it, and then nothing more is sent. */
+    if ((_remoteObserverServer!=nil || _remoteLoopbackObserverServer!=nil) &&
+        !((_w58WaitKind==_w58PublishedWaitKind || [_w58WaitKind isEqual:_w58PublishedWaitKind]) && (_w58WaitText==_w58PublishedWaitText || [_w58WaitText isEqual:_w58PublishedWaitText]))) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(w58PublishIfWaitChanged) object:nil];
+        [self performSelector:@selector(w58PublishIfWaitChanged) withObject:nil afterDelay:0.0];
+    }
+}
+
+/* W59 (Astra r1): the result a typed message went with was refused (for example no Results folder yet).  The message was never
+ * sent, so it goes back in the message box, as typed, and the chat says so. */
+- (void)w59RestoreTypedMessage:(NSString *)typed
+{
+    if (![typed isKindOfClass:[NSString class]] || [typed length]==0U) return;
+    if ([[[_agentPromptField string] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length]==0U) [_agentPromptField setString:typed];
+    [self appendAgentStatus:@"The test result was not recorded, so your message was not sent. It is back in the message box."];
+}
+
+- (void)w59SendTypedMessageHeld
+{
+    if ([[[_agentPromptField string] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length]==0U) return;
+    _w59SendHeld=YES; [self runAgentPrompt:nil]; _w59SendHeld=NO;
+}
+
+/* W59 (owner, 18 Dec): a message held by a wait is not an error.  Say it is kept and what Pantheon is waiting for, in the bar's
+ * words, instead of the conductor's own reason ("An owner-declared global dependency still prevents continuation."). */
+- (NSString *)w59HeldMessageNotice:(NSString *)error
+{
+    if (![error isKindOfClass:[NSString class]] || [error rangeOfString:@"has not been presented"].location==NSNotFound) return nil;
+    if ([_w58WaitKind isEqual:@"test"]) return @"Your message is kept. Pantheon reads nothing until your test result is recorded: click Record Result… (or Send) and choose how the test went.";
+    if ([_w58WaitKind isEqual:@"pharos"] || [_w58WaitKind isEqual:@"acquisition"]) return [NSString stringWithFormat:@"Your message is kept and Pantheon reads it when the results return. %@",_w58WaitText];
+    if ([_w58WaitText length]>0U) return [NSString stringWithFormat:@"Your message is kept. %@",_w58WaitText];
+    return nil;
+}
+
+- (void)w58PublishIfWaitChanged
+{
+    if (_remoteObserverServer==nil && _remoteLoopbackObserverServer==nil) return;
+    if ((_w58WaitKind==_w58PublishedWaitKind || [_w58WaitKind isEqual:_w58PublishedWaitKind]) && (_w58WaitText==_w58PublishedWaitText || [_w58WaitText isEqual:_w58PublishedWaitText])) return;
+    [self publishRemoteObserverSnapshot];
+}
+
+/* W58: the outstanding request's packet folder, read only from its PACKET.plist (the Binary Lab writes it; this never does).
+ * A Pharos request is the packet whose requestKind is KEXT_FUNCTION_DECOMPILATION.  Cached per request and folder date, since
+ * the bar is refreshed on every layout. */
+- (NSString *)w58PharosPacketForRequest:(NSString *)request pharos:(BOOL *)pharos
+{
+    NSString *root, *key, *name; NSDictionary *attributes; NSEnumerator *names;
+    if (pharos!=NULL) *pharos=NO;
+    if (![request isKindOfClass:[NSString class]] || [request length]==0U || _workspace==nil) return nil;
+    root=[[_workspace rootPath] stringByAppendingPathComponent:@"99-Working/AcquisitionPackets"];
+    attributes=[[NSFileManager defaultManager] attributesOfItemAtPath:root error:NULL];
+    key=[NSString stringWithFormat:@"%@\n%@\n%@",request,root,[attributes objectForKey:NSFileModificationDate]];
+    if (![key isEqual:_w58PacketKey]) {
+        [_w58PacketKey release]; _w58PacketKey=[key copy]; [_w58PacketName release]; _w58PacketName=nil; _w58PacketPharos=NO;
+        names=[[[NSFileManager defaultManager] contentsOfDirectoryAtPath:root error:NULL] objectEnumerator];
+        while ((name=[names nextObject])!=nil) {
+            NSString *plist=[[root stringByAppendingPathComponent:name] stringByAppendingPathComponent:@"PACKET.plist"];
+            NSDictionary *size=[[NSFileManager defaultManager] attributesOfItemAtPath:plist error:NULL];
+            NSDictionary *packet;
+            if (![name hasPrefix:@"ACQ"] || size==nil || ![[size fileType] isEqual:NSFileTypeRegular] || [size fileSize]>1048576ULL) continue;
+            packet=[NSDictionary dictionaryWithContentsOfFile:plist];
+            if (![packet isKindOfClass:[NSDictionary class]] || ![[packet objectForKey:@"evidenceRequestIdentifier"] isEqual:request]) continue;
+            _w58PacketName=[name copy]; _w58PacketPharos=[[packet objectForKey:@"requestKind"] isEqual:@"KEXT_FUNCTION_DECOMPILATION"];
+            break;
+        }
+    }
+    if (pharos!=NULL) *pharos=_w58PacketPharos;
+    return _w58PacketName;
 }
 
 - (void)updateWindowTitle
@@ -9421,10 +9914,17 @@ done:
         BOOL atBottom = (NSMaxY(visibleRect) >= (NSMaxY(textBounds) - 4.0));
         NSRange block = NSMakeRange(0, 0);
         BOOL hadBlock = NO;
-        if ([storage length] > 0U && [storage attribute:PCAgentPresentationBlockAttributeName atIndex:0 longestEffectiveRange:&block
-                                                 inRange:NSMakeRange(0, [storage length])] != nil)
+        /* 19 Dec (G5 Working-stage lag): this runs for every activity.  The block's range is measured only when index 0
+         * carries the block: asked of a transcript without one, the longest "absent" range is the whole transcript, walked
+         * on the main thread each time.  An unchanged block (an Investigation's is usually empty) is not edited, because
+         * an edit at index 0 invalidates the whole transcript's layout and the scroll below then lays it all out again. */
+        if ([storage length] > 0U && [storage attribute:PCAgentPresentationBlockAttributeName atIndex:0 effectiveRange:NULL] != nil &&
+            [storage attribute:PCAgentPresentationBlockAttributeName atIndex:0 longestEffectiveRange:&block
+                       inRange:NSMakeRange(0, [storage length])] != nil)
             hadBlock = YES;
         else block = NSMakeRange(0, 0);
+        if (block.length == [out length] && (block.length == 0U || [[storage attributedSubstringFromRange:block] isEqualToAttributedString:out]))
+            return;
         /* 13 Dec (owner): while a task ran, every refresh jumped the reader to the top (to their own prompt): an empty
          * block counted as "no block yet", which scrolled to the top.  Now the newest text stays in view for a reader at
          * the bottom; anyone reading higher up keeps the same text in view however the block above changes size. */
@@ -10089,7 +10589,7 @@ done:
 - (NSString *)w16SelectionGuidance
 {
     return ([_layoutMode isEqual:@"development"] ? @"Choose a task in Tasks using Select Task, then Send."
-                                                 : @"Choose an investigation in Investigations using Select Investigation, then Send.");
+                                                 : @"Choose an investigation in Investigations using Select Investigation, or choose Task > New Investigation, then Send.");
 }
 
 - (NSString *)viewMismatchForTaskAction:(NSString *)action
@@ -10403,6 +10903,8 @@ done:
     [_debuggerUIQueue release];
 
     [_workspaceWatcher stopWatching];
+    [self w60CancelHeldChangesRefresh];
+    [self w60CancelCloseRetryRequest];
     [_workspaceWatcher release];
 
 
@@ -10437,6 +10939,9 @@ done:
     [_w56RecordedConversation release]; [_w56RecordedKey release]; [_w56PublishedActionNeeded release];
     [_w57PositionSource release]; [_w57Position release]; [_w57ReportKey release]; [_w57Report release];
     [_w57StepTexts release]; [_w57StoryKey release]; [_w57Story release]; [_w57PublishedPosition release];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(w58PublishIfWaitChanged) object:nil];
+    [_w58WaitKind release]; [_w58WaitText release]; [_w58PublishedWaitKind release]; [_w58PublishedWaitText release]; [_w58PacketKey release]; [_w58PacketName release]; [_w59PromptNote release]; [_w59ResultMessage release];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(w59SendTypedMessageHeld) object:nil];
     [_statusBar release]; [_statusLeft release]; [_statusRight release]; [_statusSpinner release]; [_w40RequestActivity release]; [_w40RequestSince release];
     [_actionBanner release]; [_actionBannerText release]; [_actionOpenButton release];
     [_actionResumeButton release]; [_actionReturnButton release]; [_actionStopButton release]; [_resultActionNotice release]; [_resultActionFolder release];
@@ -11511,8 +12016,9 @@ done:
     ".nowmeta strong{flex:1;font-weight:600;color:var(--ink)}\n"
     ".nowmeta span{font-variant-numeric:tabular-nums;white-space:nowrap}\n"
     ".offline{margin:10px 16px 0;padding:8px 14px;border-radius:10px;background:var(--chip);color:var(--mute);font-size:14px}\n"
-    ".needs{margin:12px 16px 0;padding:14px 16px;border-radius:12px;background:var(--warnBg);color:var(--warn)}\n"
-    ".needs b{display:block;margin-bottom:2px}.needs p{margin:0;color:var(--ink);white-space:pre-wrap}\n"
+    ".wait{margin:4px 0 6px;font-size:18px;line-height:1.45;overflow-wrap:anywhere}.wait b{font-weight:700;color:var(--warn)}\n"
+    ".waitnote{margin:0 0 8px;font-size:14px;color:var(--mute)}\n"
+    ".nowstory.said{font-size:15px;font-weight:400;color:var(--mute);-webkit-line-clamp:3}.nowstory.said:before{content:'Pantheon said: ';font-weight:600}\n"
     ".tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px 16px 0}\n"
     ".tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;min-height:84px;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}\n"
     ".tile:hover{border-color:var(--acc)}.tile:active{transform:scale(.98)}\n"
@@ -11633,9 +12139,8 @@ done:
     "  <span id=\"chip\" class=\"chip\"><i></i><span id=\"chipText\">Connecting</span></span>\n"
     "  <button id=\"stopButton\" class=\"stop hidden\" onclick=\"stopTask()\">Stop</button>\n"
     " </header>\n"
-    " <section class=\"now\" aria-label=\"Right now\"><div class=\"eyebrow\">Right now</div><p id=\"nowStory\" class=\"nowstory hidden\"></p><div class=\"nowmeta\"><strong id=\"nowText\">Connecting…</strong><span id=\"nowTime\"></span></div></section>\n"
+    " <section class=\"now\" aria-label=\"Right now\"><div class=\"eyebrow\">Right now</div><p id=\"nowWait\" class=\"wait hidden\" role=\"status\" aria-live=\"polite\"></p><p id=\"nowNote\" class=\"waitnote hidden\"></p><p id=\"nowStory\" class=\"nowstory hidden\"></p><div class=\"nowmeta\"><strong id=\"nowText\">Connecting…</strong><span id=\"nowTime\"></span></div></section>\n"
     " <div id=\"offline\" class=\"offline hidden\" role=\"status\" aria-live=\"polite\"></div>\n"
-    " <div id=\"needs\" class=\"needs hidden\" role=\"status\"><b>Pantheon needs you</b><p id=\"needsText\"></p></div>\n"
     " <div id=\"tiles\" class=\"tiles hidden\" aria-label=\"The investigation at a glance\"></div>\n"
     " <div class=\"body\">\n"
     "  <div class=\"col\">\n"
@@ -11717,10 +12222,18 @@ done:
     "function tokens(n){return n>=1e6?(n/1e6).toFixed(1)+' M':n>=1e3?Math.round(n/1e3)+' k':String(n);}\n"
     "function money(c){if(!c)return '';var k=Object.keys(c),out=[];for(var i=0;i<k.length;i++){var v=Number(c[k[i]]);if(isNaN(v))continue;out.push(k[i]==='USD'?'$'+v.toFixed(2):k[i]+' '+v.toFixed(2));}return out.join(', ');}\n"
     "function isDev(s){return s&&s.task_class==='CODING';}\n"
+    "/* W58 (owner, 18 Dec): what Pantheon is waiting for leads Right now, in the desktop bar's own words. */\n"
+    "function waitText(s){var w=s&&s.waiting_for,t,n='';if(!w||!w.text||!s.task_identifier||s.task_state==='RUNNING'||s.task_state==='ENDED')return null;t=String(w.text);\n"
+    " if(w.kind==='reply')t=s.can_control===true?'Waiting for your reply. Answer in the message box below.':'Waiting for your reply. Answer in Pantheon on the Mac.';\n"
+    " else if(w.kind==='test')n=s.can_control===true?'Do this on the Mac. A message you send from here is kept until the result is recorded.':'Do this on the Mac.';\n"
+    " else if(w.kind==='dialog'||w.kind==='check')n='Do this on the Mac.';\n"
+    " return [t,n];}\n"
+    "function renderWait(s){var w=waitText(s),p=byId('nowWait'),i;clearNode(p);show('nowWait',!!w);show('nowNote',!!(w&&w[1]));byId('nowNote').textContent=w?w[1]:'';if(!w)return;\n"
+    " i=w[0].indexOf('. ');i=i<0?w[0].length:i+1;add(p,el('b','',w[0].slice(0,i)));if(i<w[0].length)p.appendChild(document.createTextNode(w[0].slice(i)));}\n"
     "function stateOf(s){var st=s.task_state||'';\n"
     " if(!s.task_identifier)return ['idle','No task running'];\n"
     " if(st==='RUNNING')return ['run','Working'];\n"
-    " if(st==='WAITING')return s.action_needed?['wait','Waiting for you']:['wait','Waiting'];\n"
+    " if(st==='WAITING')return ['wait','Waiting for you'];\n"
     " if(st==='PAUSED')return ['wait','Paused'];\n"
     " if(st==='INTERRUPTED')return ['idle','Interrupted'];\n"
     " if(st==='ENDED')return ['done',s.reason==='USER'?'Stopped':'Ended'];\n"
@@ -11735,14 +12248,14 @@ done:
     " byId('chip').className='chip '+st[0];byId('chipText').textContent=st[1];document.title=title+' — '+st[1];\n"
     " var control=s.can_control===true;show('control',control);show('readonly',s.can_control===false);\n"
     " show('stopButton',control&&!!s.task_identifier&&s.task_state!=='ENDED');\n"
-    " show('needs',!!s.action_needed);byId('needsText').textContent=s.action_needed||'';\n"
+    " renderWait(s);\n"
     " if(positionTask&&(positionTask!==s.task_identifier||positionEpoch!==s.observer_epoch)){positionGeneration++;positionInFlight=false;position=null;story=[];storyTotal=0;storyOlder=false;positionTask='';positionEpoch='';positionStamp=-1;evidenceWanted=25;storyWanted=40;}\n"
     " tick();renderPosition();renderDetails();\n"
     " if(changed&&s.task_identifier){detailGeneration++;requestDetails();}\n"
     " if(s.task_identifier&&(positionTask!==s.task_identifier||positionStamp!==s.position_stamp))requestPosition();}\n"
     "\n"
     "function tick(){var s=lastSnapshot;if(!s)return;var live=connected&&s.is_active&&s.task_state==='RUNNING';\n"
-    " byId('nowText').textContent=s.task_state==='RUNNING'&&s.current_activity?plain(s.current_activity):(s.action_needed?'Waiting for you':stateOf(s)[1]);\n"
+    " byId('nowText').textContent=s.task_state==='RUNNING'&&s.current_activity?plain(s.current_activity):(waitText(s)?'Waiting for you':stateOf(s)[1]);\n"
     " var since=s.current_activity_started_unix,t='';if(live&&since)t=dur(nowUnix()-since);else if(s.session_elapsed_seconds!=null)t=(s.task_state==='ENDED'?'took ':'')+dur(s.session_elapsed_seconds);\n"
     " byId('nowTime').textContent=t;}\n"
     "\n"
@@ -11796,7 +12309,7 @@ done:
     " renderStory();}\n"
     "\n"
     "function renderStory(){var s=lastSnapshot,ol=byId('story'),i,n,has=!!(s&&s.task_identifier&&positionTask===s.task_identifier&&(story.length||storyOlder));\n"
-    " clearNode(ol);show('storyCol',has);var latest=has&&story.length&&(s.task_state==='RUNNING'||s.task_state==='WAITING')?story[0].text:'';show('nowStory',!!latest);clearNode(byId('nowStory'));inline(byId('nowStory'),latest);\n"
+    " clearNode(ol);show('storyCol',has);var latest=has&&story.length&&(s.task_state==='RUNNING'||s.task_state==='WAITING')?story[0].text:'';show('nowStory',!!latest);byId('nowStory').className=byId('nowStory').className.replace(/\\s*\\bsaid\\b/g,'')+(latest&&waitText(s)?' said':'');clearNode(byId('nowStory'));inline(byId('nowStory'),latest);\n"
     " if(!has){show('storyMore',false);show('storyOlder',false);return;}\n"
     " n=Math.min(storyShown,story.length);\n"
     " for(i=0;i<n;i++){(function(step,i){var key=step.time_unix+'|'+String(step.text).slice(0,60),li=add(ol,el('li',(i?'old':'')+(openSteps[key]?' full':'')));add(li,el('div','t',ago(step.time_unix)));add(li,inline(el('p'),step.text));if(step.shortened)add(li,el('div','when','The rest of this step is in Pantheon Code.'));add(li,el('div','hint less','Show less'));li.onclick=function(){openSteps[key]=!openSteps[key];li.className=(i?'old':'')+(openSteps[key]?' full':'');};})(story[i],i);}\n"

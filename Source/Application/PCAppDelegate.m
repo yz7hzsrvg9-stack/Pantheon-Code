@@ -140,9 +140,9 @@
 
     [appMenu addItem:
         [self menuItemWithTitle:@"About Pantheon Code"
-                         action:@selector(orderFrontStandardAboutPanel:)
+                         action:@selector(showAbout:)
                   keyEquivalent:@""
-                         target:NSApp]];
+                         target:self]];
 
     [appMenu addItem:[NSMenuItem separatorItem]];
 
@@ -643,6 +643,110 @@
     [NSApp terminate:self];
 }
 
+/*
+ * Landscape About window. The Dock carries the simpler building icon; this
+ * window shows the full original artwork (Pantheon_Code_About.png, 320 px:
+ * Leopard draws at 1x) beside the name, version and Credits.rtf.
+ */
+- (void)showAbout:(id)sender
+{
+    if (_aboutWindow == nil) {
+        NSBundle *bundle = [NSBundle mainBundle];
+        NSDictionary *info = [bundle infoDictionary];
+        NSString *shortVersion = [info objectForKey:@"CFBundleShortVersionString"];
+        NSString *build = [info objectForKey:@"CFBundleVersion"];
+        NSString *artPath = [bundle pathForResource:@"Pantheon_Code_About" ofType:@"png"];
+        NSString *creditsPath = [bundle pathForResource:@"Credits" ofType:@"rtf"];
+        NSImage *art = nil;
+        NSView *content;
+        NSImageView *artView;
+        NSTextField *name, *version;
+        NSScrollView *scroll;
+        NSTextView *credits;
+
+        _aboutWindow =
+            [[NSWindow alloc]
+                initWithContentRect:NSMakeRect(0.0, 0.0, 700.0, 368.0)
+                          styleMask:(NSTitledWindowMask | NSClosableWindowMask)
+                            backing:NSBackingStoreBuffered
+                              defer:YES];
+        [_aboutWindow setReleasedWhenClosed:NO];
+        [_aboutWindow setTitle:@"About Pantheon Code"];
+        content = [_aboutWindow contentView];
+
+        if ([artPath length] > 0)
+            art = [[[NSImage alloc] initWithContentsOfFile:artPath] autorelease];
+        if (art == nil)
+            art = [NSApp applicationIconImage];
+
+        artView = [[[NSImageView alloc]
+                       initWithFrame:NSMakeRect(24.0, 24.0, 320.0, 320.0)] autorelease];
+        [artView setImageFrameStyle:NSImageFrameNone];
+        [artView setImageScaling:NSImageScaleProportionallyUpOrDown];
+        [artView setEditable:NO];
+        [artView setImage:art];
+        [content addSubview:artView];
+
+        name = [[[NSTextField alloc]
+                    initWithFrame:NSMakeRect(368.0, 306.0, 308.0, 32.0)] autorelease];
+        [name setStringValue:@"Pantheon Code"];
+        [name setFont:[NSFont boldSystemFontOfSize:24.0]];
+        [name setBezeled:NO];
+        [name setDrawsBackground:NO];
+        [name setEditable:NO];
+        [name setSelectable:NO];
+        [content addSubview:name];
+
+        version = [[[NSTextField alloc]
+                       initWithFrame:NSMakeRect(368.0, 284.0, 308.0, 18.0)] autorelease];
+        [version setStringValue:
+            [NSString stringWithFormat:@"Version %@ (%@)",
+                (shortVersion != nil ? shortVersion : @"?"),
+                (build != nil ? build : @"?")]];
+        [version setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
+        [version setTextColor:[NSColor disabledControlTextColor]];
+        [version setBezeled:NO];
+        [version setDrawsBackground:NO];
+        [version setEditable:NO];
+        [version setSelectable:YES];
+        [content addSubview:version];
+
+        scroll = [[[NSScrollView alloc]
+                      initWithFrame:NSMakeRect(368.0, 24.0, 308.0, 248.0)] autorelease];
+        [scroll setHasVerticalScroller:YES];
+        [scroll setAutohidesScrollers:YES];
+        [scroll setBorderType:NSNoBorder];
+        [scroll setDrawsBackground:NO];
+
+        credits = [[[NSTextView alloc]
+                       initWithFrame:NSMakeRect(0.0, 0.0, [scroll contentSize].width,
+                                                [scroll contentSize].height)] autorelease];
+        [credits setEditable:NO];
+        [credits setSelectable:YES];
+        [credits setDrawsBackground:NO];
+        [credits setTextContainerInset:NSMakeSize(0.0, 0.0)];
+        [[credits textContainer] setLineFragmentPadding:0.0];
+        [credits setVerticallyResizable:YES];
+        [credits setHorizontallyResizable:NO];
+        [credits setAutoresizingMask:NSViewWidthSizable];
+        [[credits textContainer] setWidthTracksTextView:YES];
+        if ([creditsPath length] > 0) {
+            NSAttributedString *text =
+                [[[NSAttributedString alloc]
+                    initWithPath:creditsPath documentAttributes:NULL] autorelease];
+            if (text != nil)
+                [[credits textStorage] setAttributedString:text];
+        }
+        [scroll setDocumentView:credits];
+        [content addSubview:scroll];
+
+        [_aboutWindow center];
+    }
+
+    [NSApp activateIgnoringOtherApps:YES];
+    [_aboutWindow makeKeyAndOrderFront:sender];
+}
+
 - (void)showPreferences:(id)sender
 {
     [_preferencesWindowController showPreferences:sender];
@@ -663,6 +767,7 @@
     [_preferencesWindowController release];
     [_helpWindowController release];
     [_mainWindowController release];
+    [_aboutWindow release];
 
     [super dealloc];
 }

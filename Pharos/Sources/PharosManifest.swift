@@ -10,7 +10,7 @@ enum PharosManifest {
         var errorDescription: String? {
             switch self {
             case .request: return "The selected-function request is malformed."
-            case .input: return "The KEXT input does not match the request."
+            case .input: return "The executable input does not match the request."
             case .reportTooLarge: return "The requested batch cannot fit in a complete return report."
             }
         }
@@ -27,13 +27,21 @@ enum PharosManifest {
               let number = source["slice_index"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
               !["f", "d"].contains(String(cString: number.objCType)), number.int64Value >= 0, number.uint64Value <= UInt64(UInt32.max),
               let functions = req["functions"] as? [[String: Any]], !functions.isEmpty else { throw Invalid.input }
-        guard let profile = req["profile_id"] as? String,
-              let architecture = MachOArchitectures.Architecture.from(profileID: profile) else { throw Invalid.input }
-        let generalSlice = try GeneralMachOSlice.select(executable, index: number.uint32Value)
-        guard generalSlice.architecture == architecture else { throw Invalid.input }
-        let fileType = generalSlice.fileType
-        let thin = generalSlice.bytes
-        guard fileType != 0 else { throw Invalid.input }
+        guard let profile = req["profile_id"] as? String else { throw Invalid.input }
+        let pef = PharosPEF.Architecture.from(profile: profile)
+        let architecture = MachOArchitectures.Architecture.from(profileID: profile)
+        guard let language = pef?.language ?? architecture?.languageID else { throw Invalid.input }
+        let generalSlice: GeneralMachOSlice?
+        if let pef {
+            guard number.uint32Value == 0, try PharosPEF.detect(executable) == pef else { throw Invalid.input }
+            generalSlice = nil
+        } else {
+            let slice = try GeneralMachOSlice.select(executable, index: number.uint32Value)
+            guard slice.architecture == architecture, slice.fileType != 0 else { throw Invalid.input }
+            generalSlice = slice
+        }
+        let fileType = generalSlice?.fileType ?? 0
+        let thin = generalSlice?.bytes ?? executable
 
         // Validate the complete request and prove a minimal terminal report fits.
         // All rows below are no-C placeholders and never leave this preflight.
@@ -49,7 +57,7 @@ enum PharosManifest {
             guard let v = req[key] else { throw Invalid.request }; report[key] = v
         }
         report["request_sha256"] = sha(request); report["input"] = input; report["results"] = placeholders
-        let engine: [String: Any] = ["pharos_version":"1", "ghidra_version":"12.2", "ghidra_revision":"8ca9077040cc43cd790babcfccf19475622a3e9a", "runtime_id":"temurin-25.0.5.1+2-macos-aarch64", "java_version":"25.0.5.1", "java_arch":"aarch64", "language_id":architecture.languageID, "compiler_spec":architecture.compilerSpec]
+        let engine: [String: Any] = ["pharos_version":"1", "ghidra_version":"12.2", "ghidra_revision":"8ca9077040cc43cd790babcfccf19475622a3e9a", "runtime_id":"temurin-25.0.5.1+2-macos-aarch64", "java_version":"25.0.5.1", "java_arch":"aarch64", "language_id":language, "compiler_spec":(architecture?.compilerSpec ?? "default")]
         let process = ProcessInfo.processInfo
         let description = process.operatingSystemVersionString
         let encodedDescription = try PharosCompletion.encode([description])
@@ -70,9 +78,10 @@ enum PharosManifest {
                   let kind = selector["kind"] else { throw Invalid.request }
             var row: [String: Any] = ["function_request_id":id, "selector":selector, "original_location":NSNull()]
             do {
-                do {
-                    let slice = generalSlice
-                    let location: GeneralMachOSlice.Location
+                let location: GeneralMachOSlice.Location
+                if let pef {
+                    location = try PharosPEF.packetLocation(executable, architecture: pef, selector: selector)
+                } else if let slice = generalSlice {
                     switch kind {
                     case "SYMBOL": location = try slice.resolveSymbol(selector["symbol"]!)
                     case "SECTION_OFFSET":
@@ -83,11 +92,11 @@ enum PharosManifest {
                         location = try slice.resolveVA(va)
                     default: throw MachOSlice.AdmissionError.unsupported
                     }
-                    row["original_location"] = ["section_index":location.sectionIndex, "segment":location.segment, "section":location.section,
-                        "section_offset":"0x" + String(location.sectionOffset, radix:16), "file_offset":"0x" + String(location.fileOffset, radix:16),
-                        "linked_va":slice.fileType == 1 ? "" : "0x" + String(location.linkedVA, radix:16)]
-                    row["expected_analysis_entry"] = "0x" + String(location.linkedVA, radix:16)
-                }
+                } else { throw Invalid.input }
+                row["original_location"] = ["section_index":location.sectionIndex, "segment":location.segment, "section":location.section,
+                    "section_offset":"0x" + String(location.sectionOffset, radix:16), "file_offset":"0x" + String(location.fileOffset, radix:16),
+                    "linked_va": fileType <= 1 ? "" : "0x" + String(location.linkedVA, radix:16)]
+                if pef == nil { row["expected_analysis_entry"] = "0x" + String(location.linkedVA, radix:16) }
             } catch let error as MachOSlice.AdmissionError {
                 let status: String, reason: String, diagnostic: String
                 switch error {

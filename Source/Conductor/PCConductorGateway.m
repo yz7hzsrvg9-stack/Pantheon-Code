@@ -648,7 +648,12 @@ static const char **PCGWProhibitedTable(NSArray *names, NSMutableData *storage, 
     }
     [outcome setResult:crossed];
     if (defect != nil) [outcome setHostDefect:defect];
-    if ([outcomeClass isKindOfClass:[NSString class]] && [outcomeClass isEqualToString:@"HOST_INCONSISTENCY"] && [outcome hostDefect] == nil && !PCGWLocalHostRefusal(result,crossed,crossing,toolName,outcome,_owner)) {
+    /* Incomplete operations (20 Dec 2026): an agent command that ended without confirmed settlement, complete capture or a durable audit is a recorded
+     * outcome (failed, outcome unknown), not a host failure of the investigation.  The model receives it and continues; a
+     * process still present is held by the command runner's own controls (busy until it ends; Stop terminates it). */
+    BOOL incompleteCommand=([toolName isEqual:@"run_command"] && [[NSArray arrayWithObjects:@"COMMAND_PROCESS_SETTLEMENT_UNCONFIRMED",@"COMMAND_OUTPUT_CAPTURE_INCOMPLETE",@"COMMAND_HOST_OPERATION_FAILED",@"COMMAND_IDENTITY_RESERVATION_FAILED",nil] containsObject:[crossed objectForKey:@"code"]] &&
+        [[crossed objectForKey:@"provenance"] isEqual:@"HOST"]);
+    if (!incompleteCommand && [outcomeClass isKindOfClass:[NSString class]] && [outcomeClass isEqualToString:@"HOST_INCONSISTENCY"] && [outcome hostDefect] == nil && !PCGWLocalHostRefusal(result,crossed,crossing,toolName,outcome,_owner)) {
         NSString *code = [crossed objectForKey:@"code"];
         if (![code isKindOfClass:[NSString class]] || [code length] == 0U) code = [crossed objectForKey:@"policy_code"];
         if (![code isKindOfClass:[NSString class]] || [code length] == 0U) code = @"HOST_CONTROL_PLANE_INCIDENT";
@@ -880,6 +885,16 @@ static NSArray *PCGWKnownRetentionEffects(NSDictionary *result)
             if (PCCanonicalCapabilityRequiresIntent(capability, "web_research") && [_routes respondsToSelector:@selector(gatewayWebResearchApprovedForToolNamed:arguments:)] &&
                 ![(id)_routes gatewayWebResearchApprovedForToolNamed:toolName arguments:arguments]) {
                 result = PCGWEnvironmentRefusal(@"WEB_RESEARCH_NOT_APPROVED", PC_DISP_CAPABILITY_ADMISSIBILITY, @"The user declined this Ask-mode external web research request.", nil);
+                break;
+            }
+
+            /* Authority tiers (19 Dec 2026): a run_command that names target_paths outside the workspace is admitted per the tier
+             * (High yes, Medium the user's answer for this call, Low no).  Asked for every run_command so the answer always belongs
+             * to this call's dispatch. */
+            if ([toolName isEqualToString:@"run_command"] && [_routes respondsToSelector:@selector(gatewayCommandTargetApprovedForToolNamed:arguments:)] &&
+                ![(id)_routes gatewayCommandTargetApprovedForToolNamed:toolName arguments:arguments]) {
+                result = PCGWEnvironmentRefusal(@"COMMAND_TARGET_NOT_APPROVED", PC_DISP_CAPABILITY_ADMISSIBILITY,
+                    @"This command names target_paths outside the workspace and was not admitted: at Medium authority the user declined this command; at Low authority Pantheon investigates and recommends but does not change the machine (the user raises the authority setting to proceed). Commands without target_paths remain available.", nil);
                 break;
             }
 
